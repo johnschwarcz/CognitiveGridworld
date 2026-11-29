@@ -420,7 +420,11 @@ def plan(name):
 
 
 if __name__ == "__main__":
-    cmd, *rest = sys.argv[1:] or ["manifest"]
-    {"manifest": manifest, "light-build": light_build, "light-restore": light_restore,
-     "stage": stage, "upload": lambda: upload(*rest), "fetch": lambda: fetch(*rest), "trace": lambda: trace(*rest),
-     "plan": lambda: plan(*rest)}[cmd]()
+    cmd, *rest = sys.argv[1:] or [None]          # no default command: manifest rewrites the committed DATA_MANIFEST.*
+    cmds = {"manifest": manifest, "light-build": light_build, "light-restore": light_restore,
+            "stage": stage, "upload": lambda: upload(*rest), "fetch": lambda: fetch(*rest), "trace": lambda: trace(*rest),
+            "plan": lambda: plan(*rest)}
+    if cmd not in cmds:                          # none or an unknown one: the commands of the docstring
+        print(__doc__[__doc__.index("Commands"):], file=sys.stderr)
+        sys.exit(2)
+    cmds[cmd]()
