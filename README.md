@@ -14,6 +14,9 @@ The project is built for Python 3.8+. To reproduce the environment do:
    conda activate CG
 ```
 
+`packages.txt` does not include `huggingface_hub`, which `python main/data_tools.py fetch` needs to download data from
+the archive ([REPRODUCE.md](REPRODUCE.md)): add it with `pip install huggingface_hub`.
+
 ## Quick start
 
 The easiest way to get started is with `example.py` entropypoint, which will preprocess and simulate an environment. 

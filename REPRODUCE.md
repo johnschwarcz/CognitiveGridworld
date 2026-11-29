@@ -19,6 +19,8 @@ whole: rebuild only what one analysis needs.
 
 1. Create the environment with `conda env create -f environment.yml` (exact versions). Alternatively,
    `pip install -r requirements-core.txt` gives Python 3.12, torch 2.5.1, numpy 1.26.4, scipy 1.15.1 and matplotlib 3.10.0.
+   The README's `conda create --name CG --file packages.txt` (the same conda packages as an explicit linux-64 spec)
+   does not install huggingface_hub, which `fetch` needs: run `pip install huggingface_hub` in that environment.
 2. `export CGW_ROOT=/path/to/your/clone`. Modules default to `/home/johns/Desktop/CognitiveGridworld`.
    `CGW_PY` overrides the python that a few modules use to launch workers.
 3. Run `python main/data_tools.py light-restore` to copy the light bundle into `main/DATA`.
