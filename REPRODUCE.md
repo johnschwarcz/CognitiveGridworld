@@ -131,8 +131,8 @@ The other 227 drew nothing (a script named without a folder is in `claude_plots/
 * 3 were still computing after 5 minutes: `fr_theory_additions.py`, which with no command builds its caches from
   scratch and then draws; `thesis/bayes_acc.py`, which needs far more than the 8 GB limit (rerun with 14 GB, it was
   still in the first of its three contexts, and its third runs out even of 14 GB); and `compare_sanity.py`, whose Bayes
-  observers were in the second of their four contexts. At the third they allocate arrays of 7.45 GiB, at the fourth of 74.5 GiB, and the script saves no figure
-  anyway: it only shows them on screen.
+  observers were in the second of their four contexts. At the third they allocate arrays of 7.45 GiB, at the fourth
+  of 74.5 GiB, and the script saves no figure anyway: it only shows them on screen.
 
 The theory figures need no data beyond the light bundle. `python main/REPLICATION/claude_plots/fr_theory.py all --out
 main/DATA/experimental/fr_theory` builds them from scratch, with the caches that `fr_theory_figure.py` reads (which also
