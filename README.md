@@ -41,8 +41,9 @@ fails with `ModuleNotFoundError: No module named 'main'`):
 ```
 
 * `example_no_network` preprocesses and simulates an environment (500 latent variables, one batch of 8,000 episodes)
-  with its Bayesian observers only (`mode = None`). It prints nothing and shows four diagnostic figures
-  (`show_plots`: `plt.show()`, nothing is saved).
+  with its Bayesian observers only (`mode = None`). It prints nothing (apart from the runtime of a step that takes
+  longer than `showtime`, 0.1 min here) and shows four diagnostic figures (`show_plots`: `plt.show()`, nothing is
+  saved).
 * `example_train_network`, as committed, is a GPU-scale run: it trains a reservoir network of 2,000 units, given the
   true embeddings, in mode `"SANITY"` for 150,000 iterations of 500 episodes on `cuda = 1`, and saves it to
   `main/DATA/sanity/reservoir_ctx_2_2k_net.pth`.
@@ -85,8 +86,9 @@ When initializing a `CognitiveGridworld`, you can pass a dictionary of keyword a
     generator is given those values;
   * `"FF"`: a feed-forward classifier (no recurrence; it reads the episode's mean observation), trained like
     `"SANITY"` on the last step only;
-  * `"lazyrich"`: a rate-RNN classifier trained by Langevin gradient flow, lazy or rich depending on `gamma` (Clark,
-    Bordelon, Zavatone-Veth & Pehlevan); only the RNN is trained.
+  * `"lazyrich"`: a rate-RNN classifier trained by Langevin gradient flow on the `"SANITY"` target (the same loss,
+    raised to the power 1 instead of 0.5), lazy or rich depending on `gamma` (Clark, Bordelon, Zavatone-Veth &
+    Pehlevan); only the RNN is trained.
 
 With `learn_embeddings=True` (the default), a generator, which predicts the observations from the classifier's beliefs
 (from the true values in `"oracle"`), is trained by self-supervision together with the embeddings in every mode but
@@ -119,8 +121,8 @@ CognitiveGridworld/
         ├── claude_plots/     ← analysis and figure modules, each with a docstring
         ├── figure_bin/       ← rendered figures (PNG, SVG, PDF)
         ├── ongoing_research/ ← exploratory analyses
-        ├── schematics/       ← schematic figures of the task
-        ├── thesis/           ← thesis figures
+        ├── schematics/       ← scripts for the task's schematic figures
+        ├── thesis/           ← scripts for the thesis figures
         └── trainings/        ← training scripts (train_...py), cluster job files, fr_proxy_runs/
 ```
 
@@ -133,7 +135,7 @@ CognitiveGridworld/
 
 The repository is organised into several modules. The `main` folder is divided into:
 
-- **`env`** – For generating an environment and its corresponding Bayesian agents.  These files construct the joint likelihood, samples contexts and generates observations.
+- **`env`** – For generating an environment and its corresponding Bayesian agents.  These files construct the joint likelihood, sample contexts and generate observations.
 - **`env_plotting`** – Some helpful visualizations for sanity checking and monitoring performance.
 - **`model`** – Network architectures.  The `Model_architecture` class includes a classifier, generator & controller. 
 - **`REPLICATION`** – Scripts for replicating experiments from the associated research paper: `trainings/` holds the `train_...py` scripts for training, the scripts at its top level and in `claude_plots/` collect, analyse and visualize data.
