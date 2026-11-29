@@ -354,14 +354,15 @@ def trace(name, script, *args):
 def plan(name):
     """the minimal way to rebuild what the traced command `name` needs: its inputs that are archive files (fetch), light
     files (in git: light-restore), caches written by another trace (run that trace's command first, recursively), and
-    caches no trace writes yet (trace their producer, see the module docstrings). The fetch size is the committed
-    manifest's (the files need not be here yet)"""
+    caches no trace writes yet (fetch them if the archive holds them, archive_selection; otherwise trace their producer,
+    see the module docstrings). The fetch size is the committed manifest's (the files need not be here yet)"""
     import csv
     import json
     T = {os.path.splitext(f)[0]: json.load(open(os.path.join(DEPS, f))) for f in os.listdir(DEPS) if f.endswith(".json")}
     light = set(open(os.path.join(LIGHT, "LIGHT_FILES.txt")).read().split()) if os.path.isdir(LIGHT) else set()
     sizes = {r["path"]: int(r["bytes"]) for r in csv.DictReader(open(os.path.join(ROOT, "main", "DATA_MANIFEST.tsv")),
                                                                 delimiter="\t")}
+    archived = {p for p, _ in archive_selection()}               # incl. the archived caches (ARCH_CACHES)
     writer = {w: n for n, t in T.items() for w in t["writes"]}
     # per-checkpoint families: a traced writer of .../trained_49995.npz also writes .../trained_00025.npz with the
     # checkpoint number substituted in its command and inputs (digit runs of the written path -> a pattern)
@@ -390,7 +391,7 @@ def plan(name):
                     if src not in order:
                         visit(src)
                     return
-            unknown.add(r)
+            (fetch if r in archived else unknown).add(r)     # an archived cache: fetch it rather than regenerate it
 
     def visit(n):
         if n in order:
