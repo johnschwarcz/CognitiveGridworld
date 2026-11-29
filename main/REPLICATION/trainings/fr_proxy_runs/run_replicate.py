@@ -6,7 +6,7 @@ every 100 to 2,000; schedule()). Faster than the original: the Bayes targets on 
 analyses off (checkpoints only); the training itself is the original's. Output: training_dynamics/replicate<r>/
 <net>_s20261029_ep2005/. Usage: run_replicate.py <trained|echo> <replicate 1..4> [gpu]"""
 import os, sys
-ROOT = os.path.expanduser("~/cgw")
+ROOT = os.environ.get("CGW_ROOT", os.path.expanduser("~/cgw"))     # the cluster clone by default
 os.chdir(ROOT)
 net, rep = sys.argv[1], int(sys.argv[2])
 gpu = int(sys.argv[3]) if len(sys.argv) > 3 else 0

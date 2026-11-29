@@ -7,7 +7,7 @@ Usage: run_multistep.py <trained|echo> <gpu> <K> <subfolder> [episodes=13] [batc
 (John 11-18: "Lets do 100 updates with the 100K batch" -> episodes 3 = one training episode, batch 100,000, slices of
 20,000: the extra updates then go through forward_pass_micro(train=True, outputs=False), the same slices and step.)"""
 import os, sys
-ROOT = "/home/johns/Desktop/CognitiveGridworld"
+ROOT = os.environ.get("CGW_ROOT", "/home/johns/Desktop/CognitiveGridworld")
 os.chdir(ROOT)
 net, gpu, K, sub = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
 EPISODES = int(sys.argv[5]) if len(sys.argv) > 5 else 13
