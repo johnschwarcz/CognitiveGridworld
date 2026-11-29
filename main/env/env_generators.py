@@ -25,7 +25,11 @@ class Env_generators(Env_helpers):
     # the same element-wise operations and the same sum of 2V+1 terms per entry). joint_likelihood / naive_likelihood (and,
     # with the pair tables, active_K / active_Q) are lazy (Env_helpers.set_lazy): a reader (plugin(), naive_consistent_cells,
     # a custom logger) gets what default_likelihoods() builds, bit for bit. The likelihood draws no random numbers, so the
-    # numpy stream (context -> realizations -> observations) is unchanged. Used only where the default methods are in force.
+    # numpy stream (context -> realizations -> observations) is unchanged. Used only where the default methods are in force:
+    # none of _REALIZED_DEFAULTS overridden (subclass or instance), and the hooks custom_likelihoods / custom_gen_observations
+    # still the shipped do-nothing stubs (the bytecode of `return using_custom`, default False; _is_stub). An edit of the
+    # hooks in Env_Customization.py changes the class itself, which _DEFAULT_METHODS is taken from at import, so the
+    # identity check alone cannot see it.
     # Measured (CPU, 1 thread): run_generators 14.3 -> 1.5 ms per training iteration at batch 1,000, 191 -> 12 ms at 10,000.
     _REALIZED_DEFAULTS = ("EC_gen_likelihoods", "EC_gen_observations", "custom_likelihoods", "custom_gen_observations",
                           "default_likelihoods", "default_gen_observations", "trigger_build_likelihood",
@@ -38,7 +42,8 @@ class Env_generators(Env_helpers):
             return False                                                       # build_likelihood_gpu's table (torch exp)
         if not (isinstance(self.__dict__.get("all_K"), np.ndarray) and isinstance(self.__dict__.get("all_Q"), np.ndarray)):
             return False
-        return all(getattr(type(self), m) is _DEFAULT_METHODS[m] and m not in self.__dict__ for m in self._REALIZED_DEFAULTS)
+        return all(getattr(type(self), m) is _DEFAULT_METHODS[m] and m not in self.__dict__ for m in self._REALIZED_DEFAULTS) \
+            and all(_is_stub(getattr(type(self), m)) for m in ("custom_likelihoods", "custom_gen_observations"))
 
     # what default_likelihoods() reads that preprocess_env() / load() replace (new objects, never edited in place): the lazy
     # tables are built from the values in force when the episode was generated, even if they changed before the read
@@ -277,3 +282,9 @@ class Env_generators(Env_helpers):
         # Generates observations based on the joint realizations and random values.
 
 _DEFAULT_METHODS = {m: getattr(Env_generators, m) for m in Env_generators._REALIZED_DEFAULTS}
+
+def _stub(self, using_custom = False):
+    return using_custom
+
+def _is_stub(f):   # an unedited Env_Customization hook: same bytecode and default as the shipped `return using_custom`
+    return getattr(f, "__code__", None) is not None and f.__code__.co_code == _stub.__code__.co_code and f.__defaults__ == (False,)
