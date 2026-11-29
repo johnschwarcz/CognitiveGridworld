@@ -47,7 +47,8 @@ selection of the `archive` tier and of the caches.
      worker logs or run folder there.
 3. Run `python main/data_tools.py light-restore` to copy the light bundle into `main/DATA`.
 4. GPU modules take one GPU each: `CUDA_VISIBLE_DEVICES=0` (or `1`).
-5. Every analysis module's docstring states its inputs, outputs, commands and runtime.
+5. Every module in `main/REPLICATION/claude_plots` has a docstring: most say how to run the module, and about a third
+   how long it takes. Fewer than half of the older scripts at the top of `main/REPLICATION` have one.
 
 ## Minimal regeneration for one analysis
 

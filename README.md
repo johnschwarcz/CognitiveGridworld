@@ -8,8 +8,8 @@ network architecture of the article (Representation Classification Chains) as a 
 https://github.com/johnschwarcz/rcc.
 
 To reproduce the article's data and figures, see [REPRODUCE.md](REPRODUCE.md). The trained weights are not in git: they
-are in a private Hugging Face dataset, and access is by request to the author (the arXiv listing above links his
-e-mail).
+are in a private Hugging Face dataset, and access is by request to the author, whose e-mail the arXiv listing above
+links.
 
 ## Installation
 
