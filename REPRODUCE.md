@@ -127,8 +127,9 @@ Weights through training (all 114 checkpoints, 14.5 GB) are kept only where thro
 
 Every other run folder (`<name>_s<8 digits>/`) keeps only its last checkpoint. Checkpoint folders named otherwise, such
 as `dense500/*_ep505` and `replicate*/*_ep2005`, are not thinned: all their checkpoints are selected (1,720 files,
-60.1 GB). Only the last optimizer state (`adam_ep*.pth`) is kept per run. All training logs, the probe set and the
-other experiments' networks are kept.
+60.1 GB). Only the last optimizer state (`adam_ep*.pth`) is kept per `<name>_s<8 digits>/` run folder; the folders
+named otherwise keep all of theirs (106 files, 2.4 GB). All training logs, the probe set and the other experiments'
+networks are kept.
 
 Caches that are expensive or irreplaceable are archived as well (`ARCH_CACHES`, 49.5 GB):
 * all through-training analysis caches, `through_training/` (20.5 GB). Lesion passes and memory cuts cost about
