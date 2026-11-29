@@ -57,8 +57,8 @@ selection of the `archive` tier and of the caches.
 Checked on 2026-11-29 in fresh copies of the repository after `light-restore`, with no archive files, no GPU and no
 network (the pinned packages, Python 3.12): every script in `main/REPLICATION` and its folders except those in
 `trainings/` (264 scripts) was run from the repository root without arguments, with `CGW_ROOT` set and `PYTHONPATH` set
-to the root and `main/REPLICATION`, on one thread, with at most 8 GB of memory and 5 minutes, each starting from the
-same light-restored copy. Each figure that a script wrote into `main/REPLICATION/figure_bin` was looked at, and
+to the root and `main/REPLICATION`, on one thread, with an 8 GB address-space limit and 5 minutes, each starting from
+the same light-restored copy. Each figure that a script wrote into `main/REPLICATION/figure_bin` was looked at, and
 compared with the committed figure of that name where there is one. These 18 drew all their figures in full (the two
 schematics need no data):
 
@@ -112,8 +112,9 @@ The other 227 drew nothing (a script named without a folder is in `claude_plots/
   weights, logs or caches to fetch from the archive or regenerate (`plan` / `fetch`, above). A script that loads a
   network with `load_env` names the missing `<name>_net.pth`. The other four look outside `main/DATA`:
   `fig_batch_routes.py` and `fig_b1k_status.py` for the cluster runs' `runs` folder in the repository root, which the
-  repository does not hold, `compare_RL_state_num.py` for `RL_state_num_reps` everywhere but in `main/DATA`, where
-  `fetch` would put it, and `thesis/FR_vs_acc.py` for a cache that it writes only with its `REBUILD_DATA` set to True.
+  repository does not hold, `compare_RL_state_num.py` for `RL_state_num_reps` next to itself and in the working folder,
+  not in `main/DATA`, where `fetch` puts it, and `thesis/FR_vs_acc.py` for a cache that it writes only with its
+  `REBUILD_DATA` set to True.
 * 29 stopped with another error, on inputs that the light bundle leaves empty or incomplete (a folder with no runs in
   it, say).
 * 25 need a command or an argument. `fr_theory.py` and `td_tt_entangled_learning.py` (`<what> [args]`) say so;
@@ -128,9 +129,10 @@ The other 227 drew nothing (a script named without a folder is in `claude_plots/
   want of a GPU, and `compare_RL.py` and `ongoing_research/event_analysis.py` on their own code (an import that does
   not resolve, and set-up lines left commented out).
 * 3 were still computing after 5 minutes: `fr_theory_additions.py`, which with no command builds its caches from
-  scratch and then draws; `thesis/bayes_acc.py`, which needs more than 8 GB (it was rerun with 14 GB); and
-  `compare_sanity.py`, which runs the Bayes observers for about 10 minutes, then only shows its figures on screen (it
-  saves none) and goes on to the `sanity/` networks, which the light bundle does not hold.
+  scratch and then draws; `thesis/bayes_acc.py`, which needs more than the 8 GB limit (rerun with 14 GB, it was still
+  in the first of its three contexts); and `compare_sanity.py`, whose Bayes observers were in the second of their four
+  contexts. At the third they allocate arrays of 7.45 GiB, at the fourth of 74.5 GiB, and the script saves no figure
+  anyway: it only shows them on screen.
 
 The theory figures need no data beyond the light bundle. `python main/REPLICATION/claude_plots/fr_theory.py all --out
 main/DATA/experimental/fr_theory` builds them from scratch, with the caches that `fr_theory_figure.py` reads (which also
