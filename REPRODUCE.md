@@ -52,38 +52,77 @@ selection of the `archive` tier and of the caches.
 
 ## Figures that redraw from the light bundle alone
 
-Checked on 2026-11-29 in a fresh copy of the repository after `light-restore`, with no archive files and no GPU (the
-pinned packages, Python 3.12): each of the 119 scripts that write into `main/REPLICATION/figure_bin` was run from the
-repository root, without arguments, for at most 5 minutes. These ten drew their figures:
+Checked on 2026-11-29 in fresh copies of the repository after `light-restore`, with no archive files, no GPU and no
+network (the pinned packages, Python 3.12): every script in `main/REPLICATION` and its folders except the training runs
+in `trainings/` (264 scripts) was run from the repository root, without arguments, for at most 5 minutes, each starting
+from the same light-restored copy. Each figure that a script wrote into `main/REPLICATION/figure_bin` was looked at, and
+compared with the committed figure of that name where there is one. These 18 drew all their figures in full (the two
+schematics need no data):
 
-| script (in `main/REPLICATION/claude_plots/`) | writes to `figure_bin/` | time |
+| script (in `main/REPLICATION/`) | writes to `figure_bin/` | time |
 |---|---|---|
-| `fig2b_fr_panel.py` | `fig2b_fr_panel.pdf`, `fig2b_fr_panel.svg` | 4 s |
-| `plot_dynamics_interference_cell.py` | `dynamics_interference_cell_1pct_xcorr.png` | 4 s |
-| `plot_fig1c_hidden_pr.py` | `fig1c_hidden_pr.png` | 3 s |
-| `plot_fig1c_hidden_vs_bayes.py` | `fig1c_hidden_vs_bayes.png` | 3 s |
-| `plot_fig1c_measures_jumps.py` | `fig1c_measures_jumps.png` | 3 s |
-| `plot_fig1c_pr.py` | `fig1c_participation_ratio.png`, `fig1c_pr_bars.png` | 4 s |
-| `plot_fig1c_pr_logit.py` | `fig1c_participation_ratio_logit.png` | 4 s |
-| `plot_fig1c_split_movie.py` | `fig1c_movie_split_pairs.gif` | 37 s |
-| `plot_fig1c_splitting.py` | `fig1c_splitting.png` | 4 s |
-| `td_tt_learnmask.py` | `td_tt_learnmask.png` | 4 s |
+| `claude_plots/explain_interaction_decay.py` | `explain_interaction_decay.png`, `explain_interaction_decay_median.png` | 4 s |
+| `claude_plots/fig2b_fr_panel.py` | `fig2b_fr_panel.pdf`, `fig2b_fr_panel.svg` | 4 s |
+| `claude_plots/fig_fr_proxy_training.py` | `fig_fr_proxy_training.png` | 4 s |
+| `claude_plots/fig_learn_holdout_heat.py` | `fig_learn_holdout_heat.pdf`, `fig_learn_holdout_heat.png` | 5 s |
+| `claude_plots/fig_learn_interaction.py` | `fig_learn_interaction.png` | 4 s |
+| `claude_plots/fig_learn_profile.py` | `fig_learn_profile.png` | 4 s |
+| `claude_plots/fr_theory_observables.py` | `fr_theory_observables.png` | 4 s |
+| `claude_plots/plot_dynamics_interference_cell.py` | `dynamics_interference_cell_1pct_xcorr.png` | 4 s |
+| `claude_plots/plot_fig1c_hidden_pr.py` | `fig1c_hidden_pr.png` | 3 s |
+| `claude_plots/plot_fig1c_hidden_vs_bayes.py` | `fig1c_hidden_vs_bayes.png` | 4 s |
+| `claude_plots/plot_fig1c_measures_jumps.py` | `fig1c_measures_jumps.png` | 4 s |
+| `claude_plots/plot_fig1c_pr.py` | `fig1c_participation_ratio.png`, `fig1c_pr_bars.png` | 4 s |
+| `claude_plots/plot_fig1c_pr_logit.py` | `fig1c_participation_ratio_logit.png` | 4 s |
+| `claude_plots/plot_fig1c_split_movie.py` | `fig1c_movie_split_pairs.gif` | 39 s |
+| `claude_plots/plot_fig1c_splitting.py` | `fig1c_splitting.png` | 4 s |
+| `compare_sanity_reps.py` | `sanity_default_reps_perf.svg` | 4 s |
+| `schematics/generation_schematic.py` | `generation_schematic.svg` | 5 s |
+| `schematics/goal_schematic.py` | `goal_schematic.svg`, `evaluate_0.png`, `evaluate_1.png`, `evaluate_2.png` | 26 s |
 
-Of the other 109:
-* 88 stop at a file of `main/DATA` that the light bundle does not hold: weights, logs or caches to fetch from the
-  archive or regenerate (`plan` / `fetch`, above). A script that loads a network with `load_env` names the missing
-  `<name>_net.pth`.
-* 7 finish without writing a figure: `fig_main_common.py`, `fr_theory_additions_plot.py`, `plot_fig1c_mesh.py`,
-  `plot_matched_params_equal_data.py`, `td_tt_lesions.py` (it prints numbers), `td_tt_neural.py` and `td_tt_swaps.py`
-  (with no command it prints its docstring).
-* `fr_theory.py` and `td_tt_entangled_learning.py` need a command (`td_tt_entangled_learning.py <what> [args]`). The
-  theory figures need no data: by its docstring,
-  `python main/REPLICATION/claude_plots/fr_theory.py all --out main/DATA/experimental/fr_theory` builds them from
-  scratch in about 12 minutes on one core, with the caches that `fr_theory_figure.py` reads (which also needs
-  `fr_theory_additions.py data`; until both have run, it stops and says so). Here, on a shared 4-core machine,
-  `fr_theory.py figure`, which builds the same caches when they are missing, read no data file but had not finished
-  after 30 minutes.
-* The other 11 stop with an error on inputs that the light bundle leaves empty or incomplete.
+Two more draw some of their figures in full, then stop at `experimental/fig1c_compression/scan_meta.npz` (cache tier),
+which their other figures need. `claude_plots/fig1c_mechanisms.py` draws `fig1c_readout_merging.png`,
+`fig1c_entanglement_steps.png` and `fig1c_reevaluation.png` (11 s), but not its `fig1c_montage_{entanglement,fr}.png`.
+`claude_plots/fig_minimal_set.py` draws `fig_mechanism_memory.png` and `fig_mechanism_esn_readout.png` (4 s), but not
+`fig_minimal_set.png`; with the arguments `memory readout` it draws only those two and finishes.
+
+These 17, all in `claude_plots/`, finish but draw empty panels, or curves that stop early, because the training-run logs
+or caches they plot are not in the light bundle: `bayes_gen_arch_plot.py`, `bayes_gen_controls_plot.py`,
+`cluster_runs_plot.py`, `fig13_fresh_generator.py`, `fig13_transfer.py`, `fig_c3_routes.py`, `fig_channel_swap.py`
+(its panels a and b are complete), `fig_dream_effect.py`, `fig_fr_proxy_batch.py` (three of its four runs stop early:
+their `_b.npz` continuation caches are not in the bundle), `fig_grid_d20_paths.py`, `fig_imagination.py`,
+`fig_imagination_fair.py`, `fig_matched_learners.py`, `fig_new_sensor.py`, `fig_nostruct_train.py`,
+`fig_route_fr_profile.py` and `td_tt_learnmask.py`. Run after `light-restore` alone, each replaces the committed figure
+of the same name with its incomplete one; `git checkout -- main/REPLICATION/figure_bin` puts the committed figures back.
+The committed `fig_dream_effect.png` and `fig_nostruct_train.png` also draw run logs that are not in
+`DATA_MANIFEST.tsv`, so not even the archive can complete those two.
+
+The other 227 drew nothing:
+* 148 stopped at a file they could not find. For 145 it is a file of `main/DATA` that the light bundle does not hold:
+  weights, logs or caches to fetch from the archive or regenerate (`plan` / `fetch`, above). A script that loads a
+  network with `load_env` names the missing `<name>_net.pth`. `fig_batch_routes.py` and `fig_b1k_status.py` look for
+  the cluster runs' `runs` folder in the repository root, which the repository does not hold, and `thesis/FR_vs_acc.py`
+  for a cache that it writes only with its `REBUILD_DATA` set to True.
+* 42 stopped with another error, most of them on inputs that the light bundle leaves empty or incomplete (a folder with
+  no runs in it, say). Of the rest, `fr_theory_figure.py` stops until the theory caches exist (below),
+  `td_tt_count_var.py` needs a GPU, `rcc_answer_accuracy.py` an `--out` argument, and `compare_RL.py` and
+  `ongoing_research/event_analysis.py` fail on their own code (an import that does not resolve, and set-up lines left
+  commented out).
+* 32 finished without drawing anything: helper modules, scripts that only show their figures on screen, scripts that
+  print checks or numbers, and `td_tt_intervene.py`, `td_tt_lesions.py`, `td_tt_memcuts.py` and `td_tt_swaps.py`, which
+  print their docstrings when given no command.
+* `fr_theory.py` and `td_tt_entangled_learning.py` need a command (`td_tt_entangled_learning.py <what> [args]`).
+* `compare_sanity.py` (it collects Bayes and network runs before it draws), `claude_plots/fr_theory_additions.py`
+  (with no command it builds its caches from scratch, then draws) and `thesis/bayes_acc.py` were still computing after
+  5 minutes.
+
+The theory figures need no data. `python main/REPLICATION/claude_plots/fr_theory.py all --out
+main/DATA/experimental/fr_theory` builds them from scratch, with the caches that `fr_theory_figure.py` reads (which also
+needs `fr_theory_additions.py data`; until both have run, it stops and says so). That takes far longer than the "~ 12
+min (one core)" in its docstring: here, on 4 cores, `fr_theory.py figure`, which builds the same 14 caches when they are
+missing, spent 20 minutes on four of them and had not finished the fifth 10 minutes later. Its heavy steps run in up
+to `FR_WORKERS` forked processes (12 unless it is set), whatever the number of cores. Without `--out` it writes its
+caches to `./fr_theory_cache`, where `fr_theory_figure.py` does not look.
 
 ## Minimal regeneration for one analysis
 
