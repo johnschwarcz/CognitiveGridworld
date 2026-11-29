@@ -176,9 +176,10 @@ def main():
     if start:                                            # same environments and held-out variables, new episodes
         k = 2000 if a.resume_from else 1000              # a second resume must not replay the first one's episode stream
         np.random.seed(a.seed + k); torch.manual_seed(a.seed + k)
-        # load() replaces all_K / all_Q with new Parameters after the optimizer took the old ones (which load_state_dict
-        # already filled with the same saved values): give the model back the optimizer's, or the embeddings never train.
-        # Until 2026-11-29: load() now copies the saved values in place, so this finds the model's own tensors (a no-op)
+        # Before 2026-11-29, load() replaced all_K / all_Q with new Parameters after the optimizer took the old ones (which
+        # load_state_dict had already filled with the same saved values), so the model had to be given the optimizer's back,
+        # or the embeddings never trained. load() now copies the saved values in place, so this finds the model's own
+        # tensors: a no-op.
         held = [p for g in m.generator_optim.param_groups for p in g["params"]]
         for k in ("all_K", "all_Q"):
             same = [p for p in held if p.shape == getattr(m, k).shape and torch.equal(p.data, getattr(m, k).data)]
