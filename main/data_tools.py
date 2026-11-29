@@ -1,17 +1,19 @@
-"""Data handling for the repository: main/DATA (~200 GB) is not in git. Three tiers:
+"""Data handling for the repository: main/DATA (~494.5 GB) is not in git. Three tiers:
 
-  1. archive (~107 GB): every checkpoint (*.pth / *.pt: 101 GB; the trained networks, saved at ~114 points through
-     training for the training-dynamics runs; days of GPU to retrain), the training runs' logs and tests (5.4 GB) and
-     the probe set (analysis/probes.npz) -> an external archive (a Hugging Face dataset repo, DATA_REPO below),
-     uploaded with `upload`, fetched with `fetch`. Every cache below is a forward pass over these checkpoints;
-  2. caches (everything else in main/DATA): regenerated from the checkpoints by the analysis modules; every module's
-     docstring names its caches and the command (and runtime) that rebuilds them;
+  1. archive (~375.9 GB): every checkpoint (*.pth / *.pt: 364.2 GB; the trained networks, saved at 1 to 683 points
+     through training for the training-dynamics runs, 114 for those the through-training analyses use; days of GPU to
+     retrain), the training runs' logs and tests (11.3 GB) and the probe set (analysis/probes.npz) -> an external
+     archive (a Hugging Face dataset repo, DATA_REPO below), uploaded with `upload` (the selection archive_selection
+     makes), fetched with `fetch`. Every cache below is a forward pass over these checkpoints;
+  2. caches (everything else in main/DATA, ~118.5 GB): regenerated from the checkpoints by the analysis modules; every
+     module's docstring names its caches and the command (and runtime) that rebuilds them. The costly ones
+     (ARCH_CACHES) are archived as well;
   3. light (in git): main/DATA_light/ mirrors main/DATA for the small figure-level caches (named summary caches the
-     scripts read, <= 5 MB each, plus a few recent ones; ~100 MB), so figures redraw without recomputing.
+     scripts read, <= 5 MB each, plus a few recent ones; ~185 MB), so figures redraw without recomputing.
   main/DATA_MANIFEST.tsv lists every file of main/DATA (path, bytes, tier); main/DATA_MANIFEST.md summarises the folders
   (size, files, checkpoints, the modules that mention them).
 
-Commands (run from the repository root with the repo's python, /home/johns/anaconda3/envs/eureka/bin/python):
+Commands (run from the repository root with the environment's python):
   python main/data_tools.py manifest        # rewrite DATA_MANIFEST.tsv / .md from main/DATA
   python main/data_tools.py light-build     # refresh main/DATA_light from main/DATA (the curated list)
   python main/data_tools.py light-restore   # copy main/DATA_light into main/DATA (missing files only)
