@@ -17,6 +17,9 @@ class CognitiveGridworld(Env_model_manager):
         self.__dict__.update(init)
         gpu = "cuda:" + str(init.get('cuda', 0))
         gpu_available = torch.cuda.is_available()
+        if gpu_available and int(init.get('cuda', 0)) >= torch.cuda.device_count():     # e.g. cuda = 1 with one visible GPU
+            print(f"WARNING: {gpu} does not exist ({torch.cuda.device_count()} visible GPU(s)); using cuda:0")
+            gpu = "cuda:0"
         self.device_type = gpu if gpu_available else "cpu"
         self.device = torch.device(self.device_type)
         
