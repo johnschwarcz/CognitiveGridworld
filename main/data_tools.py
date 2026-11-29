@@ -354,10 +354,11 @@ def trace(name, script, *args):
 
 
 def plan(name):
-    """the minimal way to rebuild what the traced command `name` needs: its inputs that are archive files (fetch), light
-    files (in git: light-restore), caches written by another trace (run that trace's command first, recursively), and
-    caches no trace writes yet (fetch them if the archive holds them, archive_selection; otherwise trace their producer,
-    see the module docstrings). The fetch size is the committed manifest's (the files need not be here yet)"""
+    """the minimal way to rebuild what the traced command `name` needs: its inputs that are archive files or caches the
+    archive holds (archive_selection, even when a trace writes them: fetch), light files (in git: light-restore), the
+    other caches written by another trace (run that trace's command first, recursively), and caches no trace writes yet
+    (trace their producer, see the module docstrings). To regenerate an archived cache instead, plan the trace that
+    writes it. The fetch size is the committed manifest's (the files need not be here yet)"""
     import csv
     import json
     T = {os.path.splitext(f)[0]: json.load(open(os.path.join(DEPS, f))) for f in os.listdir(DEPS) if f.endswith(".json")}
@@ -377,6 +378,8 @@ def plan(name):
             fetch.add(r)
         elif r in light:
             lt.add(r)
+        elif r in archived:                                     # an archived cache: fetch it rather than regenerate it
+            fetch.add(r)
         elif r in writer and writer[r] != n:
             visit(writer[r])
         else:
@@ -393,7 +396,7 @@ def plan(name):
                     if src not in order:
                         visit(src)
                     return
-            (fetch if r in archived else unknown).add(r)     # an archived cache: fetch it rather than regenerate it
+            unknown.add(r)
 
     def visit(n):
         if n in order:

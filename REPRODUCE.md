@@ -43,24 +43,26 @@ selection of the `archive` tier and of the caches.
 ## Minimal regeneration for one analysis
 
 * `python main/data_tools.py plan <name>` prints, for a traced command:
-  * the archive files to fetch;
+  * the archive files to fetch, including every cache it reads that the archive selection holds;
   * the light files it uses;
   * the commands to run first, in order, with runtimes.
 
-  Per-checkpoint families generalise from one traced checkpoint. Example, `plan ipcs_figure`
-  (td_tt_interaction_pcs.png):
-  1. fetch 116 files, 4.35 GB: the probe set, the 114 checkpoints of the trained run and the archived analysis cache
-     of the traced checkpoint (`analysis/trained/ck_49995.npz`);
-  2. run `td_tt_interaction_pcs.py one <E>` for each checkpoint (~3 s each on a GPU);
-  3. run `figure` (~2 s).
+  Example, `plan ipcs_figure` (td_tt_interaction_pcs.png):
+  1. fetch the trained run's 114 archived interaction-direction caches
+     (`through_training/interaction_pcs/trained_*.npz`, 0.13 GB);
+  2. run `figure` (~2 s).
+* A cache in the archive selection is fetched even when a trace writes it. To regenerate it instead, plan the command
+  that writes it: `plan ipcs_49995` fetches the probe set, the checkpoint and that checkpoint's archived analysis cache
+  (`analysis/trained/ck_49995.npz`; 3 files, 0.40 GB), then runs `td_tt_interaction_pcs.py one 49995` (~3 s on a GPU).
+  Regenerating all 114 needs the run's 114 checkpoints (4.0 GB). A cache outside the selection is planned through the
+  trace that writes it; per-checkpoint families generalise from one traced checkpoint.
 * Traces are stored in `main/deps/`. Currently there are three: `ipcs_49995`, `lesfix_49995` and `ipcs_figure`.
 * To add a trace, run `python main/data_tools.py trace <name> <script.py> [args]` on a machine that has the inputs. The
   outputs must not exist yet, because resumable harvests skip existing files. The trace records exactly which
   `main/DATA` files the run reads and writes.
-* Caches that no trace writes are listed for fetching when the archive selection holds them. For example,
-  td_tt_interaction_pcs checks itself against `analysis/<run>/ck_*.npz` only when that file exists, and `plan` lists the
-  trained run's (archived) one. A file listed under "no trace writes yet" is a cache outside the selection: either its
-  producer has not been traced, or it is optional.
+* td_tt_interaction_pcs checks itself against `analysis/<run>/ck_*.npz` only when that file exists; `plan ipcs_49995`
+  lists the trained run's (archived) one. A file listed under "no trace writes yet" is a cache outside the selection:
+  either its producer has not been traced, or it is optional.
 
 ## Costs in the training-dynamics family (one GPU)
 
