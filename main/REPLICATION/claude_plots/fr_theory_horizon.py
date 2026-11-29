@@ -23,11 +23,12 @@ RESULTS (11-11)
 """
 
 import os, sys, pickle, time, numpy as np
-sys.path[:0] = ["/home/johns/Desktop/CognitiveGridworld", "/home/johns/Desktop/CognitiveGridworld/main/REPLICATION/claude_plots"]
+ROOT = os.environ.get("CGW_ROOT", "/home/johns/Desktop/CognitiveGridworld")
+sys.path[:0] = [ROOT, ROOT + "/main/REPLICATION/claude_plots"]
 os.environ["MPLBACKEND"] = "Agg"
 import fr_theory as F
 from scipy.optimize import minimize_scalar
-with open("/home/johns/Desktop/CognitiveGridworld/main/DATA/experimental/fr_theory/fr_theory_cache/population.pkl", "rb") as fh: _, pop = pickle.load(fh)
+with open(ROOT + "/main/DATA/experimental/fr_theory/fr_theory_cache/population.pkl", "rb") as fh: _, pop = pickle.load(fh)
 pool = pop["pool"]; tr = pool["trapped"]; P, TH, C = pool["p"][tr].astype(float), pool["theta"][tr].astype(float), pool["const"][tr].astype(float)
 q = tr.mean(); print(f"population: {tr.size} joint realizations, q = {q:.4f}")
 def lnM(s):                                   # ln E[exp(-s X) | r] for every trapped r (X = C + sum_i theta_i o_i, o_i ~ Bernoulli(p_i))
@@ -43,7 +44,7 @@ Ts = [1, 2, 3, 5, 10, 20, 30, 50, 100, 200, 300, 500, 1000, 2000, 3000, 5000, 10
 Ns = np.unique(np.round(np.logspace(np.log10(5), np.log10(8000), 70)).astype(int))
 t0 = time.time(); m, se = F.monotone_theory(pool, Ns, Ts, 1500, 9191, workers=int(os.environ.get("FR_WORKERS", 10)))
 print(f"theory computed in {time.time() - t0:.0f} s"); Pd = 1 - m
-np.savez("/home/johns/Desktop/CognitiveGridworld/main/DATA/experimental/fr_theory/additions/horizon_scaling.npz", Ns=Ns, Ts=Ts, Pd=Pd, se=se, Iq=Iq, Ia=Ia, mu=mu, sd=sd, q=q)
+np.savez(ROOT + "/main/DATA/experimental/fr_theory/additions/horizon_scaling.npz", Ns=Ns, Ts=Ts, Pd=Pd, se=se, Iq=Iq, Ia=Ia, mu=mu, sd=sd, q=q)
 def cross(p):
     out = []
     for j in range(len(Ts)):
