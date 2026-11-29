@@ -14,7 +14,7 @@ class Env_model_data_manager(Env_control_manager):
     def prep_data_manager(self):
         self.test_e = 0
         self.hid_dim_or_1k = min(1000, self.hid_dim)
-        test_episodes = 2 + self.episodes // self.checkpoint_every
+        test_episodes = 2 + (self.episodes // self.checkpoint_every if self.training else self.episodes)   # training=False: all tests
         self.test_model_update_dim, self.test_model_input_dim = [np.zeros((test_episodes, self.hid_dim_or_1k)) for _ in range(2)]
         self.classifier_loss_log, self.generator_loss_log, self.test_SII_score, self.test_SII_coef, self.readin_grad_log, self.readout_grad_log, \
                                                                                                        = [np.zeros(test_episodes) for _ in range(6)]
