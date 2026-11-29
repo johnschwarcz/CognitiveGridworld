@@ -8,7 +8,7 @@ no AMP). 30 updates per pass over the batch; N_UPD updates in all. Checked first
 model's own forward. Weights saved after cumulative updates 1, 2, 4, ..., 64 and every 100 -> <out>/ckpt_u<U>_net.pth.
 Usage: run_perstep.py <trained|echo> <gpu> <subfolder> [n_updates=2010]"""
 import os, sys
-ROOT = "/home/johns/Desktop/CognitiveGridworld"
+ROOT = os.environ.get("CGW_ROOT", "/home/johns/Desktop/CognitiveGridworld")
 os.chdir(ROOT)
 net, gpu, sub = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 N_UPD = int(sys.argv[4]) if len(sys.argv) > 4 else 2010

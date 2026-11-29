@@ -3,12 +3,18 @@ from sklearn.decomposition import PCA; from sklearn.linear_model import Logistic
 from main.utils import tnp; from main.env.env_control_manager import Env_control_manager
 from main.model.model_architecture import Model_architecture as Model
 
+def _scalar(x):
+    """a logged loss / gradient norm (float, or 0-d / 1-element numpy array or torch tensor) as a Python number: NumPy >= 2.4
+    no longer stores a 1-element array in a scalar slot (all four start as torch.zeros(1); outside SANITY the gradient
+    norms stay so, and generator_loss without learned embeddings)"""
+    return x.item() if hasattr(x, "item") else float(x)
+
 class Env_model_data_manager(Env_control_manager):
 
     def prep_data_manager(self):
         self.test_e = 0
         self.hid_dim_or_1k = min(1000, self.hid_dim)
-        test_episodes = 2 + self.episodes // self.checkpoint_every
+        test_episodes = 2 + (self.episodes // self.checkpoint_every if self.training else self.episodes)   # training=False: all tests
         self.test_model_update_dim, self.test_model_input_dim = [np.zeros((test_episodes, self.hid_dim_or_1k)) for _ in range(2)]
         self.classifier_loss_log, self.generator_loss_log, self.test_SII_score, self.test_SII_coef, self.readin_grad_log, self.readout_grad_log, \
                                                                                                        = [np.zeros(test_episodes) for _ in range(6)]
@@ -33,10 +39,10 @@ class Env_model_data_manager(Env_control_manager):
             self._train_log_due = self.test_e           # written by flush_train_log, from the block's last training iteration
         else:
             # Overwrites until test
-            self.classifier_loss_log[self.test_e] = self.classifier_loss
-            self.generator_loss_log[self.test_e] = self.generator_loss
-            self.readout_grad_log[self.test_e] = self.readout_grad
-            self.readin_grad_log[self.test_e] = self.readin_grad
+            self.classifier_loss_log[self.test_e] = _scalar(self.classifier_loss)
+            self.generator_loss_log[self.test_e] = _scalar(self.generator_loss)
+            self.readout_grad_log[self.test_e] = _scalar(self.readout_grad)
+            self.readin_grad_log[self.test_e] = _scalar(self.readin_grad)
             self.train_accs[self.test_e, :] = self.model_acc.mean(0)
             self.train_TPs[self.test_e, :] = self.model_TP.mean(0)
             self.train_mses[self.test_e, :] = self.model_mse.mean(0)
@@ -47,10 +53,10 @@ class Env_model_data_manager(Env_control_manager):
         e = self.__dict__.pop("_train_log_due", None)
         if e is None:
             return
-        self.classifier_loss_log[e] = self.classifier_loss
-        self.generator_loss_log[e] = self.generator_loss
-        self.readout_grad_log[e] = self.readout_grad
-        self.readin_grad_log[e] = self.readin_grad
+        self.classifier_loss_log[e] = _scalar(self.classifier_loss)
+        self.generator_loss_log[e] = _scalar(self.generator_loss)
+        self.readout_grad_log[e] = _scalar(self.readout_grad)
+        self.readin_grad_log[e] = _scalar(self.readin_grad)
         self.train_accs[e, :] = self.model_acc.mean(0)
         self.train_TPs[e, :] = self.model_TP.mean(0)
         self.train_mses[e, :] = self.model_mse.mean(0)
@@ -61,9 +67,12 @@ class Env_model_data_manager(Env_control_manager):
             X = self.SII[:, -1].reshape(-1, 1)            # Factorization Regret at T: KL(Joint || Naive), forward (symmetric + clipped in logs made before 11-10-2026)
             Y = self.model_acc[:, -1]
 
-            reg = LogisticRegression().fit(X, Y) # predict final step acc from final step SII
-            self.test_SII_score[self.test_e] = reg.score(X, Y)
-            self.test_SII_coef[self.test_e] = reg.coef_[0][0]
+            if len(np.unique(Y)) > 1:
+                reg = LogisticRegression().fit(X, Y) # predict final step acc from final step SII
+                self.test_SII_score[self.test_e] = reg.score(X, Y)
+                self.test_SII_coef[self.test_e] = reg.coef_[0][0]
+            else:                                         # all wrong or all right: no fit (sklearn needs two classes)
+                self.test_SII_score[self.test_e] = self.test_SII_coef[self.test_e] = np.nan
             x, y = np.asarray(X, np.float64).ravel(), np.asarray(Y, np.float64).ravel()   # the correlation the figures plot
             self.test_SII_r[self.test_e] = np.corrcoef(x, y)[0, 1] if x.std() > 0 and y.std() > 0 else np.nan
 
@@ -110,14 +119,15 @@ class Env_model_data_manager(Env_control_manager):
             torch.save(save_dict, save_path)
 
     def load(self):
+        # load_dict = torch.load(self.DATA_path + self.load_env + "_net.pth", weights_only=False)
+        load_dict = torch.load(self.DATA_path + self.load_env + "_net.pth", weights_only=False, map_location="cpu")   # no file: raises here
         try:
-            # load_dict = torch.load(self.DATA_path + self.load_env + "_net.pth", weights_only=False)
-            load_dict = torch.load(self.DATA_path + self.load_env + "_net.pth", weights_only=False, map_location="cpu")
             self.all_K = load_dict["K"]
             self.all_Q = load_dict["Q"]
             self.model.load_state_dict(load_dict["weights"])
-            self.model.all_K = torch.nn.Parameter(tnp(load_dict["model_K"], 'torch', self.device))
-            self.model.all_Q = torch.nn.Parameter(tnp(load_dict["model_Q"], 'torch', self.device))
+            with torch.no_grad():       # in place: the optimizers hold these tensors (new Parameters would never train)
+                self.model.all_K.copy_(tnp(load_dict["model_K"], 'torch', self.device))
+                self.model.all_Q.copy_(tnp(load_dict["model_Q"], 'torch', self.device))
 
             self.readin_grad_log_through_training = self.skippable_load(load_dict, "readin_grad_log_through_training")
             self.readout_grad_log_through_training = self.skippable_load(load_dict, "readout_grad_log_through_training")
@@ -135,8 +145,8 @@ class Env_model_data_manager(Env_control_manager):
 
             self.loaded = True      # checked by run_model for freeze_generator (the except branch below does not set it)
             print("ENV LOADED")
-        except:
-            print("LOADING FAILED")
+        except Exception as e:
+            print(f"LOADING FAILED ({type(e).__name__}: {e}); loading the weights only")
             self.model.load_state_dict(load_dict["weights"])
 
     def skippable_load(self, load_dict, field):

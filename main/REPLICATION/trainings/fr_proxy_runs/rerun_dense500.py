@@ -5,7 +5,7 @@ for 505 episodes: the Recorder saves every test episode (every 5) to 500 (schedu
 also saves after the update of training episodes 1-10 and every even episode to 100. Output: training_dynamics/
 dense500/<net>_s20261029_ep505/ckpt_ep<E>_net.pth. Usage: rerun_dense500.py <trained|echo> <gpu>"""
 import os, sys
-ROOT = "/home/johns/Desktop/CognitiveGridworld"
+ROOT = os.environ.get("CGW_ROOT", "/home/johns/Desktop/CognitiveGridworld")
 os.chdir(ROOT)
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION", "trainings")]
 import torch

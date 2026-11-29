@@ -4,7 +4,7 @@ try lr .1 at batch 100K for 100 episodes?"). train_training_dynamics.main with T
 accumulated), TD_GPU_BAYES, and classifier_LR overridden through NETS[net] (cfg ends with **NETS[net]).
 Usage: run_bigbatch.py <trained|echo> <gpu> <episodes> <subfolder> <batch> <micro> <lr>"""
 import os, sys
-ROOT = "/home/johns/Desktop/CognitiveGridworld"
+ROOT = os.environ.get("CGW_ROOT", "/home/johns/Desktop/CognitiveGridworld")
 os.chdir(ROOT)
 net, gpu, episodes, sub, batch, micro, lr = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5], \
     sys.argv[6], float(sys.argv[7])

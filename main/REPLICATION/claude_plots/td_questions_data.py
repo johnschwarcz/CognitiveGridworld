@@ -24,7 +24,7 @@ import os
 import glob
 import numpy as np
 
-ROOT = "/home/johns/Desktop/CognitiveGridworld/main/DATA/experimental/training_dynamics"
+ROOT = os.environ.get("CGW_ROOT", "/home/johns/Desktop/CognitiveGridworld") + "/main/DATA/experimental/training_dynamics"
 AN = os.path.join(ROOT, "analysis")
 OUT = os.path.join(ROOT, "questions")
 RUNS = {"trained": "trained_s20261029", "echo": "echo_s20261029", "joint_trained": "joint_trained_s20261029",

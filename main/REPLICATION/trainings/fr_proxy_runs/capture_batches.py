@@ -5,7 +5,7 @@ episode-0 test batch (never trained on: the "second batch") and the episode-1 tr
 network's context input active_Z (B, 5, 2), goal_ind, goal_value, and Bayes's goal accuracy at T on each.
 Usage: capture_batches.py <gpu> <out.npz>"""
 import os, sys
-ROOT = "/home/johns/Desktop/CognitiveGridworld"
+ROOT = os.environ.get("CGW_ROOT", "/home/johns/Desktop/CognitiveGridworld")
 os.chdir(ROOT)
 gpu, OUTF = int(sys.argv[1]), sys.argv[2]
 os.environ.update(TD_BATCH="20000", TD_MICRO="10000", TD_GPU_BAYES="1")

@@ -20,9 +20,10 @@ import os
 import numpy as np
 import torch
 
-FF = "/home/johns/Desktop/CognitiveGridworld/main/DATA/experimental/ff_deep"
-AN = "/home/johns/Desktop/CognitiveGridworld/main/DATA/experimental/training_dynamics/analysis"
-OUT = "/home/johns/Desktop/CognitiveGridworld/main/DATA/experimental/training_dynamics/questions/frozen_decoding.npz"
+ROOT = os.environ.get("CGW_ROOT", "/home/johns/Desktop/CognitiveGridworld")
+FF = ROOT + "/main/DATA/experimental/ff_deep"
+AN = ROOT + "/main/DATA/experimental/training_dynamics/analysis"
+OUT = ROOT + "/main/DATA/experimental/training_dynamics/questions/frozen_decoding.npz"
 
 
 def net_path(k):

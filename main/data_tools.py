@@ -1,17 +1,19 @@
-"""Data handling for the repository: main/DATA (~200 GB) is not in git. Three tiers:
+"""Data handling for the repository: main/DATA (~494.5 GB) is not in git. Three tiers:
 
-  1. archive (~107 GB): every checkpoint (*.pth / *.pt: 101 GB; the trained networks, saved at ~114 points through
-     training for the training-dynamics runs; days of GPU to retrain), the training runs' logs and tests (5.4 GB) and
-     the probe set (analysis/probes.npz) -> an external archive (a Hugging Face dataset repo, DATA_REPO below),
-     uploaded with `upload`, fetched with `fetch`. Every cache below is a forward pass over these checkpoints;
-  2. caches (everything else in main/DATA): regenerated from the checkpoints by the analysis modules; every module's
-     docstring names its caches and the command (and runtime) that rebuilds them;
+  1. archive (~375.9 GB): every checkpoint (*.pth / *.pt: 364.2 GB; the trained networks, saved at 1 to 683 points
+     through training for the training-dynamics runs, 114 for those the through-training analyses use; days of GPU to
+     retrain), the training runs' logs and tests (11.3 GB) and the probe set (analysis/probes.npz) -> an external
+     archive (a Hugging Face dataset repo, DATA_REPO below), uploaded with `upload` (the selection archive_selection
+     makes), fetched with `fetch`. Every cache below is a forward pass over these checkpoints;
+  2. caches (everything else in main/DATA, ~118.5 GB): regenerated from the checkpoints by the analysis modules; every
+     module's docstring names its caches and the command (and runtime) that rebuilds them. The costly ones
+     (ARCH_CACHES) are archived as well;
   3. light (in git): main/DATA_light/ mirrors main/DATA for the small figure-level caches (named summary caches the
-     scripts read, <= 5 MB each, plus a few recent ones; ~100 MB), so figures redraw without recomputing.
+     scripts read, <= 5 MB each, plus a few recent ones; ~185 MB), so figures redraw without recomputing.
   main/DATA_MANIFEST.tsv lists every file of main/DATA (path, bytes, tier); main/DATA_MANIFEST.md summarises the folders
   (size, files, checkpoints, the modules that mention them).
 
-Commands (run from the repository root with the repo's python, /home/johns/anaconda3/envs/eureka/bin/python):
+Commands (run from the repository root with the environment's python):
   python main/data_tools.py manifest        # rewrite DATA_MANIFEST.tsv / .md from main/DATA
   python main/data_tools.py light-build     # refresh main/DATA_light from main/DATA (the curated list)
   python main/data_tools.py light-restore   # copy main/DATA_light into main/DATA (missing files only)
@@ -352,12 +354,18 @@ def trace(name, script, *args):
 
 
 def plan(name):
-    """the minimal way to rebuild what the traced command `name` needs: its inputs that are archive files (fetch), light
-    files (in git: light-restore), caches written by another trace (run that trace's command first, recursively), and
-    caches no trace writes yet (trace their producer, see the module docstrings)"""
+    """the minimal way to rebuild what the traced command `name` needs: its inputs that are archive files or caches the
+    archive holds (archive_selection, even when a trace writes them: fetch), light files (in git: light-restore), the
+    other caches written by another trace (run that trace's command first, recursively), and caches no trace writes yet
+    (trace their producer, see the module docstrings). To regenerate an archived cache instead, plan the trace that
+    writes it. The fetch size is the committed manifest's (the files need not be here yet)"""
+    import csv
     import json
     T = {os.path.splitext(f)[0]: json.load(open(os.path.join(DEPS, f))) for f in os.listdir(DEPS) if f.endswith(".json")}
     light = set(open(os.path.join(LIGHT, "LIGHT_FILES.txt")).read().split()) if os.path.isdir(LIGHT) else set()
+    sizes = {r["path"]: int(r["bytes"]) for r in csv.DictReader(open(os.path.join(ROOT, "main", "DATA_MANIFEST.tsv")),
+                                                                delimiter="\t")}
+    archived = {p for p, _ in archive_selection()}               # incl. the archived caches (ARCH_CACHES)
     writer = {w: n for n, t in T.items() for w in t["writes"]}
     # per-checkpoint families: a traced writer of .../trained_49995.npz also writes .../trained_00025.npz with the
     # checkpoint number substituted in its command and inputs (digit runs of the written path -> a pattern)
@@ -370,6 +378,8 @@ def plan(name):
             fetch.add(r)
         elif r in light:
             lt.add(r)
+        elif r in archived:                                     # an archived cache: fetch it rather than regenerate it
+            fetch.add(r)
         elif r in writer and writer[r] != n:
             visit(writer[r])
         else:
@@ -395,7 +405,7 @@ def plan(name):
             classify(r, n)
         order.append(n)
     visit(name)
-    size = sum(os.path.getsize(os.path.join(DATA, f)) for f in fetch if os.path.exists(os.path.join(DATA, f)))
+    size = sum(sizes.get(f, 0) for f in fetch)
     print(f"plan for {name}:")
     print(f"  1. fetch {len(fetch)} archive files ({size / 1e9:.2f} GB):")
     for f in sorted(fetch)[:12]:
@@ -420,7 +430,11 @@ def plan(name):
 
 
 if __name__ == "__main__":
-    cmd, *rest = sys.argv[1:] or ["manifest"]
-    {"manifest": manifest, "light-build": light_build, "light-restore": light_restore,
-     "stage": stage, "upload": lambda: upload(*rest), "fetch": lambda: fetch(*rest), "trace": lambda: trace(*rest),
-     "plan": lambda: plan(*rest)}[cmd]()
+    cmd, *rest = sys.argv[1:] or [None]          # no default command: manifest rewrites the committed DATA_MANIFEST.*
+    cmds = {"manifest": manifest, "light-build": light_build, "light-restore": light_restore,
+            "stage": stage, "upload": lambda: upload(*rest), "fetch": lambda: fetch(*rest), "trace": lambda: trace(*rest),
+            "plan": lambda: plan(*rest)}
+    if cmd not in cmds:                          # none or an unknown one: the commands of the docstring
+        print(__doc__[__doc__.index("Commands"):], file=sys.stderr)
+        sys.exit(2)
+    cmds[cmd]()

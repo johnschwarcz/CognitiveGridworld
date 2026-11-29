@@ -19,7 +19,8 @@ Run from the repository root (GPU 0, ~10 min for the six runs; step by step to s
 import os, sys, time
 import numpy as np
 import torch
-ROOT = "/home/johns/Desktop/CognitiveGridworld"
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))   # this file's clone
+ROOT = os.environ.get("CGW_ROOT", ROOT if os.path.exists(ROOT + "/main/utils.py") else "/home/johns/Desktop/CognitiveGridworld")
 sys.path[:0] = [ROOT, ROOT + "/main/REPLICATION", ROOT + "/main/REPLICATION/claude_plots"]
 import td_analysis as td
 import plot_training_dynamics as ptd
