@@ -70,3 +70,7 @@ When you instantiate a `CognitiveGridworld.py` module:
 -  The embedding space are generated
 -  Episodes (contexts, realizations and observations) are generated
 -  Bayesian & Network agents are run with diagnostic plots every 'checkpoint_every' episodes.
+
+## License
+
+MIT; see [LICENSE](LICENSE).
