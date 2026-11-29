@@ -3,6 +3,12 @@ from sklearn.decomposition import PCA; from sklearn.linear_model import Logistic
 from main.utils import tnp; from main.env.env_control_manager import Env_control_manager
 from main.model.model_architecture import Model_architecture as Model
 
+def _scalar(x):
+    """a logged loss / gradient norm (float, or 0-d / 1-element numpy array or torch tensor) as a Python number: NumPy >= 2.4
+    no longer stores a 1-element array in a scalar slot (all four start as torch.zeros(1); outside SANITY the gradient
+    norms stay so, and generator_loss without learned embeddings)"""
+    return x.item() if hasattr(x, "item") else float(x)
+
 class Env_model_data_manager(Env_control_manager):
 
     def prep_data_manager(self):
@@ -33,10 +39,10 @@ class Env_model_data_manager(Env_control_manager):
             self._train_log_due = self.test_e           # written by flush_train_log, from the block's last training iteration
         else:
             # Overwrites until test
-            self.classifier_loss_log[self.test_e] = self.classifier_loss
-            self.generator_loss_log[self.test_e] = self.generator_loss
-            self.readout_grad_log[self.test_e] = self.readout_grad
-            self.readin_grad_log[self.test_e] = self.readin_grad
+            self.classifier_loss_log[self.test_e] = _scalar(self.classifier_loss)
+            self.generator_loss_log[self.test_e] = _scalar(self.generator_loss)
+            self.readout_grad_log[self.test_e] = _scalar(self.readout_grad)
+            self.readin_grad_log[self.test_e] = _scalar(self.readin_grad)
             self.train_accs[self.test_e, :] = self.model_acc.mean(0)
             self.train_TPs[self.test_e, :] = self.model_TP.mean(0)
             self.train_mses[self.test_e, :] = self.model_mse.mean(0)
@@ -47,10 +53,10 @@ class Env_model_data_manager(Env_control_manager):
         e = self.__dict__.pop("_train_log_due", None)
         if e is None:
             return
-        self.classifier_loss_log[e] = self.classifier_loss
-        self.generator_loss_log[e] = self.generator_loss
-        self.readout_grad_log[e] = self.readout_grad
-        self.readin_grad_log[e] = self.readin_grad
+        self.classifier_loss_log[e] = _scalar(self.classifier_loss)
+        self.generator_loss_log[e] = _scalar(self.generator_loss)
+        self.readout_grad_log[e] = _scalar(self.readout_grad)
+        self.readin_grad_log[e] = _scalar(self.readin_grad)
         self.train_accs[e, :] = self.model_acc.mean(0)
         self.train_TPs[e, :] = self.model_TP.mean(0)
         self.train_mses[e, :] = self.model_mse.mean(0)
