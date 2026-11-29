@@ -8,7 +8,7 @@ whole: rebuild only what one analysis needs.
 | tier | size | where | how to get it |
 |---|---|---|---|
 | code, figures (`main/REPLICATION/figure_bin`, PNG/SVG) | — | git | clone |
-| light: figure-level summary caches | ~185 MB (555 files) | git, `main/DATA_light/` | `python main/data_tools.py light-restore` (enough for some figures only; most through-training figures also need `analysis/probes.npz` and their per-checkpoint caches from the archive: `plan` / `fetch`) |
+| light: figure-level summary caches | ~185 MB (555 files) | git, `main/DATA_light/` | `python main/data_tools.py light-restore` (enough for some figures only, listed below; most through-training figures also need `analysis/probes.npz` and their per-checkpoint caches from the archive: `plan` / `fetch`) |
 | archive: weights, training-run logs, the probe set (375.9 GB in `main/DATA`), and the costly caches: a selection of both (below) | 81 GB (15,823 files) as uploaded on 2026-11-03 | private Hugging Face dataset `johnschwarcz/cognitive-gridworld-data` | `python main/data_tools.py fetch '<pattern>'` (needs a read token: `export HF_TOKEN=...`; access is by request to the author, John Schwarcz, whose e-mail the paper's arXiv listing links: https://arxiv.org/abs/2603.27134) |
 | caches: everything else in `main/DATA` | 118.5 GB | the costly ones in the archive (`ARCH_CACHES`, below); the rest not stored | fetch the archived ones (`plan` lists them), regenerate the rest (below) |
 
@@ -49,6 +49,41 @@ selection of the `archive` tier and of the caches.
 4. GPU modules take one GPU each: `CUDA_VISIBLE_DEVICES=0` (or `1`).
 5. Every module in `main/REPLICATION/claude_plots` has a docstring: most say how to run the module, and about a third
    how long it takes. Fewer than half of the older scripts at the top of `main/REPLICATION` have one.
+
+## Figures that redraw from the light bundle alone
+
+Checked on 2026-11-29 in a fresh copy of the repository after `light-restore`, with no archive files and no GPU (the
+pinned packages, Python 3.12): each of the 119 scripts that write into `main/REPLICATION/figure_bin` was run from the
+repository root, without arguments, for at most 5 minutes. These ten drew their figures:
+
+| script (in `main/REPLICATION/claude_plots/`) | writes to `figure_bin/` | time |
+|---|---|---|
+| `fig2b_fr_panel.py` | `fig2b_fr_panel.pdf`, `fig2b_fr_panel.svg` | 4 s |
+| `plot_dynamics_interference_cell.py` | `dynamics_interference_cell_1pct_xcorr.png` | 4 s |
+| `plot_fig1c_hidden_pr.py` | `fig1c_hidden_pr.png` | 3 s |
+| `plot_fig1c_hidden_vs_bayes.py` | `fig1c_hidden_vs_bayes.png` | 3 s |
+| `plot_fig1c_measures_jumps.py` | `fig1c_measures_jumps.png` | 3 s |
+| `plot_fig1c_pr.py` | `fig1c_participation_ratio.png`, `fig1c_pr_bars.png` | 4 s |
+| `plot_fig1c_pr_logit.py` | `fig1c_participation_ratio_logit.png` | 4 s |
+| `plot_fig1c_split_movie.py` | `fig1c_movie_split_pairs.gif` | 37 s |
+| `plot_fig1c_splitting.py` | `fig1c_splitting.png` | 4 s |
+| `td_tt_learnmask.py` | `td_tt_learnmask.png` | 4 s |
+
+Of the other 109:
+* 88 stop at a file of `main/DATA` that the light bundle does not hold: weights, logs or caches to fetch from the
+  archive or regenerate (`plan` / `fetch`, above). A script that loads a network with `load_env` names the missing
+  `<name>_net.pth`.
+* 7 finish without writing a figure: `fig_main_common.py`, `fr_theory_additions_plot.py`, `plot_fig1c_mesh.py`,
+  `plot_matched_params_equal_data.py`, `td_tt_lesions.py` (it prints numbers), `td_tt_neural.py` and `td_tt_swaps.py`
+  (with no command it prints its docstring).
+* `fr_theory.py` and `td_tt_entangled_learning.py` need a command (`td_tt_entangled_learning.py <what> [args]`). The
+  theory figures need no data: by its docstring,
+  `python main/REPLICATION/claude_plots/fr_theory.py all --out main/DATA/experimental/fr_theory` builds them from
+  scratch in about 12 minutes on one core, with the caches that `fr_theory_figure.py` reads (which also needs
+  `fr_theory_additions.py data`; until both have run, it stops and says so). Here, on a shared 4-core machine,
+  `fr_theory.py figure`, which builds the same caches when they are missing, read no data file but had not finished
+  after 30 minutes.
+* The other 11 stop with an error on inputs that the light bundle leaves empty or incomplete.
 
 ## Minimal regeneration for one analysis
 
