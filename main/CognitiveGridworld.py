@@ -94,6 +94,7 @@ class CognitiveGridworld(Env_model_manager):
         self.load_env = init.get('load_env', None)
         self.save_env = init.get('save_env', None)
         self.external_logger = init.get('external_logger', None)
+        self.mode = init.get('mode', None)          # None: no network, the Bayes observers only
         self.oracle = self.mode == "oracle"
         # the Generator's Z-flow fix (stream LayerNorms, readout-aligned Z init, skip, orthogonal downscale init) without the
         # rest of oracle mode, e.g. under the original feedback (mode RL); defaults to oracle mode
