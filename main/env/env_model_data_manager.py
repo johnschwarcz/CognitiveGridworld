@@ -67,9 +67,12 @@ class Env_model_data_manager(Env_control_manager):
             X = self.SII[:, -1].reshape(-1, 1)            # Factorization Regret at T: KL(Joint || Naive), forward (symmetric + clipped in logs made before 11-10-2026)
             Y = self.model_acc[:, -1]
 
-            reg = LogisticRegression().fit(X, Y) # predict final step acc from final step SII
-            self.test_SII_score[self.test_e] = reg.score(X, Y)
-            self.test_SII_coef[self.test_e] = reg.coef_[0][0]
+            if len(np.unique(Y)) > 1:
+                reg = LogisticRegression().fit(X, Y) # predict final step acc from final step SII
+                self.test_SII_score[self.test_e] = reg.score(X, Y)
+                self.test_SII_coef[self.test_e] = reg.coef_[0][0]
+            else:                                         # all wrong or all right: no fit (sklearn needs two classes)
+                self.test_SII_score[self.test_e] = self.test_SII_coef[self.test_e] = np.nan
             x, y = np.asarray(X, np.float64).ravel(), np.asarray(Y, np.float64).ravel()   # the correlation the figures plot
             self.test_SII_r[self.test_e] = np.corrcoef(x, y)[0, 1] if x.std() > 0 and y.std() > 0 else np.nan
 
