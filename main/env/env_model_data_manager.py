@@ -122,8 +122,9 @@ class Env_model_data_manager(Env_control_manager):
             self.all_K = load_dict["K"]
             self.all_Q = load_dict["Q"]
             self.model.load_state_dict(load_dict["weights"])
-            self.model.all_K = torch.nn.Parameter(tnp(load_dict["model_K"], 'torch', self.device))
-            self.model.all_Q = torch.nn.Parameter(tnp(load_dict["model_Q"], 'torch', self.device))
+            with torch.no_grad():       # in place: the optimizers hold these tensors (new Parameters would never train)
+                self.model.all_K.copy_(tnp(load_dict["model_K"], 'torch', self.device))
+                self.model.all_Q.copy_(tnp(load_dict["model_Q"], 'torch', self.device))
 
             self.readin_grad_log_through_training = self.skippable_load(load_dict, "readin_grad_log_through_training")
             self.readout_grad_log_through_training = self.skippable_load(load_dict, "readout_grad_log_through_training")

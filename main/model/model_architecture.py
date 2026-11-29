@@ -120,7 +120,7 @@ class Model_architecture(Model_controller):
 
     def teach_setup(self):
         """Teaching a Classifier from a frozen trained net (2026-11-13), called by Env_model_manager.run_model after
-        load_env (whose load() replaces all_K / all_Q with new Parameters, so it must come after it). classifier_reinit: the
+        load_env (whose load() overwrites every weight in place, so it must come after it). classifier_reinit: the
         Classifier's modules (read-in, LSTM, STM / LTM, read-out) are rebuilt by default_classifier() from a private torch
         RNG stream seeded with classifier_reinit (fork_rng: the global stream, hence every episode draw, is that of the same
         run without the re-init). freeze_generator: every parameter outside the Classifier's own group (all_K, all_Q, both
