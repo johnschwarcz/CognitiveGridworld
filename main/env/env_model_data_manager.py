@@ -119,9 +119,9 @@ class Env_model_data_manager(Env_control_manager):
             torch.save(save_dict, save_path)
 
     def load(self):
+        # load_dict = torch.load(self.DATA_path + self.load_env + "_net.pth", weights_only=False)
+        load_dict = torch.load(self.DATA_path + self.load_env + "_net.pth", weights_only=False, map_location="cpu")   # no file: raises here
         try:
-            # load_dict = torch.load(self.DATA_path + self.load_env + "_net.pth", weights_only=False)
-            load_dict = torch.load(self.DATA_path + self.load_env + "_net.pth", weights_only=False, map_location="cpu")
             self.all_K = load_dict["K"]
             self.all_Q = load_dict["Q"]
             self.model.load_state_dict(load_dict["weights"])
@@ -145,8 +145,8 @@ class Env_model_data_manager(Env_control_manager):
 
             self.loaded = True      # checked by run_model for freeze_generator (the except branch below does not set it)
             print("ENV LOADED")
-        except:
-            print("LOADING FAILED")
+        except Exception as e:
+            print(f"LOADING FAILED ({type(e).__name__}: {e}); loading the weights only")
             self.model.load_state_dict(load_dict["weights"])
 
     def skippable_load(self, load_dict, field):
