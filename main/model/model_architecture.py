@@ -41,6 +41,8 @@ class Model_architecture(Model_controller):
                 "z_full (no downscale, no norm loss) extends z_raw and needs the one-layer RNN read-in"
         if getattr(self, "z_attn", False):
             assert getattr(self, "z_full", False), "z_attn (a self-attention layer over the embeddings) extends z_full"
+        assert self.z_scale == 1.0 or not getattr(self, "z_raw", False), \
+            "scale_z_model multiplies the network's z = <K, Q> (KQ_to_Z), which z_raw never forms"
         self.ctx_range, self.batch_range, self.step_range, self.roll_V_range, self.realization_range, self.roll_realization_range, self.obs_range, self.all_K, self.all_Q =\
             tnp([self.ctx_range, self.batch_range, self.step_range, self.roll_V_range, self.realization_range, self.roll_realization_range, self.obs_range, self.all_K, self.all_Q], 'torch', self.device)
         (self.realization_range,self.ctx_range,self.batch_range,self.step_range,self.obs_range) = (x.long() for x in (self.realization_range,self.ctx_range,self.batch_range,self.step_range,self.obs_range))

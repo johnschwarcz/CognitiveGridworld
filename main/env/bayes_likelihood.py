@@ -41,6 +41,8 @@ class Bayes_likelihood(Bayes_inference):
         K = self.active_K[:,ctx_1]
         Q = self.active_Q[:,ctx_2]
         Z = np.einsum('boc,boc->bo', K, Q)
+        if getattr(self, "scale_z_env", False):
+            Z = Z * self.env_z_scale()                                     # as get_V
         self.curr_Z[:,:, self.Z_count] = Z
         self.Z_count += 1
         Z = (torch.as_tensor(self.roll_realization_range, device=self.device)
@@ -73,7 +75,8 @@ class Bayes_likelihood(Bayes_inference):
         return V
     
     def env_z_scale(self):
-        """sqrt(KQ_dim / z_ref_dim) with scale_z_env on (Var(z) = 1/z_ref_dim at every KQ_dim), else 1"""
+        """sqrt(KQ_dim / z_ref_dim) with scale_z_env on (Var(z) = 1/z_ref_dim at every KQ_dim), else 1. Applied wherever the
+        environment forms z = <k, q>: get_V, its mirrors get_V_gpu and get_Z, and Env_generators.pair_tables"""
         if not getattr(self, "scale_z_env", False):
             return 1.0
         return float(np.sqrt(self.KQ_dim / getattr(self, "z_ref_dim", 30)))
@@ -94,6 +97,8 @@ class Bayes_likelihood(Bayes_inference):
         K = self.active_K[:,ctx_1]
         Q = self.active_Q[:,ctx_2]
         Z = np.einsum('boc,boc->bo', K, Q)
+        if getattr(self, "scale_z_env", False):
+            Z = Z * self.env_z_scale()                                     # as get_V
         self.curr_Z[:,:, self.Z_count] = Z
         self.Z_count += 1
         return Z
