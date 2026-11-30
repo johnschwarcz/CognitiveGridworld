@@ -1,6 +1,6 @@
 """The linear proxy r of the Var(z) theory (11-14; no network, nothing fitted): what an idealized LINEAR learner knows about the
 novel environments' z in a world of |S| variables with d_E-dimensional unit embeddings and Var z = z0^2 (z0^2 = 1/d_E in the
-original world, 1/30 in the scaled runs of train_bayes_generator.py tasks 123-252).
+original world, 1/30 in the scaled runs of train_bayes_generator.py tasks 155-284).
   1. Every ordered pair's 100 likelihood cells (the exact likelihood: sigmoid of a product of two sinusoids of z01 and z10,
      the 10 realization phases) are read out linearly into estimates of (z01, z10) by the matched filter W = (B'B)^-1 B',
      B = the cells' slopes on (z01, z10): Y = Z + fold residual. rho_mf = Var(residual) / Var(z), the fold ratio after

@@ -1,4 +1,4 @@
-"""Var(z)-decoupling test (11-14; train_bayes_generator.py tasks 123-252, Joint's answers, 8,000 episodes): does the small-d_E
+"""Var(z)-decoupling test (11-14; train_bayes_generator.py tasks 155-284, Joint's answers, 8,000 episodes): does the small-d_E
 failure come from Var(z) = 1/d_E? Arms: none = unscaled, env = the environment's z x sqrt(d_E/30), both = also the
 Generator's z_hat (at d_E 30 the factor is 1, so its "none" runs stand for every arm).
 

@@ -1,14 +1,14 @@
-"""The follow-up cells of the Var(z) test (train_bayes_generator.py tasks 253-306; John 11-14: "let's run these unseen cells"),
+"""The follow-up cells of the Var(z) test (train_bayes_generator.py tasks 285-338; John 11-14: "let's run these unseen cells"),
 each against the call the bootstrap rule made before it ran. The rule (theory note of 11-14, zscale_proxy.py): a cell
 transfers (n >= .2) when its proxy r >= r*, .37 < r* <= .45; so r <= .37 is called "no transfer", r >= .45 "transfer",
-and a cell in between is "open" (its outcome narrows r*). The level was read off the seed-0 cells of tasks 123-171, so
+and a cell in between is "open" (its outcome narrows r*). The level was read off the seed-0 cells of tasks 155-203, so
 these cells are the rule's first test. Rows:
-  A      d_E 30 at |S| 80-95 (tasks 263-274), between the last failing size (75) and the first transferring one (100):
+  A      d_E 30 at |S| 80-95 (tasks 295-306), between the last failing size (75) and the first transferring one (100):
          80 on the band's lower edge, 85-95 open; the first size that transfers pins r*
-  B      a second z0, z0^2 = 1/20 (tasks 275-292, logs *_zenv20): d_E 10 and d_E 30
-  C      scaled d_E 10 below the grid, |S| 20-40 (tasks 253-260; only 2-4 held-out variables: 3-10 novel environments)
-  miss   unscaled d_E 20 at |S| 1000, seeds 0-4 (tasks 150, 235, 242, 261, 262): r = .87, seed 0 fails, unexplained
-  extra  d_E 60, scaled and unscaled (tasks 293-306), drawn once a log exists
+  B      a second z0, z0^2 = 1/20 (tasks 307-324, logs *_zenv20): d_E 10 and d_E 30
+  C      scaled d_E 10 below the grid, |S| 20-40 (tasks 285-292; only 2-4 held-out variables: 3-10 novel environments)
+  miss   unscaled d_E 20 at |S| 1000, seeds 0-4 (tasks 182, 267, 274, 293, 294): r = .87, seed 0 fails, unexplained
+  extra  d_E 60, scaled and unscaled (tasks 325-338), drawn once a log exists
 A panel: n against training episodes, one line per seed; its header gives r and the call. Blue = the rule called transfer,
 orange = no transfer, grey = open. A run counts once it is past 3,000 episodes (runs stopped early as converged count).
 

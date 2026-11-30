@@ -1,4 +1,4 @@
-"""Hourly progress of the Var(z) test (train_bayes_generator.py tasks 123-252, run from ~/cgw_zscale on the cluster): normalized
+"""Hourly progress of the Var(z) test (train_bayes_generator.py tasks 155-284, run from ~/cgw_zscale on the cluster): normalized
 novel-environment transfer n = (plugin - zblind) / (joint - zblind) against training episodes, one panel per (d_E, |S|) cell
 in the layout of the d_E x |S| heat maps, one line per run (colour = arm, each seed its own line). n = 0 is a Generator that
 ignores z_hat (the floor F, logged as novel_zblind), n = 1 is Joint Bayes (the ceiling C). A run TRANSFERS when its novel
