@@ -35,6 +35,7 @@ episode per cell, whether replicate seeds agree, and every law's tally.
 
     python zscale_progress.py [--pull] [--logs DIR] [--out PATH] [--law proxy|free|anchor]
 --pull: fetch the logs from ~/cgw_zscale/runs/bayes_gen with cluster.sh (the runs live apart from ~/cgw).
+Task numbers are train_bayes_generator.py's since the merge with main (11-30); the cluster's job arrays ran them 32 lower.
 """
 import os, re, sys, glob, json, time, argparse, subprocess
 import numpy as np
@@ -169,11 +170,11 @@ def onset(ep, n):
 
 
 def tally(runs, mode=None):
-    """runs past TALLY_FROM episodes against the law, by the kind of their row's threshold:
+    """runs of the grid's d_E (DIMS) past TALLY_FROM episodes against the law, by the kind of their row's threshold:
     {kind: [matches, cells]}, the misses, and the runs in cells the law leaves open"""
     score, miss, open_ = {}, [], []
     for (arm, d, S, seed), (ep, n, _) in sorted(runs.items()):
-        if ep[-1] < TALLY_FROM:
+        if ep[-1] < TALLY_FROM or d not in DIMS:               # d_E 60 (tasks 325-338) has no PROXY_R row: zscale_tests.py
             continue
         scaled = arm != "none"
         p, kind = predicted(d, scaled, S, mode), threshold(d, scaled, mode)[1]
