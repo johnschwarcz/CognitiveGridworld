@@ -17,6 +17,7 @@ Both: d_E 10 transfers by |S| 125 and d_E 20 moves left of 250; otherwise the ph
 expected to match the env arm within one |S| step (the theory is about the target, not the Generator's initial z-gain).
 
     python zscale_table.py [--pull] [--logs DIR] [--episodes 8000]
+Task numbers are train_bayes_generator.py's since the merge with main (11-30); the cluster's job arrays ran them 32 lower.
 """
 import os, re, glob, json, argparse, subprocess
 import numpy as np

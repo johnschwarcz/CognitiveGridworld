@@ -55,10 +55,11 @@ stream is reseeded, so the resumed part sees new episodes.
     python train_bayes_generator.py --label chance --S 500 --lr 1e-4 --episodes 15000 --test-every 250
     python train_bayes_generator.py --label joint --S 125 --seed 1 --arch old --episodes 8000
     python train_bayes_generator.py --task 155                   # Var(z) decoupling (11-14): tasks 155-338 (ZTASKS)
-    python train_bayes_generator.py --label joint --S 100 --d 10 --zscale env     # -> joint_S100_d10_s0_zenv
+    python train_bayes_generator.py --label joint --S 100 --d 10 --zscale env --episodes 8000  # -> joint_S100_d10_s0_zenv (task 157)
 --zscale (11-14): z x sqrt(d_E / 30) so Var(z) = 1/30 at every d_E (env = the environment only, both = also the Generator's
-z_hat, none = unscaled), named in the run; every test also logs <set>_zblind, Bayes with the z-averaged likelihood (the
-floor of the normalized transfer score; claude_plots/zscale_table.py reads these runs).
+z_hat, none = unscaled), named in the run; every test of a Generator on a two-variable label (not truth1 / joint1 / naive1
+or the --learner readers) also logs <set>_zblind, Bayes with the z-averaged likelihood (the floor of the normalized
+transfer score; claude_plots/zscale_table.py reads these runs).
 --arch (11-10 12:30, John: the Generator now transfers at |S| 100-125, the paper's Fig 12 needed ~500 -- task change or the
 Generator fix?): old = the paper's Generator (gen_zflow False: no stream LayerNorms, no skip, default downscale init), new =
 the fix, named _old / _new; bayes_gen_arch.sbatch runs joint answers at |S| 100 / 125 / 250 / 500 x seeds 0-2 x both.
@@ -111,9 +112,10 @@ TASKS += [(lab, S, 20, 1) for S in (125, 250, 500, 1000) for lab in ("joint", "n
 assert len(TASKS) == 155 and TASKS[145] == ("joint", 1000, 20, 0) and TASKS[140] == ("naive", 250, 20, 0)
 # 11-14 (theory review): is the small-d_E failure set by Var(z) = 1/d_E? Joint's answers with z multiplied by sqrt(d_E/30),
 # so Var(z) = 1/30 in every row (--zscale): "env" scales the environment's true z only, "both" also the Generator's z_hat,
-# "none" reruns the unscaled rows in the same code (d_E 20's original runs are not in this repo; the d_E 10 / 90 seed-0
-# reruns should reproduce tasks 40-119). At d_E 30 the factor is 1, so its runs serve every arm. Seed 0 everywhere (the
-# same variables and initial weights as the baseline at that seed), seeds 1-2 at the pre-registered transition cells.
+# "none" reruns the unscaled rows in the same code: the d_E 10 / 90 seed-0 reruns should reproduce tasks 40-119, and
+# tasks 176-182 and 264-267 main's d_E 20 joint rows above (127, 130, ..., 145 at seed 0; 147, 149, 151, 153 at seed 1).
+# At d_E 30 the factor is 1, so its runs serve every arm. Seed 0 everywhere (the same variables and initial weights as the
+# baseline at that seed), seeds 1-2 at the pre-registered transition cells.
 # Numbering (merge with main, 11-30): on the branch these rows followed task 122 and were tasks 123-306; main had meanwhile
 # given 123-154 to its d_E 20 rows (above), so they follow those here: a Var(z) task k of the branch's notes, logs and
 # sbatch arrays is task k + 32 in this file (the runs' names are unchanged).

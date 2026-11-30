@@ -13,6 +13,7 @@ A panel: n against training episodes, one line per seed; its header gives r and 
 orange = no transfer, grey = open. A run counts once it is past 3,000 episodes (runs stopped early as converged count).
 
     python zscale_tests.py [--pull] [--logs DIR] [--out PATH]
+Task numbers are train_bayes_generator.py's since the merge with main (11-30); the cluster's job arrays ran them 32 lower.
 """
 import os, re, sys, glob, json, time, argparse, subprocess
 import numpy as np
