@@ -50,7 +50,8 @@ class Env_generators(Env_helpers):
     # what default_likelihoods() reads that preprocess_env() / load() replace (new objects, never edited in place): the lazy
     # tables are built from the values in force when the episode was generated, even if they changed before the read
     _TABLE_INPUTS = ("all_K", "all_Q", "roll_V_range", "roll_realization_range", "V_num", "ctx_inds", "ctx_range", "ctx_num",
-                     "Z_dims", "L_dims", "batch_obs_dims", "ctx_realization_dims", "pre_ctx_dims", "obs_num", "gpu_inference")
+                     "Z_dims", "L_dims", "batch_obs_dims", "ctx_realization_dims", "pre_ctx_dims", "obs_num", "gpu_inference",
+                     "scale_z_env", "z_ref_dim", "KQ_dim")
 
     def realized_likelihoods(self):
         ctx_inds = self.ctx_inds
@@ -117,7 +118,8 @@ class Env_generators(Env_helpers):
         dtype, e.g. float32 for float32 embeddings, V in soft_roll's), so a lookup equals get_V's entry bit for bit (checked
         on CPU against the full tables, float64 and float32 embeddings). Built once (~1.6 s at |S| 500); rebuilt whenever
         anything get_V reads changes: all_K / all_Q (values, dtype, shape: load() replaces them), roll_V_range
-        (likelihood_temp, likelihood_freq, realization_num), roll_realization_range, V_num. None if larger than
+        (likelihood_temp, likelihood_freq, realization_num), roll_realization_range, V_num, and the Var(z) factor
+        env_z_scale() (scale_z_env, z_ref_dim: Z is multiplied by it here as in get_V). None if larger than
         PAIR_TABLE_MB (realized_observations then rolls per episode)."""
         K, Q = self.all_K, self.all_Q
         S, O = K.shape[:2]
@@ -125,18 +127,21 @@ class Env_generators(Env_helpers):
         if S * S * O * (R + 1) * 8 > self.PAIR_TABLE_MB * 2**20:
             return None
         rr, rV, Vn = self.roll_realization_range, self.roll_V_range, self.V_num
+        zs = self.env_z_scale() if getattr(self, "scale_z_env", False) else None       # get_V's factor (None: not applied)
         key = (K.dtype.str, K.shape, Q.dtype.str, Q.shape, type(Vn).__name__, Vn, rr.dtype.str, rr.shape, rr.tobytes(),
-               rV.dtype.str, rV.shape, rV.tobytes())
+               rV.dtype.str, rV.shape, rV.tobytes(), zs)
         tab = self.__dict__.get("_pair_tables")
         if tab is not None and tab["key"] == key and np.array_equal(tab["K"], K) and np.array_equal(tab["Q"], Q):
             return tab                                                         # (~0.05 ms: values, not identity, compared)
-        zdt = np.einsum('boc,boc->bo', K[:1], Q[:1]).dtype                     # get_V's Z, then soft_roll's V
+        z0 = np.einsum('boc,boc->bo', K[:1], Q[:1])                            # get_V's Z (with its factor), then soft_roll's V
+        zdt = (z0 if zs is None else z0 * zs).dtype
         vdt = self.soft_roll(np.zeros((1, O), zdt)).dtype
         Ztab, Vtab = np.zeros((S * S, O), zdt), np.zeros((S * S, O, R), vdt)
         n = max(1, 4000 // S) * S
         for s in range(0, S * S, n):
             I, J = np.divmod(np.arange(s, min(s + n, S * S)), S)
-            Ztab[s:s + n] = np.einsum('boc,boc->bo', K[I], Q[J])
+            z = np.einsum('boc,boc->bo', K[I], Q[J])
+            Ztab[s:s + n] = z if zs is None else z * zs
             Vtab[s:s + n] = self.soft_roll(Ztab[s:s + n])
         tab = dict(key=key, K=K.copy(), Q=Q.copy(), Z=Ztab.reshape(S, S, O), V=Vtab.reshape(S, S, O, R))
         self._pair_tables = tab

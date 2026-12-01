@@ -56,11 +56,11 @@ selection of the `archive` tier and of the caches.
 
 Checked on 2026-11-29 in fresh copies of the repository after `light-restore`, with no archive files, no GPU and no
 network (the pinned packages, Python 3.12): every script in `main/REPLICATION` and its folders except those in
-`trainings/` (264 scripts) was run from the repository root without arguments, with `CGW_ROOT` set and `PYTHONPATH` set
-to the root and `main/REPLICATION`, on one thread, with an 8 GB address-space limit and 5 minutes, each starting from
-the same light-restored copy. Each figure that a script wrote into `main/REPLICATION/figure_bin` was looked at, and
-compared with the committed figure of that name where there is one. These 18 drew all their figures in full (the two
-schematics need no data):
+`trainings/` (264 scripts; the eight `claude_plots/zscale_*.py` came later, see the end of this section) was run from
+the repository root without arguments, with `CGW_ROOT` set and `PYTHONPATH` set to the root and `main/REPLICATION`, on
+one thread, with an 8 GB address-space limit and 5 minutes, each starting from the same light-restored copy. Each figure
+that a script wrote into `main/REPLICATION/figure_bin` was looked at, and compared with the committed figure of that
+name where there is one. These 18 drew all their figures in full (the two schematics need no data):
 
 | script (in `main/REPLICATION/`) | writes to `figure_bin/` | time |
 |---|---|---|
@@ -142,6 +142,17 @@ missing, spent 20 minutes on four of them, which it builds in a single process, 
 minutes later. Most of the later ones run in up to `FR_WORKERS` forked processes (12 unless it is set), whatever the
 number of cores. Without `--out` it writes its caches to `./fr_theory_cache`, where `fr_theory_figure.py` does not
 look.
+
+The eight `claude_plots/zscale_*.py` came after that check, with the Var(z) runs (`--zscale`): tasks 155-338 of
+`trainings/train_bayes_generator.py`, 8,000 episodes each, logged as `runs/bayes_gen/<name>.jsonl` with names
+`joint_S<|S|>_d<d_E>_s<seed>_z<arm>` (arm `none`, `env` or `both`; `_zenv20` for the runs with `--z-ref-dim 20`).
+These logs are neither in `DATA_MANIFEST.tsv` nor in the light bundle, so only rerunning those tasks brings them
+back. `zscale_law.py`, `zscale_progress.py`, `zscale_table.py` and `zscale_tests.py` read them from
+`main/DATA/experimental/bayes_gen_zscale` (`--logs DIR` for another folder). Without them, `zscale_law.py` and
+`zscale_table.py` find no runs, and `zscale_progress.py` and `zscale_tests.py` write `zscale_progress.png` and
+`zscale_tests.png` into `figure_bin` with every panel "not started" (new files: no figure of those names is
+committed). `zscale_proxy.py` (about 2 minutes), `zscale_lstsq_check.py` (21 s) and `zscale_goal_only.py` (5 s) need
+no data and print numbers; `zscale_bootstrap.py` was still computing after 5 minutes.
 
 ## Minimal regeneration for one analysis
 
