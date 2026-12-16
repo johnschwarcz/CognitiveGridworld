@@ -67,12 +67,12 @@ class Env_preprocessing(Env_generators):
         half is mostly positive. In the paper's construction a pair's logit term is the product of two such half-cycle
         means, +0.33 per pair at the defaults, so the logit drifts upward with the number of pairs and the observations
         saturate as ctx_num grows (share of 1s .55 / .60 / .65 / .73 / .85 / .97 at ctx_num 2 / 3 / 4 / 6 / 10 / 20).
-        0 (default, no bias): minus the mean over realizations of V(x; z), averaged over the distribution of z for
+        0 (no bias): minus the mean over realizations of V(x; z), averaged over the distribution of z for
         independent random unit vectors (density ~ (1 - z^2)^((KQ_dim - 3) / 2), times sqrt(KQ_dim / z_ref_dim) with
         scale_z_env). A pair's term then has mean 0 over episodes: no drift (the per-episode sum over pairs still spreads
-        like a random walk; see C_independent_likelihood_scaling). 'paper': 0 added (the paper's construction, a bias of
-        about +0.579 at the defaults). A number b: the no-bias shift plus b."""
-        off = getattr(self, "default_likelihood_offset", 0)
+        like a random walk; see C_independent_likelihood_scaling). 'paper' (default): 0 added (the paper's construction,
+        a bias of about +0.579 at the defaults). A number b: the no-bias shift plus b."""
+        off = getattr(self, "default_likelihood_offset", "paper")
         if isinstance(off, str):
             if off != "paper":
                 raise ValueError(f"default_likelihood_offset must be a number or 'paper', not {off!r}")
