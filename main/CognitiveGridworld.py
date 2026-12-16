@@ -38,6 +38,10 @@ class CognitiveGridworld(Env_model_manager):
 
         self.likelihood_temp = init.get('likelihood_temp', 2)
         self.likelihood_freq = init.get('likelihood_freq', 1)
+        # likelihood_V_offset (2026-12-16): a constant added to the sinusoid V_range, the same for every episode and variable
+        # (env/env_preprocessing.py V_offset_value). 'centered' (default): a pair's logit term has mean 0 over episodes, so the
+        # logit does not drift with ctx_num. 0: the paper's construction (use it to reproduce the paper's results). Or a number.
+        self.likelihood_V_offset = init.get('likelihood_V_offset', 'centered')
         self.realization_num = init.get('realization_num', 10)
         self.batch_num = init.get('batch_num', 1000)
         self.step_num = init.get('step_num', 100)
