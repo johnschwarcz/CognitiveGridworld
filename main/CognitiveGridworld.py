@@ -38,10 +38,17 @@ class CognitiveGridworld(Env_model_manager):
 
         self.likelihood_temp = init.get('likelihood_temp', 2)
         self.likelihood_freq = init.get('likelihood_freq', 1)
-        # likelihood_V_offset (2026-12-16): a constant added to the sinusoid V_range, the same for every episode and variable
-        # (env/env_preprocessing.py V_offset_value). 'centered' (default): a pair's logit term has mean 0 over episodes, so the
-        # logit does not drift with ctx_num. 0: the paper's construction (use it to reproduce the paper's results). Or a number.
-        self.likelihood_V_offset = init.get('likelihood_V_offset', 'centered')
+        # default_likelihood_offset (2026-12-16): the bias of the sinusoid V_range, one constant for every episode and variable
+        # (env/env_preprocessing.py likelihood_offset_value). 0 (default): no bias; V_range is shifted so that a pair's logit
+        # term has mean 0 over episodes and the logit does not drift with ctx_num. 'paper': the paper's construction, unshifted
+        # (use it to reproduce the paper's results); it equals a bias of about +0.579 at the defaults (+0.33 per pair term).
+        # A number b: the no-bias V_range plus b (a pair's term then has mean b^2).
+        self.default_likelihood_offset = init.get('default_likelihood_offset', 0)
+        # C_independent_likelihood_scaling (2026-12-16): False (default): the logit is a sum over the ctx_num (ctx_num - 1) / 2
+        # variable pairs, so its spread grows like sqrt(pairs) and observations get more deterministic as ctx_num grows.
+        # True: V_range is multiplied by pairs^(-1/4) (each pair's term by pairs^(-1/2)), so the logit's spread stays at
+        # ctx_num = 2's; equivalent to likelihood_temp * pairs^(-1/4). No change at ctx_num <= 2.
+        self.C_independent_likelihood_scaling = init.get('C_independent_likelihood_scaling', False)
         self.realization_num = init.get('realization_num', 10)
         self.batch_num = init.get('batch_num', 1000)
         self.step_num = init.get('step_num', 100)
