@@ -1,7 +1,8 @@
 """The grids row of the corner-unfolding movie as a 1 x 4 for posting (e.g. LinkedIn), labelled for readers who do not
-know the project (17 Dec 2026; John: "change 't = ...' to 'Inference step = ...' ... remove the 'grid share of each
-...', let's avoid notes ... the axes labels would be immediately understood to someone who has no idea about the
-project ... the cbar ... is hard to read and unclear what the color means. Maybe a figure title").
+know the project (17 Dec 2026; John: "change 't = ...' to 'Inference step = ...' ... let's avoid notes ... the axes
+labels would be immediately understood to someone who has no idea about the project ... the cbar ... is hard to read
+and unclear what the color means. Maybe a figure title"; then: "a better hook ... remove the numbers from the axes
+labels and ticks ... a backgrid dotted grid of the true latent space").
 
 Input:  figure_bin/fig1c_movie_crossings_combined.gif, made by fig1c_crossings.py movie(combined=True): 3 rows x 4
         agents, 1496 x 1098 px, 363 frames (362 at 40 ms, the last held 1240 ms).
@@ -12,15 +13,18 @@ shows the 39 environments' grids of cell means: for every true cell (r_g, r_c), 
 that cell's 50 streams, joined to its grid neighbours. Each edge is coloured by the share of its two cells' streams that
 have made any crossing so far (viridis from 0 to 0.64, clipped above). A crossing is a marginal belief moving >= 0.25 of
 its mass between the two ends of its range in one step. Everything else is redrawn:
-- a title and a one-line key;
+- a two-line title (the hook);
 - the agents' names, each with one line on what it knows of the latents' interaction;
-- the axis labels and ticks;
+- the axis labels, without numbers;
+- behind the data, the true latent space as a dotted 10 x 10 lattice (the integer values 0 - 9 of both latents, placed
+  from the input's ticks at 0 and 9). It shows where a perfect estimate of each value pair would sit, and is drawn only
+  on the panels' white pixels, so every data pixel is unchanged;
 - a horizontal colour bar in %;
 - the clock as "Inference step = N" with its progress bar. Input frame i is step floor(tau + 0.5) + 1, with
   tau = 29 i / 362, as plot_fig1c_measures_movie._clock draws it.
 Every other frame is kept, 80 ms each, so the pace is unchanged at 0.5 s per step. The first frame is held 0.6 s and
 the last 3 s. That gives 182 frames, under the 250 that the strictest GIF limits (LinkedIn ads) allow. The colours are
-the input's (64 viridis levels and white), plus greys for the text and a few blends at the colour bar's tip.
+the input's (64 viridis levels and white), plus greys for the text and lattice and a few blends at the colour bar's tip.
 
     python main/REPLICATION/claude_plots/fig1c_movie_post.py [in.gif] [out.gif]
 """
@@ -47,37 +51,38 @@ VMAX = 0.64                       # the colour bar's top, as in the input (98th 
 LEVELS = 64                       # the input's viridis palette: cmap(k / 63), k = 0 .. 63
 
 # words
-TITLE = "How four agents infer two interacting latent variables"
-KEY = ("Each node is an agent's average estimate for one of the 10 \u00d7 10 true value pairs; "
-       "lines join neighboring pairs.")
-AGENTS = (("Optimal Bayes", "knows how they interact"), ("Trained RNN", "learned how they interact"),
-          ("Naive Bayes", "ignores how they interact"), ("Echo state network", "untrained recurrent weights"))
-XLAB, YLAB = "Estimated latent 1", "Estimated latent 2"
+TITLE = ("Disentangling latent variables", "requires learning how they interact")
+AGENTS = (("Optimal Bayes", "knows how they interact"), ("Recurrent Neural Network", "learned how they interact"),
+          ("Naive Bayes", "ignores how they interact"), ("Echo State Network", "fails to learn how they interact"))
+XLAB, YLAB = "Estimated latent A", "Estimated latent B"
 CLOCK = "Inference step = {}"
-CBAR = "Share of runs whose belief has jumped from one extreme to the other"
+CBAR = "Percent of estimates that jumped across latent space"
 CB_TICKS = (0, .2, .4, .6)
 
 # layout, px from the top left (1.91 : 1, LinkedIn's recommended landscape shape)
 W, H = 1280, 670
-M = 24                            # left margin: the title, the key and the clock start here
-X0, GAP = 70, 44                  # the first panel's left frame line; space between frames
+M = 24                            # left margin: the title and the clock start here
+X0, GAP = 58, 40                  # the first panel's left frame line; space between frames
 BOX = S + 2                       # a panel with its frame lines
 PX = [X0 + c * (BOX + GAP) for c in range(4)]
 X1 = PX[-1] + BOX                 # right of the last frame
-Y_TITLE, Y_KEY, Y_CLOCK = 22, 74, 128
-Y_NAME, Y_DESC = 160, 192
-PY = 228                          # the frames' top line
-Y_TICKLAB, Y_XLAB = PY + BOX + 7, PY + BOX + 31
-Y_CBLAB, CB_Y, CB_H = 568, 598, 16
+Y_TITLE, Y_TITLE2, Y_CLOCK = 20, 68, 146
+Y_NAME, Y_DESC = 176, 207
+PY = 246                          # the frames' top line
+Y_XLAB = PY + BOX + 9
+Y_CBLAB, CB_Y, CB_H = 572, 602, 16
 CB_W = 400
 CB_X = (X0 + X1) // 2 - CB_W // 2
 BAR_H = 8
 # font sizes, px (the feed shows the GIF at about 555 px wide: x 0.43)
-SIZE = dict(title=38, key=21, clock=24, name=25, desc=19, tick=18, label=20, cbar=20, cbtick=18)
+SIZE = dict(title=40, clock=24, name=23, desc=19, label=20, cbar=20, cbtick=18)
+
+# the true latent space: values 0 - 9 of both latents inside a panel, from the ticks; dotted, one pixel in DOT
+LAT_X = np.round(TICK[0] + np.arange(10) * (TICK[9] - TICK[0]) / 9).astype(int)
+LAT_Y = np.round(YTICK[0] + np.arange(10) * (YTICK[9] - YTICK[0]) / 9).astype(int)
+DOT = 3
 
 RAMP = np.round(np.linspace(0, 255, 96)).astype(int)       # the input's greys
-
-
 SNAP = np.array([RAMP[np.abs(RAMP - v).argmin()] for v in range(256)], np.uint8)
 
 
@@ -87,9 +92,23 @@ def grey(v):
     return (g, g, g), f"#{g:02x}{g:02x}{g:02x}"
 
 
-INK, MID, SOFT, LINE, TRACK, FILL = (grey(v) for v in (30, 95, 110, 150, 232, 150))
+INK, MID, SOFT, LINE, TRACK, FILL, GRID = (grey(v) for v in (30, 95, 110, 150, 232, 150, 175))
 VIRIDIS = np.array([[int(round(255 * v)) for v in matplotlib.colormaps["viridis"](k / (LEVELS - 1))[:3]]
                     for k in range(LEVELS)], np.uint8)
+
+
+def lattice():
+    """(S, S) bool: the dotted lattice of the true latent space inside a panel"""
+    m = np.zeros((S, S), bool)
+    ys, xs = np.arange(LAT_Y[9], LAT_Y[0] + 1), np.arange(LAT_X[0], LAT_X[9] + 1)
+    for x in LAT_X:
+        m[ys[(ys - ys[0]) % DOT == 0], x] = True
+    for y in LAT_Y:
+        m[y, xs[(xs - xs[0]) % DOT == 0]] = True
+    return m
+
+
+LATTICE = lattice()
 
 
 def text_layers():
@@ -102,19 +121,15 @@ def text_layers():
     def put(x, y, s, px, **kw):
         return fig.text(x / W, 1 - y / H, s, fontsize=pt(px), **kw)
 
-    put(M, Y_TITLE, TITLE, SIZE["title"], weight="bold", color=INK[1], va="top")
-    put(M, Y_KEY, KEY, SIZE["key"], color=MID[1], va="top")
+    for y, line in zip((Y_TITLE, Y_TITLE2), TITLE):
+        put(M, y, line, SIZE["title"], weight="bold", color=INK[1], va="top")
     clock = put(M, Y_CLOCK, CLOCK.format(T), SIZE["clock"], color=INK[1], va="center_baseline")
     for c, (name, desc) in enumerate(AGENTS):
         cx = PX[c] + BOX / 2
         put(cx, Y_NAME, name, SIZE["name"], weight="bold", color=INK[1], ha="center", va="top")
         put(cx, Y_DESC, desc, SIZE["desc"], color=MID[1], ha="center", va="top")
-        for v, col in TICK.items():
-            put(PX[c] + 1 + col + .5, Y_TICKLAB, str(v), SIZE["tick"], color=SOFT[1], ha="center", va="top")
-        for v, row in YTICK.items():
-            put(PX[c] - 8, PY + 1 + row + .5, str(v), SIZE["tick"], color=SOFT[1], ha="right", va="center_baseline")
         put(cx, Y_XLAB, XLAB, SIZE["label"], color=INK[1], ha="center", va="top")
-    put(X0 - 44, PY + BOX / 2, YLAB, SIZE["label"], color=INK[1], ha="center", va="center", rotation=90)
+    put(X0 - 22, PY + BOX / 2, YLAB, SIZE["label"], color=INK[1], ha="center", va="center", rotation=90)
     put((X0 + X1) / 2, Y_CBLAB, CBAR, SIZE["cbar"], color=INK[1], ha="center", va="top")
     for p in CB_TICKS:
         put(CB_X + p / VMAX * CB_W + .5, CB_Y + CB_H + 6, f"{p:.0%}", SIZE["cbtick"], color=SOFT[1], ha="center", va="top")
@@ -133,14 +148,10 @@ def text_layers():
 
 
 def furnish(a, bar):
-    """draw what does not move onto a static frame: panel frames and ticks, the colour bar, the clock's track"""
+    """draw what does not move onto a static frame: panel frames, the colour bar, the clock's track"""
     for x in PX:
         a[PY, x:x + BOX] = a[PY + BOX - 1, x:x + BOX] = LINE[0]
         a[PY:PY + BOX, x] = a[PY:PY + BOX, x + BOX - 1] = LINE[0]
-        for col in TICK.values():
-            a[PY + BOX:PY + BOX + 5, x + 1 + col] = LINE[0]
-        for row in YTICK.values():
-            a[PY + 1 + row, x - 5:x] = LINE[0]
     f = (np.arange(CB_W) + .5) / CB_W                                            # the bar: value f * VMAX at x
     a[CB_Y:CB_Y + CB_H, CB_X:CB_X + CB_W] = VIRIDIS[np.round(f * (LEVELS - 1)).astype(int)][None]
     tri = triangle(CB_H, 12)                                                     # values above VMAX: the top colour
@@ -175,9 +186,11 @@ def frames(src):
 
 
 def compose(static, bar, tau, panels):
-    """one output frame (H, W, 3)"""
+    """one output frame (H, W, 3): the panels' data over the dotted lattice, the clock"""
     a = static[int(np.floor(tau + .5)) + 1].copy()
     for x, p in zip(PX, panels):
+        p = p.copy()
+        p[LATTICE & (p == 255).all(-1)] = GRID[0]                               # behind the data: white pixels only
         a[PY + 1:PY + 1 + S, x + 1:x + 1 + S] = p
     yb = Y_CLOCK - BAR_H // 2
     a[yb:yb + BAR_H, bar[0]:bar[0] + int(round((tau + 1) / T * (bar[1] - bar[0])))] = FILL[0]
