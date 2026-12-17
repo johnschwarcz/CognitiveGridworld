@@ -168,9 +168,14 @@ FR_BY_LOCATION = True                             # the other FR styles: high / 
                                                   # not just seeing the corner, the edges versus the center effect")
 LEG_ON_LOC = "Shown: the highest-regret quarter at each location and step"
 LEG_SPLIT_LOC = "Shown: each location's lowest-regret quarter below the diagonal, highest above"
+POOL_STAT, POOL_WHERE = "mean", True             # "runs_pooled": a node is the mean (or median) of its runs; with
+                                                  # POOL_WHERE each half's grid uses only the runs whose estimate falls
+                                                  # in that half (John: "include / exclude data ... based on its FR and
+                                                  # where it *would* fall. (So we dont get a high FR data point in the
+                                                  # low FR region)")
 POOL_Q, POOL_LW, POOL_NODE = .10, 2.2, 5.         # "runs_pooled": the share of each location's runs pooled (by FR now,
                                                   # over all the scan's environments); grid line width, node size (px)
-LEG_POOLED = ("Grid: the median estimate of each location's 10% lowest-regret runs below the diagonal, "
+LEG_POOLED = ("Grid: the mean estimate of each location's 10% lowest-regret runs below the diagonal, "
               "10% highest above")
 LEG_FR_REL = "Opacity: factorization regret, percentile at each step"
 LEG_SPLIT_REL = "Opacity: factorization regret percentile above the diagonal, inverse below"
@@ -313,6 +318,26 @@ def fr_split_alpha(fr, x, y):
     return np.where(y == x, np.mean(FR_ALPHA), out)
 
 
+def pool_nodes(X, f, loc):
+    """STYLE "runs_pooled": the two grids' nodes (100, 2) each, NaN where no run qualifies. Runs X (n, 2) with FR f now
+    and cell loc are ranked by FR within their location; the lowest POOL_Q make the low grid (with POOL_WHERE only
+    those whose estimate falls below the diagonal), the highest POOL_Q the high grid (only those above it); a node is
+    their POOL_STAT"""
+    u = pct_grouped(f, loc)
+    out = []
+    for sel, half in ((u <= POOL_Q, X[:, 1] < X[:, 0]), (u >= 1 - POOL_Q, X[:, 1] > X[:, 0])):
+        if POOL_WHERE:
+            sel = sel & half
+        if POOL_STAT == "mean":
+            n = np.bincount(loc[sel], minlength=R * R).astype(float)
+            node = np.stack([np.bincount(loc[sel], X[sel, i], R * R) for i in (0, 1)], -1) / np.where(n, n, np.nan)[:, None]
+        else:
+            node = np.array([np.median(X[sel & (loc == k)], 0) if (sel & (loc == k)).any() else [np.nan, np.nan]
+                             for k in range(R * R)])
+        out.append(node)
+    return out
+
+
 def pooled_legend(put, fig):
     """fp.LEGEND for STYLE "runs_pooled": two lines centred under the panels, LEG_COLOR [key square], then LEG_POOLED
     -> the key's left edge (px)"""
@@ -393,7 +418,6 @@ def panels(data, vmax, fr=None):
     runs = STYLE.startswith("runs") and not pooled
     if pooled:                                                                    # one grid per agent from the pool
         loc = np.tile(np.arange(R * R * M) // M, E)
-        k_pool = int(round(POOL_Q * E * M))
         e_mid = truth[ed].mean(1)                                                # each edge's true midpoint (180)
         e_up = e_mid[:, 1] > e_mid[:, 0]
         c_up_p, c_lo_p = truth[:, 1] > truth[:, 0], truth[:, 1] < truth[:, 0]
@@ -436,8 +460,7 @@ def panels(data, vmax, fr=None):
             seg = blend(d["Xc"], tau, 2)[:, ed].reshape(-1, 2, 2)                 # (E * 180, 2, 2)
             if pooled:                                                          # each location's lowest / highest
                 f = lin(fr[:E], tau).ravel()
-                X = blend(d["X"], tau, 2).reshape(-1, 2)[np.lexsort((f, loc))].reshape(R * R, E * M, 2)
-                low, high = np.median(X[:, :k_pool], 1), np.median(X[:, -k_pool:], 1)      # (100, 2) each
+                low, high = pool_nodes(blend(d["X"], tau, 2).reshape(-1, 2), f, loc)        # (100, 2) each
                 lc.set_segments(np.where(e_up[:, None, None], high[ed], low[ed]))
                 lc.set_color(pcol)
                 sc.set_offsets(np.concatenate([low[c_lo_p], high[c_up_p]]))
