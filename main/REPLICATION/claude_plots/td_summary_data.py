@@ -36,7 +36,8 @@ import glob
 import numpy as np
 from scipy.special import logsumexp
 
-ROOT = os.environ.get("CGW_ROOT", "/home/johns/Desktop/CognitiveGridworld")
+ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION")]
 TD = os.path.join(ROOT, "main", "DATA", "experimental", "training_dynamics")
 AN = os.path.join(TD, "analysis")

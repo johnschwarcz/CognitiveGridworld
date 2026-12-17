@@ -45,6 +45,16 @@ sys.path.insert(0, ROOT)
 LOGS = os.path.join(ROOT, "main", "DATA", "experimental", "bayes_gen_zscale")
 REMOTE = "cgw_zscale/runs/bayes_gen/./joint_S*_d*_s*_z*.jsonl"
 S_GRID, DIMS, N_RUNS, EPISODES = (50, 75, 100, 125, 250, 500, 1000), (10, 20, 30, 90), 130, 8000
+# Runs cancelled early once converged (the first ten 11-14 23:25 IST: n .79-.95, moving < .05 per 2,000 episodes; the
+# rest as noted); their last test counts as final. zscale_theory_fig.py reads it: final = EPISODES reached or in STOPPED
+STOPPED = {("env", 10, 50, 1), ("env", 10, 75, 1), ("env", 10, 100, 1), ("env", 10, 50, 2), ("env", 10, 75, 2),
+           ("env", 10, 100, 2), ("env", 20, 100, 1), ("env", 20, 75, 2), ("env", 20, 100, 2), ("env", 90, 500, 1),
+           # 11-15 03:10 IST (20:10 ET; same rule, to free slots for the band figure's 30k Generators): n .82-.92 at
+           # 5,000-6,500 episodes, < .03 change per 2,000 (tasks 259-260, 235, 242, 261-262, 244, 246)
+           ("env", 10, 40, 0), ("env", 10, 40, 1), ("none", 20, 1000, 1), ("none", 20, 1000, 2), ("none", 20, 1000, 3),
+           ("none", 20, 1000, 4), ("none", 30, 100, 1), ("none", 30, 100, 2),
+           # 11-15 04:15 IST (21:15 ET): d_E 60 scaled |S| 500 / 1000 (tasks 298-299), n .83 / .80 at 4,000 episodes, < .02
+           ("env", 60, 500, 0), ("env", 60, 1000, 0)}
 ARMS = (("env", "z scaled: environment", "#2a78d6"), ("both", "z scaled: environment + network", "#eb6834"),
         ("none", "unscaled", "#1baf7a"))                       # categorical slots 1-3, validated all-pairs
 H2 = {10: 100, 20: 100, 30: 100, 90: 250}

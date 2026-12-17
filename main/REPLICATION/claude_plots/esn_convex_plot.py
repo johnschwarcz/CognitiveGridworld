@@ -79,6 +79,12 @@ training-environment episodes, lambda chosen on another 20,000 novel-environment
 rule on the observation counts (cross-entropy fit).
 
     python esn_convex_plot.py [--pull] [--pdf]
+
+The 3-panel figure (the default) is drawn at its printed size, 5.5 x 2.1 in (the ICLR \textwidth): include it with
+\includegraphics[width=\textwidth] so that its type prints at 7-9 pt (12-17, camera-ready).
+Without the runs' files (esn_trained_readin/*.json, lost with the desktop that held them, 12-17), the figure is drawn
+from esn_convex_paper_values.json, the paper figure's runs recovered from its vector PDF; on a fresh clone:
+    python main/data_tools.py light-restore && python main/REPLICATION/claude_plots/esn_convex_plot.py --pdf
 """
 import os, sys, json, glob, argparse, subprocess
 import numpy as np
@@ -97,6 +103,16 @@ DENSE, LOCAL, TRAIN, RNN, PAPER = "#1f3b73", "#e66101", "#1b9e77", "#2a6fdb", "#
 NEUTRAL = "0.4"                                                  # panels (b) and (c) of the 3-panel figure (John 11-15)
 DEFAULT = dict(rho=.9, alpha=1., density=.1, N=1000)             # the trained-read-in runs vary one knob from here
 SQ = "sum_sq_soft"                                               # summed [x; x^2; u], logistic on Joint's posterior
+# Camera-ready (John 12-17: "polish this figure for the camera ready version. Particularly the readability", "I'd like
+# the (a) (b) (c) to be larger"): the 3-panel figure is drawn at its printed size, the ICLR \textwidth, for
+# \includegraphics[width=\textwidth] (scale 1), so every size below is the printed one in points. Drawn at 11.5 in and
+# scaled by 0.48 it printed its tick labels at 4.1 pt, their exponents at 2.8, titles at 5.7 and the letters at 4.5
+# (caption: 10 pt; the paper's other figures letter their panels at 7-8 pt).
+TEXTWIDTH = 5.5                                                  # inches
+PRINT = dict(tick=7, label=8, title=9, legend=7, letter=9)       # points, as printed
+# (a)'s knob-axis text in a darker step of each knob's hue: the hues are 2.8:1 (green), 3.2:1 (orange) and 4.4:1 (blue)
+# on white, too faint for 7 pt text; these are 4.6-4.7:1. The markers keep the hues.
+INK = {"#1baf7a": "#15855d", "#2a78d6": "#2874d0", "#eb6834": "#cb4814"}
 
 
 def pull():
@@ -142,7 +158,12 @@ def load():
     dense = [dict(r, cfg=dict(r["cfg"], readin="dense", topology="gaussian")) for r in lines("sweep_N1000_p*.jsonl")]
     dense += [r for r in sweep2 if r["cfg"]["readin"] == "dense"]
     local = [r for r in sweep2 if r["cfg"]["readin"] == "local"]
-    return (dense, local, files(TRAINED, "rho*.json"), files(DATA, "scale_c*.json"), files(DATA, "scale2_r*.json"),
+    trained = files(TRAINED, "rho*.json")
+    # John 12-17 (the desktop that held the runs' files is gone): without them, the paper figure's runs as recovered
+    # from its vector PDF (DATA_light, put in place by `python main/data_tools.py light-restore`); their own files win
+    if not trained and os.path.exists(os.path.join(DATA, "esn_convex_paper_values.json")):
+        trained = json.load(open(os.path.join(DATA, "esn_convex_paper_values.json")))["runs"]
+    return (dense, local, trained, files(DATA, "scale_c*.json"), files(DATA, "scale2_r*.json"),
             json.load(open(os.path.join(DATA, "paper.json"))))
 
 
@@ -180,11 +201,11 @@ def main():
     g_lin = b0["joint_test"] - (b0["naive_test"] + LIN_EDGE)
     fig, ax = plt.subplots(1, 5, figsize=(5 * 2.9 + 1.7, 2.0 + 2.3), sharey=True, constrained_layout=True)
 
-    def one_knob(a, k, marker="D", color=TRAIN, ms=7, y=gap):
+    def one_knob(a, k, marker="D", color=TRAIN, ms=7, y=gap, lw=1.4, mew=.7):
         """the trained-read-in runs that differ from DEFAULT in this knob only"""
         runs = sorted((r for r in trained if all(r[j] == v for j, v in DEFAULT.items() if j != k)), key=lambda r: r[k])
-        a.plot([r[k] for r in runs], [y(r, best(r)) for r in runs], "-", marker=marker, color=color, ms=ms, lw=1.4,
-               zorder=6, markeredgecolor="k", markeredgewidth=.7)  # John 11-15: black outlines, bigger markers
+        a.plot([r[k] for r in runs], [y(r, best(r)) for r in runs], "-", marker=marker, color=color, ms=ms, lw=lw,
+               zorder=6, markeredgecolor="k", markeredgewidth=mew)  # John 11-15: black outlines, bigger markers
         return runs
 
     if not args.five:
@@ -199,11 +220,31 @@ def main():
         # three test draws differ by <= .006 in Joint accuracy). The printed N slope stays the gap's.
         raw = lambda r, acc: acc
         plt.close(fig)
-        fig, ax = plt.subplots(1, 3, figsize=(11.5, 3.4), sharey=True, layout="constrained")
-        fig.get_layout_engine().set(rect=(0, .08, 1, .92))           # room for the panel letters below
+        # camera-ready: printed sizes (TEXTWIDTH, PRINT); math in Computer Modern, so rho, gamma, p, lambda and N match
+        # the serif text and the paper's own symbols (mathtext's default set them in DejaVu Sans oblique)
+        plt.rcParams.update({
+            "font.size": PRINT["label"], "axes.labelsize": PRINT["label"], "axes.titlesize": PRINT["title"],
+            "legend.fontsize": PRINT["legend"], "xtick.labelsize": PRINT["tick"], "ytick.labelsize": PRINT["tick"],
+            "mathtext.fontset": "cm", "axes.linewidth": .6, "lines.linewidth": 1.,
+            "xtick.major.width": .6, "ytick.major.width": .6, "xtick.minor.width": .45, "ytick.minor.width": .45,
+            "xtick.major.size": 3, "ytick.major.size": 3, "xtick.minor.size": 1.8, "ytick.minor.size": 1.8,
+            "xtick.major.pad": 2, "ytick.major.pad": 2, "axes.labelpad": 2, "axes.titlepad": 4})
+        fig, ax = plt.subplots(1, 3, figsize=(TEXTWIDTH, 2.1), sharey=True, layout="constrained")
+        band = (1.25 * PRINT["letter"] + 3) / (72 * fig.get_figheight())   # the panel letters' row, below the layout
+        fig.get_layout_engine().set(rect=(0, band, 1, 1 - band))
+        # John 11-15: the legends above the Joint Bayes line, so their markers cannot be read as data points. At the
+        # printed size (a)'s three rows need a little more than the room above the line, so each legend stands on the
+        # line (2 pt above it) and the titles move up by what it overhangs the axes (below)
+        on_joint = lambda a: matplotlib.transforms.blended_transform_factory(a.transAxes, a.transData) + \
+            matplotlib.transforms.ScaledTranslation(0, 2 / 72, fig.dpi_scale_trans)
         knobs = (("rho", "spectral radius", r"$\rho$", "#1baf7a", "D", False),
                  ("alpha", "leak rate", r"$\gamma$", "#2a78d6", "o", True),
                  ("density", "connection density", r"$p$", "#eb6834", "s", True))
+        # camera-ready: plain tick values in place of 10^x (its exponents printed at 2.8 pt) and no minor-tick combs;
+        # gamma at the four rates run, p at its decades (0.006, the lowest run, would collide with 0.01)
+        ticks = dict(rho=(0, .5, 1, 1.5), alpha=(.03, .1, .3, 1), density=(.01, .1, 1)) if logx else \
+            dict(rho=(0, .5, 1, 1.5), alpha=(0, .5, 1), density=(0, .5, 1))
+        step = 14                               # pt between the knob axes (one row of tick labels each), any height
         a = ax[0]
         for i, (k, name, sym, col, mk, log) in enumerate(knobs):
             runs = sorted((r for r in trained if all(r[j] == v for j, v in DEFAULT.items() if j != k)), key=lambda r: r[k])
@@ -217,80 +258,95 @@ def main():
                 fwd = lambda u, t=top: np.asarray(u, float) * t
                 inv = lambda v, t=top: np.asarray(v, float) / t
             # John 11-15: "make the marker outlines black and increase the size of the circle and diamond": per-marker
-            # sizes (at equal size a diamond has half a square's area, a circle .79 of it)
+            # sizes (a diamond's corners reach 1.41 x its size; a circle of the diamond's size fills its middle).
+            # Camera-ready sizes in printed points, the same order: each visible where all three overlap (u = 0, 1)
             a.plot(inv(vals), [raw(r, best(r)) for r in runs], ls="none", marker=mk, color=col,
-                   ms={"D": 10.5, "o": 8, "s": 5}[mk], markeredgecolor="k", markeredgewidth=.7,
+                   ms={"D": 6.2, "o": 4.8, "s": 3.4}[mk], markeredgecolor="k", markeredgewidth=.5,
                    zorder={"D": 6, "o": 7, "s": 8}[mk],         # John 11-15: "the markers in front smaller than the ones
                    label=f"{name} {sym}")                 # behind": diamond at the back, circle, square in front
-            loc = .12 * i
-            sec = a.secondary_xaxis(loc, functions=(fwd, inv))
-            if log and logx:
-                sec.xaxis.set_major_locator(matplotlib.ticker.LogLocator())
-                sec.xaxis.set_minor_locator(matplotlib.ticker.LogLocator(subs=np.arange(2, 10)))
-                sec.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
-                sec.xaxis.set_major_formatter(matplotlib.ticker.LogFormatterSciNotation())
-            elif k == "rho":
-                sec.set_xticks([0, .5, 1, 1.5])
-            sec.tick_params(axis="x", which="both", colors=col, labelsize=fs["tick"])
+            up = a.transAxes + matplotlib.transforms.ScaledTranslation(0, step * i / 72, fig.dpi_scale_trans)
+            sec = a.secondary_xaxis(0, functions=(fwd, inv), transform=up)
+            sec.set_xticks(ticks[k])
+            sec.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+            sec.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}"))
+            sec.tick_params(axis="x", which="both", color=col)                  # tick marks and axis line in the hue,
+            sec.tick_params(axis="x", labelcolor=INK[col], labelsize=PRINT["tick"], pad=1.5)   # text in its dark step
             sec.spines["bottom"].set_color(col)
-            a.text(1.015, loc, sym, transform=a.transAxes, ha="left", va="center", color=col, fontsize=fs["label"])
+            a.text(1.025, 0, sym, transform=up, ha="left", va="center", color=INK[col], fontsize=PRINT["label"])
         a.tick_params(axis="x", bottom=False, labelbottom=False)
         a.spines["bottom"].set_visible(False)
-        a.set_xlim(-.04, 1.04)
-        a.set_title("Reservoir parameters", fontsize=fs["title"] - 3)
-        # John 11-15: the legend above the Joint Bayes line, so its markers cannot be read as data points
-        a.legend(loc="upper center", bbox_to_anchor=(.5, 1.02), frameon=False, fontsize=fs["legend"] - 1, ncol=1,
-                 handlelength=1.4, handletextpad=.7, labelspacing=.3, borderaxespad=0.)
+        a.set_xlim(-.1, 1.06)                   # camera-ready: u = 0's markers and labels clear of the y axis
+        # set through mathtext like (b)'s and (c)'s titles (same Computer Modern roman): as plain text its baseline sat
+        # 0.86 pt below theirs
+        a.set_title(r"$\mathdefault{Reservoir\ parameters}$")
+        a.legend(loc="lower center", bbox_to_anchor=(.5, b0["joint_test"]), bbox_transform=on_joint(a), frameon=False,
+                 ncol=1, handlelength=1., handletextpad=.5, labelspacing=.2, borderaxespad=0., borderpad=0.)
 
         a = ax[1]                               # the best N 1,000 run by validation among those that store their paths
         r = max((r for r in trained if "paths" in r and r["N"] == 1000), key=best_val)
         # John 11-15 ("should we have different markers for panels 2 and 3?"): (b) and (c) get their own markers in a
         # neutral grey, so they do not read as (a)'s green spectral-radius diamonds
-        a.plot(LOG_LAMS, r["paths"]["logistic_soft"]["test"], "-p", ms=9, color=NEUTRAL, lw=1.5,   # 11-15: (b) / (c) markers swapped
-               zorder=5, markeredgecolor="k", markeredgewidth=.7)
-        a.plot(LAMS, r["paths"]["ridge"]["test"], "--", color=NEUTRAL, lw=1.3, zorder=5)
+        a.plot(LOG_LAMS, r["paths"]["logistic_soft"]["test"], "-p", ms=6, color=NEUTRAL, lw=1.,   # 11-15: (b) / (c) markers swapped
+               zorder=5, markeredgecolor="k", markeredgewidth=.5)
+        a.plot(LAMS, r["paths"]["ridge"]["test"], "--", color=NEUTRAL, lw=1., zorder=5)
         if logx:
             a.set_xscale("log")
             a.set_xticks([1e-6, 1e-4, 1e-2, 1])
-        a.set_title(r"Read-out regularization $\lambda$", fontsize=fs["title"] - 3)
-        a.legend(handles=[plt.Line2D([], [], color=NEUTRAL, marker="p", ms=9, lw=1.5, markeredgecolor="k",
-                                     markeredgewidth=.7, label="logistic read-out"),
-                          plt.Line2D([], [], color=NEUTRAL, ls="--", lw=1.3, label="ridge read-out")],
-                 fontsize=fs["legend"] - 1, frameon=False, loc="upper right", handlelength=1.8)
+            a.xaxis.set_minor_locator(matplotlib.ticker.LogLocator(subs=(1.,), numticks=30))   # every decade, no comb
+            a.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+        a.set_title(r"Read-out regularization $\lambda$")
+        a.legend(handles=[plt.Line2D([], [], color=NEUTRAL, marker="p", ms=6, lw=1., markeredgecolor="k",
+                                     markeredgewidth=.5, label="logistic read-out"),
+                          plt.Line2D([], [], color=NEUTRAL, ls="--", lw=1., label="ridge read-out")],
+                 frameon=False, loc="lower right", bbox_to_anchor=(1., b0["joint_test"]), bbox_transform=on_joint(a),
+                 handlelength=1.8, handletextpad=.5, labelspacing=.2, borderaxespad=0., borderpad=0.)
 
         a = ax[2]
-        runs = one_knob(a, "N", marker="^", color=NEUTRAL, ms=8, y=raw)
+        runs = one_knob(a, "N", marker="^", color=NEUTRAL, ms=5.5, y=raw, lw=1., mew=.5)
         Nn, G = np.array([r["N"] for r in runs]), np.array([gap(r, best(r)) for r in runs])
         slope = np.polyfit(np.log(Nn), np.log(G), 1)[0]
         print(f"size: gap {np.round(G, 3)} at N {Nn}: power-law slope {slope:.3f} (caption; the fit line is not drawn)")
-        if logx:
+        if logx:                                # camera-ready: the sizes run as plain numbers (were 10^3, 10^4)
             a.set_xscale("log")
-            a.set_xlim(400, 1.2e4)
+            a.set_xlim(Nn.min() / 1.25, Nn.max() * 1.25)
+            a.set_xticks(Nn)
+            a.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}"))
+            a.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
         else:
             a.set_xlim(0, 8800)
-        a.set_title(r"Reservoir size $N$", fontsize=fs["title"] - 3)
+        a.set_title(r"Reservoir size $N$")
 
         y_max = 1.                                           # John 11-15: "make the y-axis 0 to 1"
         for a in ax:
-            a.axhline(b0["joint_test"], color="k", lw=1.0, zorder=2)
-            a.axhline(b0["naive_test"], color="k", lw=1.0, ls=":", zorder=2)
+            a.axhline(b0["joint_test"], color="k", lw=.8, zorder=2)
+            a.axhline(b0["naive_test"], color="k", lw=.8, ls=":", zorder=2)
             a.spines["top"].set_visible(False)
             a.spines["right"].set_visible(False)
         ax[0].set_ylim(0, y_max)                             # raw accuracy, up = better
         ax[0].set_yticks(np.arange(0, y_max + 1e-9, .2))
         ax[0].set_ylabel("Accuracy")                         # John 11-15
-        ax[1].set_xlabel(r"$\lambda$", fontsize=fs["label"])   # John 11-15: x labels on (b) and (c) too, symbols as (a)'s
-        ax[2].set_xlabel(r"$N$", fontsize=fs["label"])
+        ax[1].set_xlabel(r"$\lambda$")                       # John 11-15: x labels on (b) and (c) too, symbols as (a)'s
+        ax[2].set_xlabel(r"$N$")
         t = ax[2].get_yaxis_transform()
         for y, lab in ((b0["joint_test"], "Joint Bayes"), (b0["naive_test"], "Naive Bayes")):
-            ax[2].text(1.02, y, lab, transform=t, ha="left", va="center", fontsize=fs["legend"] - 1)
-        fig.canvas.draw()                                    # the layout, then the paper's letters on one line below
+            ax[2].text(1.03, y, lab, transform=t, ha="left", va="center", fontsize=PRINT["legend"])
+        pad0 = plt.rcParams["axes.titlepad"]    # the titles clear the legends' overhang: 3.5 pt for descenders and air
+        for _ in range(3):                      # (a higher title shortens the axes, so the overhang grows: 2 passes)
+            fig.canvas.draw()
+            over = max(a.get_legend().get_window_extent().y1 - a.bbox.y1 for a in ax if a.get_legend()) * 72 / fig.dpi
+            for a in ax:
+                a.set_title(a.get_title(), pad=max(pad0, over + 3.5))
+        # the layout, then the paper's letters on one line below everything, centred under each panel, in the sans-serif
+        # of the paper's other figures (DejaVu Sans; were Computer Modern Sans, printed at 4.5 pt)
+        fig.canvas.draw()
+        rend = fig.canvas.get_renderer()
+        low = min(a.get_tightbbox(rend).y0 for a in ax) / fig.bbox.height - 2 / (72 * fig.get_figheight())
         for a, letter in zip(ax, "abc"):
             p = a.get_position()
-            fig.text((p.x0 + p.x1) / 2, .035, f"({letter})", ha="center", va="center", family="sans-serif",
-                     fontsize=fs["label"])
+            fig.text((p.x0 + p.x1) / 2, low, f"({letter})", ha="center", va="top", family="DejaVu Sans",
+                     fontsize=PRINT["letter"])
         out = fig_path("esn_convex_linear.png" if args.linear else "esn_convex.png")
-        fig.savefig(out, dpi=200)
+        fig.savefig(out, dpi=400)
         print(out)
         if args.pdf:
             with plt.rc_context({"pdf.fonttype": 42}):
@@ -362,7 +418,8 @@ def main():
     acc = lambda recs: np.array([best(r) for r in recs])
     for name, recs in (("dense", dense), ("channel-local", local)):
         v = acc(recs)
-        print(f"{name}: {len(recs)} settings, {v.min():.3f}-{v.max():.3f}, median {np.median(v):.3f}")
+        if len(v):                                   # the sweeps' files are not in DATA_light (12-17)
+            print(f"{name}: {len(recs)} settings, {v.min():.3f}-{v.max():.3f}, median {np.median(v):.3f}")
     print("dense by N:", {n: round(float(np.mean([best(r) for r in scale if r["N"] == n])), 3) for n in sorted({r["N"] for r in scale})})
     print("channel-local by N:", {(r["cfg_id"], r["N"]): round(r[SQ]["test"], 3) for r in local + scale2
                                   if SQ in r and r["cfg_id"] in {s["cfg_id"] for s in scale2}})

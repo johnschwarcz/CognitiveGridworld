@@ -85,6 +85,11 @@ more episodes, I think things haven't converged") -> <label>_S<S>_e20k.npz, baye
     cluster:  python bayes_gen_fr_div.py --compute <label> [--batches 4] [--tag _e20k]   (bayes_gen_fr_div.sbatch)
     local:    python bayes_gen_fr_div.py [--pull] [--tag _e20k] [--pdf]
 -> main/DATA/experimental/bayes_gen_fr/<label>_S<S><tag>.npz (per episode: fr, div, div_floor, novel), figure bayes_gen_fr_div<tag>.png
+12-17: the per-episode .npz inputs were on a desktop that is no longer available. The paper's band figure (Fig. 14:
+--tag _e30k --band 1 --fr-min .1 --fr-max 10) is drawn from its stored values when they are missing:
+main/DATA_light/experimental/bayes_gen_fr/bayes_gen_fr_div_band_e30k_values.json (light, in git; recovered from the paper's
+vector figure, its provenance inside), copied into main/DATA by `python main/data_tools.py light-restore`. Per-episode
+inputs, when present, take precedence; the other figures and settings still need them.
 John 11-14 ~13:30 ET (lines figure): notes moved to the caption, gain shaded gray, panel letters. CAPTION (draft):
 How close the Generator's learned likelihood is to the true one. y: -sum_o KL(P(o|r) || P^(o|r)) at the episode's state, in
 nats on a log axis (up = better, 0 = exact), on 20,000 novel-environment test episodes per run; one line per bin of 20
@@ -94,7 +99,7 @@ value (8,000 episodes) or on both variables' actions from Naive or Joint Bayes (
 at |S| = 500); solid: the RCC's mean over episodes, dashed: the Generator on Joint Bayes actions (c); gray: the
 generalization error between them (John's term, 11-14; was "potential architectural gain").
 """
-import os, sys, glob, argparse, subprocess
+import os, sys, glob, json, argparse, subprocess
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
@@ -117,6 +122,14 @@ def bern_kl(p, q):
 RCC_SIZES = (25, 50, 75, 100, 125, 150, 200, 250, 300, 400, 500, 1000)   # 150 / 200 / 300 added 11-12 (Fig 12 sizes, John 11-11)
 RCC_RUNS = lambda S: [f"rcc_rl_S{S}_s0"] + ([f"zflow_s{k}" for k in range(3)] if S == 500 else [])
 ORIG_SIZES = (400, 800)      # the paper's Generator: the only stored runs of the paper-era RCC (DATA/RL_state_num_reps)
+# Camera-ready (John 12-17: "polish ... particularly the readability"): the band figure (the paper's, plot_band) is drawn
+# at its printed size, the ICLR \textwidth, for \includegraphics[width=\textwidth] (scale 1), so every size below is
+# the printed one in points. Drawn at 13.6 x 3.5 in and scaled by 0.40 it printed its text at 2.7-3.8 pt.
+TEXTWIDTH = 5.5                                                  # inches
+BAND_H = 2.1                                                     # inches: the smallest at which the y label fits
+PRINT = dict(tick=7, label=8, title=8, suptitle=9, legend=7, letter=9)    # points, as printed
+BAND_XLABELS = (25, 100, 250, 1000)          # labelled |S| ticks (every size run keeps a tick mark and a grid line)
+BAND_VALUES = "bayes_gen_fr_div_band_e30k_values.json"   # the paper band figure's values (plot_band, 12-17)
 
 
 def single_predict(m, sample, keep):
@@ -405,24 +418,47 @@ def plot_band(tag="", pdf=False, pct=1., step=10, fr_min=None, fr_max=None, ylin
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from main.utils import fig_path, apply_fig_style
-    fs = apply_fig_style()
+    apply_fig_style()
+    # camera-ready: printed sizes (TEXTWIDTH, PRINT); math in Computer Modern, so |S|, P, Z, o and r match the serif text
+    # and the paper's own symbols (mathtext's default set them in DejaVu Sans / STIX)
+    plt.rcParams.update({
+        "font.size": PRINT["label"], "axes.labelsize": PRINT["label"], "axes.titlesize": PRINT["title"],
+        "legend.fontsize": PRINT["legend"], "xtick.labelsize": PRINT["tick"], "ytick.labelsize": PRINT["tick"],
+        "mathtext.fontset": "cm", "axes.linewidth": .6, "lines.linewidth": 1.,
+        "xtick.major.width": .6, "ytick.major.width": .6, "xtick.minor.width": .45, "ytick.minor.width": .45,
+        "xtick.major.size": 3, "ytick.major.size": 3, "xtick.minor.size": 1.8, "ytick.minor.size": 1.8,
+        "xtick.major.pad": 2, "ytick.major.pad": 2, "axes.labelpad": 2, "axes.titlepad": 3})
     data = {(lab, S): dict(np.load(f)) for lab, _ in ROWS for S in SIZES
             if os.path.exists(f := os.path.join(OUT, f"{lab}_S{S}{tag}.npz"))}
-    pooled = np.concatenate([np.load(f)["fr"] for S in SIZES if os.path.exists(f := os.path.join(OUT, f"truth1_S{S}.npz"))])
-    # John 11-14, next: "the fill should be colorful, colored by FR": FR bins with the extreme pct% tails at both ends and
-    # step% bins between (5 first; 10 after "maybe larger bins of FR?" to soften the curves); the strip between
-    # successive bins' curves is filled in the colour of its FR
-    qs = [0, pct] + list(range(step, 100, step)) + [100 - pct, 100]
-    edges = np.quantile(pooled, np.array(qs) / 100)
-    if fr_min is not None:      # John 11-14: "start FR at .1" (the lowest bins looked funky for Naive): the band begins at
-        keep = edges > fr_min   # FR = fr_min nats; episodes below it leave the band only (the mean line keeps every episode)
-        qs = [None] + [q for q, k in zip(qs, keep) if k]
-        edges = np.concatenate([[fr_min], edges[keep]])
-    if fr_max is not None:      # and "the same for the top FR" (the top 1% held only 54 episodes at |S| 25): ends at fr_max
-        keep = edges < fr_max
-        qs = [q for q, k in zip(qs, keep) if k] + [None]
-        edges = np.concatenate([edges[keep], [fr_max]])
-    K = len(edges) - 1
+    # 12-17: the per-episode inputs of the paper's band figure are gone with the desktop that held them; with none of
+    # them here and the paper's settings, draw its stored values (BAND_VALUES, light: in git, restored into OUT by
+    # `python main/data_tools.py light-restore`). Inputs, when present, take precedence.
+    stored = None
+    if not data and os.path.exists(f := os.path.join(OUT, BAND_VALUES)):
+        stored = json.load(open(f))
+        if (tag, pct, step, fr_min, fr_max) != tuple(stored["settings"][k] for k in ("tag", "pct", "step", "fr_min", "fr_max")):
+            stored = None                               # other settings: other bins, the stored curves do not apply
+        else:
+            print(f"band figure: no per-episode inputs for {tag}, drawing the stored values {f}")
+    if stored is None:
+        pooled = np.concatenate([np.load(f)["fr"] for S in SIZES
+                                 if os.path.exists(f := os.path.join(OUT, f"truth1_S{S}.npz"))])
+        # John 11-14, next: "the fill should be colorful, colored by FR": FR bins with the extreme pct% tails at both ends
+        # and step% bins between (5 first; 10 after "maybe larger bins of FR?" to soften the curves); the strip between
+        # successive bins' curves is filled in the colour of its FR
+        qs = [0, pct] + list(range(step, 100, step)) + [100 - pct, 100]
+        edges = np.quantile(pooled, np.array(qs) / 100)
+        if fr_min is not None:  # John 11-14: "start FR at .1" (the lowest bins looked funky for Naive): the band begins at
+            keep = edges > fr_min   # FR = fr_min nats; episodes below it leave the band only (the mean line keeps all)
+            qs = [None] + [q for q, k in zip(qs, keep) if k]
+            edges = np.concatenate([[fr_min], edges[keep]])
+        if fr_max is not None:  # and "the same for the top FR" (the top 1% held only 54 episodes at |S| 25): ends at fr_max
+            keep = edges < fr_max
+            qs = [q for q, k in zip(qs, keep) if k] + [None]
+            edges = np.concatenate([edges[keep], [fr_max]])
+        K = len(edges) - 1
+    else:
+        K = len(stored["Y"]["truth1"])
     cmap_cols = plt.cm.viridis(np.linspace(0, .9, K))
     strip = plt.cm.viridis(np.linspace(0, .9, K)[:-1] + .45 / (K - 1))       # the colour between bins k and k + 1
     rcc = {S: dict(np.load(f)) for S in RCC_SIZES if os.path.exists(f := os.path.join(OUT, f"rcc_S{S}.npz"))}
@@ -430,51 +466,61 @@ def plot_band(tag="", pdf=False, pct=1., step=10, fr_min=None, fr_max=None, ylin
     titles = {"truth1": "True goal value", "naive": "Naive Bayes actions", "joint": "Joint Bayes actions",
               "rcc": "Classifier actions"}
     GAIN = "0.55"
-    fig, ax = plt.subplots(1, len(cols), figsize=(len(cols) * 3.0 + 1.6, 3.5), sharey=True, constrained_layout=True)
+    fig, ax = plt.subplots(1, len(cols), figsize=(TEXTWIDTH, BAND_H), sharey=True, layout="constrained")
+    # below the layout: the shared x label's row and the panel letters' row (placed after the layout, below)
+    band = (1.4 * PRINT["label"] + 1.25 * PRINT["letter"] + .5) / (72 * BAND_H)
+    fig.get_layout_engine().set(rect=(0, band, 1, 1 - band))
     all_y = []
     # John 11-14: "show only (and all) |S| where we have samples from all 4 agents" (the RCC's 300 / 400 have no Generator runs)
-    sizes = sorted(set(rcc).intersection(*({S for (l, S) in data if l == lab} for lab, _ in ROWS)))
+    sizes = stored["sizes"] if stored else sorted(set(rcc).intersection(*({S for (l, S) in data if l == lab} for lab, _ in ROWS)))
     print(f"band figure |S| (all 4 agents): {sizes}")
     for a, (lab, _), letter in zip(ax, cols, "abcd"):
-        runs = {S: rcc[S] for S in sizes} if lab == "rcc" else {S: data[lab, S] for S in sizes}
-        xs = sorted(runs)
-        nov = {S: runs[S]["novel"] == 1 for S in xs}
-        Y = np.array([[runs[S]["div"][nov[S]][np.clip(np.searchsorted(edges, runs[S]["fr"][nov[S]], side="right") - 1,
-                                                      0 if fr_min is None else -1, K - 1 if fr_max is None else K)
-                                              == k].mean() for S in xs]
-                      for k in range(K)])
+        if stored:                                       # the stored bin curves and means (see BAND_VALUES)
+            xs, Y, mean = sizes, np.array(stored["Y"][lab]), np.array(stored["mean"][lab])
+        else:
+            runs = {S: rcc[S] for S in sizes} if lab == "rcc" else {S: data[lab, S] for S in sizes}
+            xs = sorted(runs)
+            nov = {S: runs[S]["novel"] == 1 for S in xs}
+            Y = np.array([[runs[S]["div"][nov[S]][np.clip(np.searchsorted(edges, runs[S]["fr"][nov[S]], side="right") - 1,
+                                                          0 if fr_min is None else -1, K - 1 if fr_max is None else K)
+                                                  == k].mean() for S in xs]
+                          for k in range(K)])
+            mean = np.array([runs[S]["div"][nov[S]].mean() for S in xs])
         all_y.append(Y)
-        mean = np.array([runs[S]["div"][nov[S]].mean() for S in xs])
         for k in range(K - 1):
             a.fill_between(xs, Y[k], Y[k + 1], color=strip[k], alpha=.6, lw=0, zorder=2)
-        a.plot(xs, Y[0], color=cmap_cols[0], lw=.8, zorder=3)
-        a.plot(xs, Y[-1], color=cmap_cols[-1], lw=.8, zorder=3)
-        a.plot(xs, mean, color="k", lw=1.4, zorder=5)
+        a.plot(xs, Y[0], color=cmap_cols[0], lw=.5, zorder=3)          # printed widths (were .8 / 1.4 at x0.40)
+        a.plot(xs, Y[-1], color=cmap_cols[-1], lw=.5, zorder=3)
+        a.plot(xs, mean, color="k", lw=1.1, zorder=5)
         print(f"band {lab}: " + ", ".join(f"S{S} {l:.3g}-{h:.3g} (mean {m:.3g})" for S, l, h, m in zip(xs, Y[0], Y[-1], mean)))
         if lab == "rcc":                                 # as in the lines figure: the gap to the Joint-actions Generator
-            common = [S for S in xs if ("joint", S) in data]
-            m_rcc = np.array([runs[S]["div"][nov[S]].mean() for S in common])
-            m_joint = np.array([data["joint", S]["div"][data["joint", S]["novel"] == 1].mean() for S in common])
+            if stored:
+                common, m_rcc, m_joint = xs, mean, np.array(stored["mean"]["joint"])
+            else:
+                common = [S for S in xs if ("joint", S) in data]
+                m_rcc = np.array([runs[S]["div"][nov[S]].mean() for S in common])
+                m_joint = np.array([data["joint", S]["div"][data["joint", S]["novel"] == 1].mean() for S in common])
             a.fill_between(common, m_rcc, m_joint, where=m_joint < m_rcc, interpolate=True, color=GAIN, alpha=.3,
                            lw=0, zorder=1)
-            a.plot(common, m_joint, color="k", ls="--", lw=1.4, zorder=5)
-            a.legend(handles=[plt.Rectangle((0, 0), 1, 1, color=GAIN, alpha=.3, lw=0, label="Generalization\nerror"),
-                              plt.Line2D([], [], color="k", ls="--", lw=1.4, label="Panel c")],
-                     loc="center right", frameon=False, fontsize=fs["legend"] - 1, handlelength=1.4, handletextpad=.5,
-                     borderaxespad=.3, labelspacing=.8)
+            a.plot(common, m_joint, color="k", ls="--", lw=1.1, zorder=5)
+            # camera-ready: at ~1 in wide, (d) has no empty corner as wide as "Generalization error" (61 pt at 7 pt): its
+            # legend goes on one line under (d), in the row of the shared x label (placed after the layout, below)
+            gap_handles = [plt.Rectangle((0, 0), 1, 1, color=GAIN, alpha=.3, lw=0, label="Generalization error"),
+                           plt.Line2D([], [], color="k", ls="--", lw=1.1, label="Panel c")]
         a.set_xscale("log")
         if ylog:                                         # (John 11-14: "how about log-log scaling?": pure log, no 0 tick)
             a.set_yscale("log")
         elif not ylinear:                                # (John 11-14: "how does it look with a linear y-scale?" -> ylinear)
             a.set_yscale("symlog", linthresh=.01, linscale=.4)  # John: "the top ytick be y = 0" -> linear below .01
-        ticks = sizes
-        a.set_xticks(ticks)
-        a.set_xticklabels([str(S) for S in ticks], rotation=90)
-        a.minorticks_off()
+        # camera-ready: at ~1 in per panel the ten sizes cannot all carry a label (100 / 125 / 150 sit 3.5 pt apart, even
+        # rotated): horizontal labels at BAND_XLABELS; every size run keeps a tick mark and a grid line
+        a.set_xticks([S for S in sizes if S in BAND_XLABELS])
+        a.set_xticks([S for S in sizes if S not in BAND_XLABELS], minor=True)
+        a.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}"))
+        a.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
         a.set_xlim(20, 1250)
-        a.set_title(titles[lab], fontsize=fs["title"] - 4)
-        a.set_xlabel(r"number of variables $|\mathcal{S}|$" + "\n" + rf"$\mathsf{{({letter})}}$")
-        a.grid(alpha=.25, lw=.6)
+        a.set_title(titles[lab])
+        a.grid(which="both", alpha=.25, lw=.4)
         a.spines["top"].set_visible(False)
         a.spines["right"].set_visible(False)
     # John 11-14: top tick y = 0 (an exact likelihood), the label in the paper's notation: what is plotted is the KL from the
@@ -490,23 +536,49 @@ def plot_band(tag="", pdf=False, pct=1., step=10, fr_min=None, fr_max=None, ylin
                                                                  [0, .01, .03, .1, .3, 1, 3]))
     ax[0].yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
     ax[0].yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: "0" if v == 0 else f"$-${v:g}"))
-    ax[0].set_ylabel(r"$-\mathrm{KL}\,(P_Z(\mathbf{o} \mid \mathbf{r}) \,\|\, \hat{P}_{\hat{Z}}(\mathbf{o} \mid \mathbf{r}))$ (nats)")
-    ax[0].legend(handles=[plt.Line2D([], [], color="k", lw=1.4, label="mean over episodes")],
-                 loc="upper left", frameon=False, fontsize=fs["legend"] - 1, handlelength=1.6)
+    # camera-ready: "(nats)" on a second line; on one line the label (111 pt at 8 pt) outgrew the panels' height
+    ax[0].set_ylabel(r"$-\mathrm{KL}\,(P_Z(\mathbf{o} \mid \mathbf{r}) \,\|\, \hat{P}_{\hat{Z}}(\mathbf{o} \mid \mathbf{r}))$"
+                     + "\n(nats)")
+    ax[0].legend(handles=[plt.Line2D([], [], color="k", lw=1.1, label="mean over\nepisodes")],   # (one line outgrew (a))
+                 loc="upper left", frameon=False, handlelength=1.6)
     from matplotlib.colors import ListedColormap, BoundaryNorm
     sm = plt.cm.ScalarMappable(norm=BoundaryNorm(np.arange(K + 1), K), cmap=ListedColormap(cmap_cols))
-    cb = fig.colorbar(sm, ax=ax, shrink=.9, pad=.01, aspect=30)
-    if fr_min is not None or fr_max is not None:        # the band's two ends and the median
-        shown = sorted({0, K} | {i for i, q in enumerate(qs) if q == 50})
+    cb = fig.colorbar(sm, ax=ax, shrink=.9, pad=.01, aspect=22)
+    if stored:                                          # the stored ticks and labels (the inner bin edges are not stored)
+        shown, tick_labels = stored["cbar_ticks"], stored["cbar_labels"]
     else:
-        shown = [i for i, q in enumerate(qs) if q in (pct, step, 50, 100 - pct)]      # (100 - step would crowd 100 - pct)
+        if fr_min is not None or fr_max is not None:    # the band's two ends and the median
+            shown = sorted({0, K} | {i for i, q in enumerate(qs) if q == 50})
+        else:
+            shown = [i for i, q in enumerate(qs) if q in (pct, step, 50, 100 - pct)]  # (100 - step would crowd 100 - pct)
+        tick_labels = [f"{edges[i]:.2g}" for i in shown]
     cb.set_ticks(shown)
-    cb.set_ticklabels([f"{edges[i]:.2g}" for i in shown])
-    cb.set_label("FR of the episode (nats)", fontsize=fs["legend"] - 2)
-    cb.ax.tick_params(labelsize=fs["legend"] - 3)
-    fig.suptitle("Generalization of Generator conditioned on:", fontsize=fs["title"] - 2)
+    cb.set_ticklabels(tick_labels)
+    cb.set_label("FR of the episode (nats)", fontsize=PRINT["label"])
+    cb.ax.tick_params(labelsize=PRINT["tick"])
+    st = fig.suptitle("Generalization of Generator conditioned on:", fontsize=PRINT["suptitle"])
+    # camera-ready: one x label for the four panels ("number of variables |S|" is wider than a panel at 8 pt), centred
+    # under them; the panel letters on their own line below everything, centred under each panel, in the sans-serif of
+    # the paper's other figures (DejaVu Sans; were the x labels' second line, printed at 3.8 pt). Both rows sit in the
+    # band reserved below the layout, placed from the tick labels' measured bottom.
+    fig.canvas.draw()
+    st.set_x((ax[0].get_position().x0 + ax[-1].get_position().x1) / 2)     # centred over the panels
+    rend = fig.canvas.get_renderer()
+    pt = 1 / (72 * BAND_H)                              # one point in figure fraction (vertical)
+    low = min(a.get_tightbbox(rend).y0 for a in ax) / fig.bbox.height
+    xl = fig.text((ax[0].get_position().x0 + ax[-1].get_position().x1) / 2, low - pt,
+                  r"number of variables $|\mathcal{S}|$", ha="center", va="top", fontsize=PRINT["label"])
+    xb = xl.get_window_extent(rend)                     # (d)'s legend: that row, flush with the figure's right edge
+    fig.legend(handles=gap_handles, loc="center right", ncol=2, frameon=False, handlelength=1.4, handletextpad=.5,
+               columnspacing=1.2, borderpad=0., borderaxespad=0., bbox_transform=fig.transFigure,
+               bbox_to_anchor=(1 - 2 / (72 * TEXTWIDTH), (xb.y0 + xb.y1) / 2 / fig.bbox.height))
+    low = xb.y0 / fig.bbox.height - 2 * pt
+    for a, letter in zip(ax, "abcd"):
+        p = a.get_position()
+        fig.text((p.x0 + p.x1) / 2, low, f"({letter})", ha="center", va="top", family="DejaVu Sans",
+                 fontsize=PRINT["letter"])
     out = fig_path(f"bayes_gen_fr_div_band{tag}" + ("_linear" if ylinear else "_loglog" if ylog else "") + ".png")
-    fig.savefig(out, dpi=200)
+    fig.savefig(out, dpi=400)
     print(out)
     if pdf:
         with plt.rc_context({"pdf.fonttype": 42}):

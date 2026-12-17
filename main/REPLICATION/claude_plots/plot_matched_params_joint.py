@@ -73,10 +73,24 @@ dropping further only while a curve passes within 2 pt of a key's text. _n1_no1k
 decades; before .003 to .84, 2.4), both ends set by the data (the lowest point .0064, no key in a curve's way); _n1.png:
 .00027 to .83 (before 1e-4 to .84), the floor set by the Trained N = 1k's curve beside the header of the
 joint-supervision key.
+Camera-ready (John 12-17: "polish ... particularly the readability"): param_control_b (the paper's param_control_c)
+drawn at SUB_CAMERA, 5.5 x 3.15 in, the text width itself (at 8.5 in it went in at x.647: type 4.5-5.8 pt, now SUB_FS's
+7-9 pt). A 7 pt key no longer fits in a panel (the trained curves cross it at any floor), so the six keys are one table
+under the panels (key_grid): per row of panels its widths, each beside a swatch of its curve's colour, and their
+trainable parameters for Marginal and Joint belief updating (the joint panels train the same networks: one line for
+both). The version with the Trained N = 1k (_n1.png) keeps the 8.5 in layout.
 -> main/REPLICATION/figure_bin/compare_matched_params_loglog_joint_panels.png, _n1.png, _n1_no1k.png, _no500_no1k.png,
 param_control_b.pdf, param_control_b.svg (= _n1_no1k.png; John 11-10: "remove the 1k fully trained from the pdf and svg")
-Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/plot_matched_params_joint.py"""
+The run logs and weights were on a desktop that is no longer available (12-17). Without them (no test logs under
+DATA/experimental/training_dynamics) only the paper's version can be drawn, and it is drawn from
+DATA/cache/param_control_paper_values.npz (in git under DATA_light: python main/data_tools.py light-restore): its 36
+curves, Optimal - Network Accuracy at every checkpoint, recovered from the paper's vector figure (exact: every accuracy on
+the 40,000-episode grid; redrawn, the figure matches to 4e-5 pt), with each curve's run, width and trainable parameters as
+the key states them (provenance inside). The naive bound still comes from cache/matched_params_bounds.npz. With the run
+logs here, every version is drawn from them as before (they take precedence; the output is the same).
+Run from the repository root (with matplotlib's default rc, as the figures were made):
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/plot_matched_params_joint.py [--paper]
+--paper: the paper's version alone (the default when the run logs are missing)."""
 import os
 import re
 import sys
@@ -84,7 +98,8 @@ import glob
 import json
 import numpy as np
 
-ROOT = os.environ.get("CGW_ROOT", "/home/johns/Desktop/CognitiveGridworld")
+ROOT = os.environ.setdefault("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(  # 12-17: this
+    os.path.abspath(__file__))))))   # repository (was the desktop's checkout, gone); set for plot_matched_params_new too
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import torch                                                                      # noqa: E402
 import matplotlib.pyplot as plt                                                   # noqa: E402
@@ -116,6 +131,39 @@ SUB_YSTEP = 1.02                                      # (John 11-11); the lower 
 SUB_FS = dict(tick=7, key=7, label=8, title=8, row=9)   # its type, points in print
 SUB_LW = 1.                                           # its curves and naive bound, points
 SUB_RAMPS = (("Blues", .35, 1.), ("Reds", .3, .9))    # its rows' colours (Trained, Echo): evenly spaced by width rank
+# Camera-ready (John 12-17: "polish ... particularly the readability"): the paper's version (param_control_b, in the
+# paper as param_control_c) drawn at the text width itself, so its type prints at SUB_FS points (at 8.5 in and \textwidth
+# it printed at 4.5-5.8 pt). At 5.5 in a panel has no room for a 7 pt key: the six keys become one table under the
+# panels (key_grid), the height grows to SUB_CAMERA's
+SUB_CAMERA = (5.5, 3.15)                              # inches: the ICLR text width, unscaled
+
+
+PAPER_VALUES = os.path.join(cmp.DATA, "cache", "param_control_paper_values.npz")   # the paper's curves (docstring, 12-17)
+
+
+def have_logs():
+    """the training-dynamics runs' test logs are here (the paper's version is then drawn from them)"""
+    return bool(glob.glob(os.path.join(pm._dir("trained_N50"), "test_*.npz")))
+
+
+def paper_values(n1, submission, width_1k, drop_trained):
+    """the paper's 36 curves from PAPER_VALUES, by run: (checkpoints, Optimal - Network Accuracy, trainable parameters as
+    the key states them); only the paper's version (n1, submission, no Trained N = 500 / 1k) is stored"""
+    if not (n1 and submission and not width_1k and {500, 1000} <= set(drop_trained)):
+        raise SystemExit("the run logs are missing: only the paper's version is stored (python "
+                         "main/REPLICATION/claude_plots/plot_matched_params_joint.py --paper)")
+    if not os.path.exists(PAPER_VALUES):
+        raise SystemExit(f"{PAPER_VALUES} missing: run python main/data_tools.py light-restore")
+    v = np.load(PAPER_VALUES)
+    return {r: (v["checkpoint"], g, p) for r, g, p in zip(v["run"], v["gap"], v["params"])}
+
+
+def stored(ax, sv, run, name):
+    """one stored curve as draw() / pm.paper draw it from the runs (the colour and width are the submission version's)"""
+    if run in sv:                                                                 # (the Trained N = 500 / 1k: not stored,
+        x, gap, n = sv[run]                                                       #  the paper's version leaves them out)
+        ok = np.isfinite(gap)
+        ax.plot(x[ok], pm._pos(gap[ok]), lw=2, ls="-", label=f"{name}, {n} trainable params")
 
 
 def count(n):
@@ -214,6 +262,53 @@ def key_table(ax, rows, head, fs, at=(.03, .02)):
     return arts
 
 
+def key_grid(fig, blocks, fs, top, center):
+    """the camera-ready key (John 12-17): one table for the figure in place of a key per panel (at print size a panel
+    has no room for one). A block of columns per row of panels, headed by the row's name; a column per network: a swatch
+    in its curve's colour beside its width, under them its trainable parameters for Marginal and for Joint belief
+    updating (the second and third columns of panels train the same networks: one line serves both). blocks = ((name,
+    [(colour, width, marginal params, joint params), ...]), ...); top, center: the table's top and horizontal centre,
+    inches from the figure's lower left; sizes in points, so it keeps its print size; returns its height, points"""
+    r = fig.canvas.get_renderer()
+    pt = Affine2D().scale(1 / 72) + fig.dpi_scale_trans
+
+    def wd(s, **kw):
+        t = fig.text(0, 0, s, fontsize=fs, **kw)
+        w = t.get_window_extent(r).width * 72 / fig.dpi
+        t.remove()
+        return w
+
+    sw, sg, cg, bg = 6., 1.5, 4., 9.                                              # swatch, its gap, column gap, block gap
+    bold = dict(fontfamily="cmb10")                       # the column titles' bold words (cmb10; as plain text, so they
+    lab = max(wd("Marginal", **bold), wd("Joint", **bold), wd("Width"))           # sit on their lines' baseline)
+    tp = max(wd("Trainable"), wd("params"))                                       # 'Trainable params' beside the two
+    cw = [max(max(sw + sg + wd(w), wd(m), wd(j)) for _, w, m, j in rows) for _, rows in blocks]   # parameter lines
+    width = tp + 4 + lab + sum(bg + len(rows) * (c + cg) - cg for (_, rows), c in zip(blocks, cw))
+    x = center * 72 - width / 2
+    pitch = 1.2 * fs
+    y = [top * 72 - (i + .8) * pitch for i in range(4)]                           # baselines: names, widths, marginal, joint
+    kw = dict(transform=pt, fontsize=fs, va="baseline")
+    fig.text(x + tp + 4 + lab, y[1], "Width", ha="right", **kw)
+    for yy, t in ((y[2], "Marginal"), (y[3], "Joint")):
+        fig.text(x + tp + 4 + lab, yy, t, ha="right", **bold, **kw)
+    for yy, t in ((y[2], "Trainable"), (y[3], "params")):
+        fig.text(x + tp, yy, t, ha="right", **kw)
+    x0 = x + tp + 4 + lab + bg
+    for (name, rows), c in zip(blocks, cw):
+        span = len(rows) * (c + cg) - cg
+        fig.text(x0 + span / 2, y[0], name, ha="center", **bold, **kw)            # bold, as the row titles
+        for k, (colour, w, m, j) in enumerate(rows):
+            right = x0 + k * (c + cg) + c                                         # every number right-aligned here
+            fig.text(right, y[1], w, ha="right", **kw)
+            s1 = right - wd(w) - sg
+            fig.add_artist(Line2D([s1 - sw, s1], [y[1] + .3 * fs] * 2, transform=pt, color=colour, lw=1.5,
+                                  solid_capstyle="butt"))
+            fig.text(right, y[2], m, ha="right", **kw)
+            fig.text(right, y[3], j, ha="right", **kw)
+        x0 += span + bg
+    return top * 72 - (y[3] - .3 * fs)
+
+
 def _hits(ax, pad=2, texts=None):
     """texts in ax (the keys, the naive bound's label; or those given) whose box, padded by pad points, a curve passes
     through"""
@@ -233,13 +328,16 @@ def _hits(ax, pad=2, texts=None):
     return hit
 
 
-def _finish_submission(fig, axes, path):
+def _finish_submission(fig, axes, path, camera=False):
     """the submission version's look (docstring): print-size layout and type, rows' colours, row titles, shared axis
     labels, a key per panel, the tightest shared y-axis that keeps the curves off the keys; checks that no curve crosses a
-    text and that every text lies inside the figure"""
+    text and that every text lies inside the figure. camera (John 12-17): drawn at the text width, the keys one table
+    under the panels (key_grid)"""
     fs = SUB_FS
     W, H = fig.get_size_inches()
     LM, RM, TM, BM, GX, GY = .68, .10, .34, .40, .10, .10                         # margins and gaps, inches
+    if camera:                                                                    # + key_grid's four lines and 6 pt of air
+        BM += (4.86 * fs["key"] + 6) / 72
     pw, ph = (W - LM - RM - 2 * GX) / 3, (H - TM - BM - GY) / 2
     for i, row in enumerate(axes):
         for j, ax in enumerate(row):
@@ -280,7 +378,8 @@ def _finish_submission(fig, axes, path):
     ys = ys[np.isfinite(ys) & (ys > 0)]
     for ax, rows in keys:                                                         # at each panel's lower left (John 11-10)
         ax.set_autoscale_on(False)                                                # the keys' lines must not move the limits
-        key_table(ax, rows, ("Widths", "Trainable\nparams"), fs["key"])
+        if not camera:                                                            # camera: key_grid, below
+            key_table(ax, rows, ("Widths", "Trainable\nparams"), fs["key"])
     h = 72 * ph                                                                   # a panel's height, points
     lo = ys.min() * (ys.min() / ys.max()) ** (SUB_YPAD / (h - 2 * SUB_YPAD))      # the shared y-axis (John 11-11): the data's
     while True:                                                                   # extremes SUB_YPAD points inside its ends;
@@ -305,8 +404,17 @@ def _finish_submission(fig, axes, path):
     fig.text(2 / 72 / W, (bot.y0 + top.y1) / 2, "Optimal $-$ Network Accuracy", rotation=90, ha="left", va="center",
              fontsize=fs["label"])
     y0 = min(inv.transform((0, t.get_window_extent(r).y0))[1] for ax in axes[1] for t in ax.get_xticklabels() if t.get_text())
-    fig.text((bot.x0 + axes[1, 2].get_position().x1) / 2, y0 - 2 / 72 / H, "Training Episode", ha="center", va="top",
-             fontsize=fs["label"])
+    xl = fig.text((bot.x0 + axes[1, 2].get_position().x1) / 2, y0 - 2 / 72 / H, "Training Episode", ha="center",
+                  va="top", fontsize=fs["label"])
+    if camera:                                                                    # the keys: one table, 4 pt under the x label
+        blocks = []
+        for row, name in zip(axes, ("Trained", "Echo")):
+            m, j, j2 = (dict(keys)[ax] for ax in row)                             # marginal, joint, joint belief updating
+            assert [k[1:] for k in j] == [k[1:] for k in j2], \
+                f"{name}: the joint panels' trainable parameters differ; key_grid has one line for both"
+            assert [k[1] for k in m] == [k[1] for k in j]                         # the same widths (colours: one per row)
+            blocks.append((name, [(c, w, nm, nj) for (c, w, nm), (_, _, nj) in zip(m, j)]))
+        key_grid(fig, blocks, fs["key"], xl.get_window_extent(r).y0 / fig.dpi - 4 / 72, xl.get_position()[0] * W)
     fig.canvas.draw()
     for ax in axes.flat:
         for name in _hits(ax):
@@ -336,11 +444,14 @@ def _finish_submission(fig, axes, path):
 
 
 @plt.rc_context()                                                                 # the submission version's mathtext, undone
-def figure(step=cmp.STEP, path=None, width_1k=True, n1=False, drop_trained=(), submission=False):
+def figure(step=cmp.STEP, path=None, width_1k=True, n1=False, drop_trained=(), submission=False, camera=False):
     from main.utils import fig_path
+    sv = None if have_logs() else paper_values(n1, submission, width_1k, drop_trained)   # 12-17: no run logs, the stored
 
-    def draw(ax, run, name, col, n_tests=pm.TEST_POOL):
+    def draw(ax, run, name, col, n_tests=pm.TEST_POOL):                         # curves (docstring)
         """one run's curve to its last complete block, if it has tests yet; the legend says how far a running one has got"""
+        if sv is not None:
+            return stored(ax, sv, run, name)
         if not glob.glob(os.path.join(pm._dir(run), "test_*.npz")):
             print(f"  {run}: no test yet")
             return
@@ -357,17 +468,22 @@ def figure(step=cmp.STEP, path=None, width_1k=True, n1=False, drop_trained=(), s
         plt.rcParams["pdf.fonttype"] = 42                                         # PDF: TrueType fonts embedded, not Type 3
     b = dict(np.load(cmp.BOUNDS_NPZ))
     J = b[f"{cmp.BOUND_KEY}_joint"][step - 1]
-    fig, axes = plt.subplots(2, 3, figsize=SUB_SIZE if submission else (30, 10.4), sharex=True, sharey=True)
+    fig, axes = plt.subplots(2, 3, figsize=(SUB_CAMERA if camera else SUB_SIZE) if submission else (30, 10.4), sharex=True,
+                             sharey=True)
     (t1, t2, t3), (e1, e2, e3) = axes                                             # rows: trained LSTMs, ESNs
-    extra = [dict(pm.ESN2K)] if os.path.exists(os.path.join(cmp.DATA, pm.ESN2K["stem"] + "_net.pth")) else []
-    nets = cmp.resolve_colors([dict(n) for n in cmp.NETWORKS if n["stem"] not in pm.DROP] + extra)
+    extra = [dict(pm.ESN2K)] if sv is not None or os.path.exists(os.path.join(cmp.DATA, pm.ESN2K["stem"] + "_net.pth")) else []
+    nets = [dict(n) for n in cmp.NETWORKS if n["stem"] not in pm.DROP] + extra
+    nets = cmp.resolve_colors(nets) if sv is None else [dict(n, color=n["color"] or "0.5") for n in nets]   # (no weights)
     if n1:                                                                        # one run per curve, seed 20261029, batch 8,000
         c1k = next(n["color"] for n in nets if n["stem"] == "sanity/reservoir_ctx_2")
         for run, name, col in (("echo_N200", r"Echo ($N{=}200$)", C_E200), ("echo_N500", r"Echo ($N{=}500$)", C_E500), ("echo", r"Echo ($N{=}1k$)", c1k)):
             draw(e1, run, name, col)
         for net in nets:                                                          # no training-dynamics run: the paper's
             if "reservoir" in net["stem"] and net["stem"] not in ("sanity/reservoir_ctx_2",) and "10000N" not in net["stem"]:
-                pm.paper(e1, J, net, step)
+                if sv is not None:
+                    stored(e1, sv, net["stem"], net["label"].split(r" $\to$")[0])
+                else:
+                    pm.paper(e1, J, net, step)
         draw(e1, "echo_N3000_b8k", r"Echo ($N{=}3k$)", C_E3K)
         draw(e1, "echo_N10000_b8k", r"Echo ($N{=}10k$)", next(n["color"] for n in nets if "10000N" in n["stem"]))
         for run, name, col in (("trained_N50", r"Trained ($N{=}50$)", C_N50), ("trained_N100", r"Trained ($N{=}100$)", pm.C_N100),
@@ -433,7 +549,7 @@ def figure(step=cmp.STEP, path=None, width_1k=True, n1=False, drop_trained=(), s
         ax.relim()
         ax.autoscale_view()
     if submission:
-        return _finish_submission(fig, axes, path or fig_path("compare_matched_params_loglog_joint_panels_n1.png"))
+        return _finish_submission(fig, axes, path or fig_path("compare_matched_params_loglog_joint_panels_n1.png"), camera)
     for ax in (t1, t2, t3, e1, e2, e3):
         by_width(ax)
     for ax in (t1, t2, t3):
@@ -452,13 +568,23 @@ def figure(step=cmp.STEP, path=None, width_1k=True, n1=False, drop_trained=(), s
     return path
 
 
+def paper_figure():
+    """the paper's version (param_control_b; in the paper param_control_c): docstring"""
+    from main.utils import fig_path
+    figure(path=(fig_path("compare_matched_params_loglog_joint_panels_n1_no1k.png"), fig_path("param_control_b.pdf"),
+                 fig_path("param_control_b.svg")), n1=True, submission=True,     # John 11-10: also the paper's PDF and SVG
+           width_1k=False, drop_trained=SUB_DROP + (1000,), camera=True)          # the same without the Trained N = 1k;
+    #                                                                               12-17: camera-ready, at the text width
+
+
 if __name__ == "__main__":
+    if "--paper" in sys.argv or not have_logs():                                 # 12-17: without the run logs, the paper's
+        paper_figure()                                                            # version alone, from PAPER_VALUES
+        sys.exit()
     figure()
     from main.utils import fig_path
     figure(path=fig_path("compare_matched_params_loglog_joint_panels_n1.png"), n1=True, submission=True,   # John 11-05: one run per
            drop_trained=SUB_DROP)                                                 # curve, batch 8,000; 11-10: the submission version
-    figure(path=(fig_path("compare_matched_params_loglog_joint_panels_n1_no1k.png"), fig_path("param_control_b.pdf"),
-                 fig_path("param_control_b.svg")), n1=True, submission=True,     # John 11-10: also the paper's PDF and SVG
-           width_1k=False, drop_trained=SUB_DROP + (1000,))                       # the same without the Trained N = 1k
+    paper_figure()
     figure(path=fig_path("compare_matched_params_loglog_joint_panels_no500_no1k.png"), width_1k=False, drop_trained=(500,))   # John 11-08:
     # the trained LSTMs up to N = 400 (1.3M trainable parameters), against the ESNs up to N = 10k (1.2M)   # John 11-04: without the Trained N = 1k

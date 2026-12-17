@@ -1,0 +1,284 @@
+{
+ "provenance": "The trained-read-in runs that esn_convex_plot.py's 3-panel figure (paper Fig. 10) draws, recovered on 2026-12-17 from the paper's vector figure (figure_bin/esn_convex.pdf of 2026-11-15): every accuracy lies on the 1/20,000 grid of the 20,000 test episodes, and the unmodified script redraws that figure from these records to within 2e-5 pt. The runs' own files (esn_trained_readin/*.json) were on a desktop that is no longer available; esn_trained_readin.py regenerates them (new seeds give slightly different numbers).",
+ "fields": {
+  "rho, alpha, density, N": "the run's reservoir settings (alpha is the leak rate gamma)",
+  "exact_soft": "the plotted read-out's accuracy: test as drawn; val = test (only that read-out is kept, so best() picks it)",
+  "bayes": "Joint and Naive Bayes accuracy on the test episodes: the default run's, the lines drawn",
+  "paths": "rho 1.2 only, panel (b): the logistic (LOG_LAMS) and ridge (LAMS) read-out paths, test accuracy per lambda"
+ },
+ "runs": [
+  {
+   "name": "rho0.5_a1_p0.1_N1000_s0",
+   "rho": 0.5,
+   "alpha": 1.0,
+   "density": 0.1,
+   "N": 1000,
+   "bayes": {
+    "joint_test": 0.7688,
+    "naive_test": 0.45015
+   },
+   "exact_soft": {
+    "val": 0.41055,
+    "test": 0.41055
+   }
+  },
+  {
+   "name": "rho0.9_a0.03_p0.1_N1000_s0",
+   "rho": 0.9,
+   "alpha": 0.03,
+   "density": 0.1,
+   "N": 1000,
+   "bayes": {
+    "joint_test": 0.7688,
+    "naive_test": 0.45015
+   },
+   "exact_soft": {
+    "val": 0.40595,
+    "test": 0.40595
+   }
+  },
+  {
+   "name": "rho0.9_a0.1_p0.1_N1000_s0",
+   "rho": 0.9,
+   "alpha": 0.1,
+   "density": 0.1,
+   "N": 1000,
+   "bayes": {
+    "joint_test": 0.7688,
+    "naive_test": 0.45015
+   },
+   "exact_soft": {
+    "val": 0.40445,
+    "test": 0.40445
+   }
+  },
+  {
+   "name": "rho0.9_a0.3_p0.1_N1000_s0",
+   "rho": 0.9,
+   "alpha": 0.3,
+   "density": 0.1,
+   "N": 1000,
+   "bayes": {
+    "joint_test": 0.7688,
+    "naive_test": 0.45015
+   },
+   "exact_soft": {
+    "val": 0.4063,
+    "test": 0.4063
+   }
+  },
+  {
+   "name": "rho0.9_a1_p0.006_N1000_s0",
+   "rho": 0.9,
+   "alpha": 1.0,
+   "density": 0.006,
+   "N": 1000,
+   "bayes": {
+    "joint_test": 0.7688,
+    "naive_test": 0.45015
+   },
+   "exact_soft": {
+    "val": 0.40015,
+    "test": 0.40015
+   }
+  },
+  {
+   "name": "rho0.9_a1_p0.01_N1000_s0",
+   "rho": 0.9,
+   "alpha": 1.0,
+   "density": 0.01,
+   "N": 1000,
+   "bayes": {
+    "joint_test": 0.7688,
+    "naive_test": 0.45015
+   },
+   "exact_soft": {
+    "val": 0.40335,
+    "test": 0.40335
+   }
+  },
+  {
+   "name": "rho0.9_a1_p0.1_N1000_s0",
+   "rho": 0.9,
+   "alpha": 1.0,
+   "density": 0.1,
+   "N": 1000,
+   "bayes": {
+    "joint_test": 0.7688,
+    "naive_test": 0.45015
+   },
+   "exact_soft": {
+    "val": 0.39945,
+    "test": 0.39945
+   }
+  },
+  {
+   "name": "rho0.9_a1_p0.1_N2000_s0",
+   "rho": 0.9,
+   "alpha": 1.0,
+   "density": 0.1,
+   "N": 2000,
+   "bayes": {
+    "joint_test": 0.7688,
+    "naive_test": 0.45015
+   },
+   "exact_soft": {
+    "val": 0.41785,
+    "test": 0.41785
+   }
+  },
+  {
+   "name": "rho0.9_a1_p0.1_N4000_s0",
+   "rho": 0.9,
+   "alpha": 1.0,
+   "density": 0.1,
+   "N": 4000,
+   "bayes": {
+    "joint_test": 0.7688,
+    "naive_test": 0.45015
+   },
+   "exact_soft": {
+    "val": 0.4389,
+    "test": 0.4389
+   }
+  },
+  {
+   "name": "rho0.9_a1_p0.1_N500_s0",
+   "rho": 0.9,
+   "alpha": 1.0,
+   "density": 0.1,
+   "N": 500,
+   "bayes": {
+    "joint_test": 0.7688,
+    "naive_test": 0.45015
+   },
+   "exact_soft": {
+    "val": 0.37705,
+    "test": 0.37705
+   }
+  },
+  {
+   "name": "rho0.9_a1_p0.1_N8000_s0",
+   "rho": 0.9,
+   "alpha": 1.0,
+   "density": 0.1,
+   "N": 8000,
+   "bayes": {
+    "joint_test": 0.7688,
+    "naive_test": 0.45015
+   },
+   "exact_soft": {
+    "val": 0.45515,
+    "test": 0.45515
+   }
+  },
+  {
+   "name": "rho0.9_a1_p1_N1000_s0",
+   "rho": 0.9,
+   "alpha": 1.0,
+   "density": 1.0,
+   "N": 1000,
+   "bayes": {
+    "joint_test": 0.7688,
+    "naive_test": 0.45015
+   },
+   "exact_soft": {
+    "val": 0.40245,
+    "test": 0.40245
+   }
+  },
+  {
+   "name": "rho0_a1_p0.1_N1000_s0",
+   "rho": 0.0,
+   "alpha": 1.0,
+   "density": 0.1,
+   "N": 1000,
+   "bayes": {
+    "joint_test": 0.7688,
+    "naive_test": 0.45015
+   },
+   "exact_soft": {
+    "val": 0.4221,
+    "test": 0.4221
+   }
+  },
+  {
+   "name": "rho1.2_a1_p0.1_N1000_s0",
+   "rho": 1.2,
+   "alpha": 1.0,
+   "density": 0.1,
+   "N": 1000,
+   "bayes": {
+    "joint_test": 0.7688,
+    "naive_test": 0.45015
+   },
+   "exact_soft": {
+    "val": 0.42005,
+    "test": 0.42005
+   },
+   "paths": {
+    "logistic_soft": {
+     "test": [
+      0.42005,
+      0.4215,
+      0.41785,
+      0.39295,
+      0.35125
+     ]
+    },
+    "ridge": {
+     "test": [
+      0.3528,
+      0.3528,
+      0.3528,
+      0.3527,
+      0.3527,
+      0.3527,
+      0.3528,
+      0.3526,
+      0.35235,
+      0.3525,
+      0.35255,
+      0.3524,
+      0.35195,
+      0.3534,
+      0.35395,
+      0.35595,
+      0.3569,
+      0.35695,
+      0.3564,
+      0.354,
+      0.3503,
+      0.34495,
+      0.3425,
+      0.3351,
+      0.32705,
+      0.31605,
+      0.30655,
+      0.2947,
+      0.2839,
+      0.2724,
+      0.26045,
+      0.2506,
+      0.24085
+     ]
+    }
+   }
+  },
+  {
+   "name": "rho1.5_a1_p0.1_N1000_s0",
+   "rho": 1.5,
+   "alpha": 1.0,
+   "density": 0.1,
+   "N": 1000,
+   "bayes": {
+    "joint_test": 0.7688,
+    "naive_test": 0.45015
+   },
+   "exact_soft": {
+    "val": 0.39185,
+    "test": 0.39185
+   }
+  }
+ ]
+}

@@ -31,7 +31,8 @@ import os
 import warnings
 import numpy as np
 
-ROOT = os.environ.get("CGW_ROOT", "/home/johns/Desktop/CognitiveGridworld")
+ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
 TT = os.path.join(ROOT, "main", "DATA", "experimental", "training_dynamics", "through_training")
 N_ENV, PER_ENV = 50, 200
 N_BOOT = 1000

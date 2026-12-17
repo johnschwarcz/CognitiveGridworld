@@ -35,6 +35,8 @@ Panel (a) comes from fig_fr_proxy_training.py's caches (build_big, build_dense: 
 
     python fig_fr_proxy.py [--rebuild]
     python fig_fr_proxy.py --big [--rebuild] [--vector]
+    python fig_fr_proxy.py --paper        # the paper's Fig. 20 (paper_figure); without fr_proxy_big.npz it draws from
+                                          # fig_fr_proxy_big3_paper_values.npz (light: data_tools.py light-restore)
 """
 import os, sys, argparse
 import numpy as np
@@ -257,6 +259,8 @@ BOX_ALIGN = False                                                      # all thr
 A_PH, RCL, LH = 1.51, .16, .16                                         # BOX_ALIGN: box height, r_c baseline, title line step
 B_TITLE = "Divergence correspondence"                                  # the histogram's title
 SAVE_TIGHT = False                                                     # crop the empty margins when saving
+PRINT_W = None                                                         # camera-ready: the saved width (in) at print size
+PRINT_PT = dict(tick=7, label=8, title=8.5, legend=7, letter=9)        # ... and the type then, points as printed
 C_TITLE = "Representative contexts"                                    # the maps' title (John 11-18)
 REP_CACHES = [os.path.join(ROOT, "main", "DATA", "experimental", "fr_proxy", f"fr_proxy_training_rep{r}.npz")
               for r in range(1, 9)]                                    # fig_fr_proxy_training.build_replicate(1..8)
@@ -696,6 +700,55 @@ def _example_cmap(S_ex):
     return cm, LogNorm(lo_, hi_)
 
 
+PAPER_VALUES = os.path.join(ROOT, "main", "DATA", "experimental", "fr_proxy", "fig_fr_proxy_big3_paper_values.npz")
+
+
+def _paper_values(final):
+    """_big3_inputs without BIG: PAPER_VALUES, the values paper_figure plots, read back from the paper's vector figure on
+    12-17 (BIG and the training caches were on a desktop that is no longer available; the file's "provenance" says what
+    each field is). The histogram as colour levels (Normalize(0, max) puts level k back on viridis level k), the maps'
+    edges as FR_CMAP levels (big_figure3 colours them directly; S_ex then only sets the tickless colour bar), the
+    curves with their SEM bands. paper_figure's settings only."""
+    V = np.load(PAPER_VALUES)
+    lo, hi = B_LIM
+    bins = np.logspace(np.log10(lo), np.log10(hi), int(round(B_BPD * np.log10(hi / lo))) + 1)
+    if final or B_NORM != "linear" or E_MAX != V["E"][-1] or not np.allclose(bins, V["bins"]):
+        raise FileNotFoundError(f"{BIG} is missing, and {PAPER_VALUES} holds paper_figure's values only")
+    return dict(H=2. * V["hist_level"] + 1, bins=bins, S_ex=np.tile(np.logspace(-1, 1, 100), (2, 2, 1)),
+                eps=[int(e) for e in V["eps"]], E=V["E"], edge_levels=V["edge_level"],
+                curves={EARLY_R: (V["r2_fr"], V["r2_fr_sem"]), "count": (V["r2_count"], V["r2_count_sem"])})
+
+
+def _big3_inputs(final):
+    """big_figure3's data: the divergence histogram (B_LIM, B_BPD, B_NORM), the example environments' state maps (the
+    7/8 and 3/8 quantiles of the log-map correlation at T and over all steps, C_DROP left out) and panel (a)'s early-
+    learning curves -> dict(H, bins, S_ex (example, Bayes / Network, 100), eps, E, curves). Without BIG, the paper
+    figure's own values (_paper_values: PAPER_VALUES, light, after `python main/data_tools.py light-restore`)"""
+    if not os.path.exists(BIG) and os.path.exists(PAPER_VALUES):          # the raw inputs, when present, come first
+        return _paper_values(final)
+    Z = np.load(BIG)
+    fr, px, cell_of = Z["fr"].mean(-1), Z["proxy"].mean(-1), Z["cell_of"]
+    n_env = fr.shape[0]
+    x, y = (fr[:, :, -1].ravel(), px[:, :, -1].ravel()) if final else (fr.ravel(), px.ravel())
+    lo, hi = B_LIM
+    bins = np.logspace(np.log10(lo), np.log10(hi), int(round(B_BPD * np.log10(hi / lo))) + 1)
+    H, _, _ = np.histogram2d(x, y, [bins, bins])
+    if B_NORM == "linear":                                                 # density per log10-nat^2 of all steps
+        H = H / (x.size * np.log10(bins[1] / bins[0]) ** 2)
+
+    def state_maps(per_traj):
+        S_ = np.stack([np.stack([np.bincount(cell_of, per_traj(q, e), 100) for q in (fr, px)]) for e in range(n_env)])
+        return S_ / np.bincount(cell_of)
+    S_T, S_A = state_maps(lambda q, e: q[e, :, -1]), state_maps(lambda q, e: q[e].mean(1))
+    S = S_T if final else S_A
+    pick = lambda S_: [int(np.argsort(r)[int(q * (n_env - 1))]) for r in
+                       [np.array([np.corrcoef(np.log(S_[e]))[0, 1] for e in range(n_env)])] for q in (7 / 8, 3 / 8)]
+    eT, eA = pick(S_T), pick(S_A)
+    ex = [e for e in (eT[0], eA[0], eT[1], eA[1]) if int(Z["eps"][e]) not in C_DROP]
+    E, curves = early_series(final)
+    return dict(H=H, bins=bins, S_ex=S[ex], eps=[int(Z["eps"][e]) for e in ex], E=E, curves=curves)
+
+
 def big_figure3(vector=False, final=False, style=None):
     """John 11-18 ("see if we can fit them back into the top row if we put Bayes and Network as different sub-rows
     instead of sub-columns"): one row, (a) | (b) | (c) with the four environments as columns and Bayes / Network as
@@ -733,7 +786,8 @@ def big_figure3(vector=False, final=False, style=None):
     import matplotlib.pyplot as plt
     import matplotlib.ticker as mt
     from matplotlib.colors import LogNorm
-    FS, FT = 9.5, 9                                                       # 7.2 / 6.8 pt at 5.5 in
+    # camera-ready (PRINT_W set): type at its printed size; the layout below is shrunk to the printed width at the end
+    FS, FT = (PRINT_PT["label"], PRINT_PT["tick"]) if PRINT_W else (9.5, 9)   # 7.2 / 6.8 pt at 5.5 in otherwise
     plt.rcParams.update({
         "font.family": "serif", "font.serif": ["cmr10"], "mathtext.fontset": "cm", "axes.formatter.use_mathtext": True,
         "font.size": FS, "axes.titlesize": FS, "axes.labelsize": FS, "xtick.labelsize": FT, "ytick.labelsize": FT,
@@ -741,35 +795,19 @@ def big_figure3(vector=False, final=False, style=None):
         "ytick.minor.width": .4, "xtick.major.size": 2.5, "ytick.major.size": 2.5, "xtick.minor.size": 1.5,
         "ytick.minor.size": 1.5, "xtick.major.pad": 2, "ytick.major.pad": 2, "axes.labelpad": 2, "axes.titlepad": 4,
         "axes.spines.top": False, "axes.spines.right": False, "pdf.fonttype": 42, "savefig.facecolor": "white"})
-    Z = np.load(BIG)
-    fr, px, cell_of = Z["fr"].mean(-1), Z["proxy"].mean(-1), Z["cell_of"]
-    n_env = fr.shape[0]
-    x, y = (fr[:, :, -1].ravel(), px[:, :, -1].ravel()) if final else (fr.ravel(), px.ravel())
+    D = _big3_inputs(final)
+    H, bins, S_ex, eps_ex, E, curves = (D[k] for k in ("H", "bins", "S_ex", "eps", "E", "curves"))
     lo, hi = B_LIM
-    bins = np.logspace(np.log10(lo), np.log10(hi), int(round(B_BPD * np.log10(hi / lo))) + 1)
-    H, _, _ = np.histogram2d(x, y, [bins, bins])
-    if B_NORM == "linear":                                                 # density per log10-nat^2 of all steps
-        H = H / (x.size * np.log10(bins[1] / bins[0]) ** 2)
-
-    def state_maps(per_traj):
-        S_ = np.stack([np.stack([np.bincount(cell_of, per_traj(q, e), 100) for q in (fr, px)]) for e in range(n_env)])
-        return S_ / np.bincount(cell_of)
-    S_T, S_A = state_maps(lambda q, e: q[e, :, -1]), state_maps(lambda q, e: q[e].mean(1))
-    S = S_T if final else S_A
-    pick = lambda S_: [int(np.argsort(r)[int(q * (n_env - 1))]) for r in
-                       [np.array([np.corrcoef(np.log(S_[e]))[0, 1] for e in range(n_env)])] for q in (7 / 8, 3 / 8)]
-    eT, eA = pick(S_T), pick(S_A)
-    ex = [e for e in (eT[0], eA[0], eT[1], eA[1]) if int(Z["eps"][e]) not in C_DROP]
     style = style or STYLE_C
-    POS = example_positions([int(Z["eps"][e]) for e in ex]) if style == "warped" else None
-    E, curves = early_series(final)
+    POS = example_positions(eps_ex) if style == "warped" else None
 
     LM, PA, G1, CBG, CB, CBL, G2, MG, MV, BOT, TOP, TP, XL, RC, XB = (.52, A_PA, .62, .05, .07, .18, .52, .08, .07, .60,
                                                                       A_TOP, .09, .37, .14, .22)
+    BOT += .06 if PRINT_W else 0.                                          # camera-ready: room for the 9 pt letters
     PS = A_PH if BOX_ALIGN else 1.36                                       # (a)'s height; tops of (a), (b), (c) at BOT + PS
     PB = PS if BOX_ALIGN and not B_FILL else PS + XL - XB                  # (b): no tick labels, so it reaches its x label
     yb0 = BOT + PS - PB
-    nC = len(ex)
+    nC = len(eps_ex)
     ncol, nrow = (2, nC) if C_SWAP else (nC, 2)                            # C_SWAP: examples as rows
     CL = .17 if C_SWAP and not BOX_ALIGN else 0.                           # room for the Bayes | Network labels
     G2 = .34 if C_SWAP else G2                                             # no rotated row labels then
@@ -793,11 +831,12 @@ def big_figure3(vector=False, final=False, style=None):
     fig = plt.figure(figsize=(W, Hh))
     PSa = PS + (LH if A_TALL and BOX_ALIGN else 0.)                        # A_TALL: (c) up into the free title line
     aa = fig.add_axes([xa / W, BOT / Hh, PA / W, PSa / Hh])
+    curve_lines, lg_a = [], None
     for k, c in ((k, c) for k, c in ((EARLY_R, "#e41a1c"), ("count", "k")) if k in A_CURVES):
         lab = A_LABELS[k]
         mu, se = curves[k]
         aa.fill_between(E, mu - se, mu + se, color=c, alpha=.2, lw=0)
-        aa.plot(E, mu, color=c, lw=A_LW, label=lab)
+        curve_lines += aa.plot(E, mu, color=c, lw=A_LW, label=lab)
     hi_a = max(max(curves[k][0] + curves[k][1]) for k in A_CURVES)
     aa.set_xscale(A_XSCALE)
     if A_XSCALE == "log":                                                  # every decade (every other if thin)
@@ -814,7 +853,7 @@ def big_figure3(vector=False, final=False, style=None):
     if A_LEG_TITLE is not None:
         lg_kw = dict(loc="upper left", borderaxespad=.6)
         lg_kw.update(A_LEG)
-        lfs = A_LEG_FS or FT - 1.5
+        lfs = PRINT_PT["legend"] if PRINT_W else A_LEG_FS or FT - 1.5
         lg_a = aa.legend(title=A_LEG_TITLE, frameon=False, fontsize=lfs, title_fontsize=lfs, handlelength=.9,
                          handletextpad=.3, labelspacing=.15, borderpad=.05, **lg_kw)
         lg_a._legend_box.align = "left"
@@ -847,19 +886,24 @@ def big_figure3(vector=False, final=False, style=None):
     cb.minorticks_off()
     cb.ax.tick_params(labelsize=FT, length=0)                              # John 11-18: no tick marks
     cb.outline.set_linewidth(.5)
-    cm, norm = _example_cmap(S[ex])
+    cm, norm = _example_cmap(S_ex)
     top_c = BOT + PS - CL                                                  # the maps' top
-    for i, e in enumerate(ex):
+    map_axes = []
+    for i in range(nC):
         for j in range(2):                                                 # j: Bayes, Network
             col, row = (j, i) if C_SWAP else (i, j)
             x0, y0 = xm + col * (MS + MG), top_c - (row + 1) * MS - row * MV
             a = fig.add_axes([x0 / W, y0 / Hh, MS / W, MS / Hh])
+            map_axes.append(a)
             if style == "warped":                                          # Naive / ESN geometry at T
-                _warped_grid(a, POS[("Naive", "ESN")[j]][i], S[e, j], cm, norm, MS)
+                _warped_grid(a, POS[("Naive", "ESN")[j]][i], S_ex[i, j], cm, norm, MS)
             elif style == "edges":
-                _edge_grid(a, S[e, j], cm, norm, MS)
+                _edge_grid(a, S_ex[i, j], cm, norm, MS)
+                if "edge_levels" in D:                                     # _paper_values: the edges' stored levels
+                    a.collections[-1].set_norm(Normalize(0, 255))          # (level k -> FR_CMAP level k)
+                    a.collections[-1].set_array(D["edge_levels"][i, j].astype(float))
             else:
-                _dot_lattice(a, S[e, j], cm, norm, MS)
+                _dot_lattice(a, S_ex[i, j], cm, norm, MS)
             if row == nrow - 1:                                            # on (a) and (b)'s x-label baseline
                 fig.text((x0 + MS / 2) / W, (BOT - (RCL if BOX_ALIGN and not B_FILL else XL)) / Hh, "$r_c$", ha="center",
                          va="baseline", fontsize=FS)
@@ -873,15 +917,16 @@ def big_figure3(vector=False, final=False, style=None):
                          va="center", fontsize=FS)
     x_end = xm + ncol * MS + (ncol - 1) * MG
     titles = ((xa, PA, A_TITLE), (xb, PB, B_TITLE), (xm, x_end - xm, C_TITLE))
+    FTI = PRINT_PT["title"] if PRINT_W else FS
     if BOX_ALIGN:                                                          # titles top-aligned, lines LH apart; (b)'s
         NL = max(max(t.count("\n") + 1 for _, _, t in titles), 2 if C_SWAP else 1)   # column labels on the last line
         for x0, w, t in titles:
             for k, line in enumerate(t.split("\n")):
                 fig.text((x0 + w / 2) / W, (BOT + PS + TP + (NL - 1 - k) * LH) / Hh, line, ha="center",
-                         va="baseline", fontsize=FS)
+                         va="baseline", fontsize=FTI)
     else:
         for x0, w, t in titles:
-            fig.text((x0 + w / 2) / W, (BOT + PS + TP) / Hh, t, ha="center", va="baseline", fontsize=FS)  # one baseline
+            fig.text((x0 + w / 2) / W, (BOT + PS + TP) / Hh, t, ha="center", va="baseline", fontsize=FTI)  # one baseline
     yb = top_c - nrow * MS - (nrow - 1) * MV
     cax2 = fig.add_axes([(x_end + CBG) / W, yb / Hh, CB / W, (top_c - yb) / Hh])
     cb2 = fig.colorbar(plt.cm.ScalarMappable(cmap=cm, norm=norm), cax=cax2, extend="both", extendfrac=.04)
@@ -891,14 +936,34 @@ def big_figure3(vector=False, final=False, style=None):
     cb2.ax.tick_params(labelsize=FT, length=0)
     cb2.outline.set_linewidth(.5)
     for let, (xx, w) in zip("abc", sorted(((xa, PA), (xb, PB), (xm, x_end - xm)))):   # letters in page order
-        fig.text((xx + w / 2) / W, .03 / Hh, f"({let})", fontfamily="DejaVu Sans", fontsize=9, ha="center", va="baseline")
+        fig.text((xx + w / 2) / W, (.045 if PRINT_W else .03) / Hh, f"({let})", fontfamily="DejaVu Sans",
+                 fontsize=PRINT_PT["letter"] if PRINT_W else 9, ha="center", va="baseline")
+    pad = .03                                                              # SAVE_TIGHT's margin (in)
+    dpi = 400 if PRINT_W else 300                                          # the PNG's (and, printing, the PDF rasters')
+    if PRINT_W:                                                            # camera-ready: shrink the layout (not the type)
+        import io, re                                                      # so that the saved PDF is PRINT_W wide: its
+        def saved_w(k_):                                                   # width read back from a trial save (the tight
+            fig.set_size_inches(W * k_, Hh * k_)                           # box moves with the renderer and its dpi)
+            if not SAVE_TIGHT:
+                return W * k_
+            buf = io.BytesIO()
+            fig.savefig(buf, format="pdf", bbox_inches="tight", pad_inches=pad, dpi=dpi)
+            return float(re.search(rb"/MediaBox \[ *0 +0 +([\d.]+)", buf.getvalue()).group(1)) / 72
+        w1, w2 = saved_w(1.), saved_w(.8)
+        k = .8 + (PRINT_W - w2) * .2 / (w1 - w2)                           # linear in k: the text overhangs are fixed
+        fig.set_size_inches(W * k, Hh * k)
+        for ln in curve_lines + (lg_a.get_lines() if lg_a else []):        # John's line weights shrink with the layout
+            ln.set_linewidth(ln.get_linewidth() * k)
+        for a in map_axes:
+            for c in a.collections:
+                c.set_linewidth(np.asarray(c.get_linewidth()) * k)
     out = fig_path(f"fig_fr_proxy_big3{dict(warped='w', edges='e').get(style, '')}{'_T' if final else ''}{A_TAG}.png")
-    tight = {"bbox_inches": "tight", "pad_inches": .03} if SAVE_TIGHT else {}   # SAVE_TIGHT: no empty margins
-    fig.savefig(out, dpi=300, **tight)
+    tight = {"bbox_inches": "tight", "pad_inches": pad} if SAVE_TIGHT else {}   # SAVE_TIGHT: no empty margins
+    fig.savefig(out, dpi=dpi, **tight)
     if vector:
         for ext in ("pdf", "svg"):
-            fig.savefig(out[:-3] + ext, **tight)
-    print(out, f"squares {MS:.2f} in; right edge {x_end + CBG + CB:.2f} in; examples", [int(Z["eps"][e]) for e in ex])
+            fig.savefig(out[:-3] + ext, **tight, **({"dpi": dpi} if PRINT_W else {}))   # the rasters (histogram)
+    print(out, f"squares {MS:.2f} in; right edge {x_end + CBG + CB:.2f} in; examples", eps_ex)
 
 
 GAP_AB_PAPER, GAP_BC_PAPER = .22, .44                                  # the tighter gaps of paper_figure
@@ -912,9 +977,13 @@ def paper_figure(vector=True):
     Network labelled in the title band, (c) early learning to 3,000 episodes, the mean of nine runs from (0, 0), the
     legend titled by the network divergence "correlated with" (upper right), R^2 to .65, its axis up to where its
     one-line title ends; (a) and (b) down to (c)'s x-label line, margins cropped -> fig_fr_proxy_big3e_final.png (+ PDF,
-    SVG with vector=True)"""
+    SVG with vector=True). 12-17, camera-ready (John: "polish ... particularly the readability"): drawn at its printed
+    size (PRINT_W: the saved PDF is 5.5 in, the ICLR \\textwidth, for width=\\textwidth at scale 1) with the type at
+    PRINT_PT (7 / 8 / 8.5 / 9 pt; it printed at 4.2-7.6 pt, scaled by 0.80); the layout, curves and map edges shrink as
+    before, the histogram is rasterized at 400 dpi; the legend title in two lines (at 7 pt one line crosses the y axis).
+    Without fr_proxy_big.npz (its desktop is gone, 12-17) it draws from PAPER_VALUES (_paper_values): the same figure"""
     global E_MAX, A_LAST, B_SWAP, A_PA, A_LEG, A_YMAX, A_TAG, B_LIM, GAP_AB, GAP_BC, BOX_ALIGN, B_TITLE, SAVE_TIGHT, A_TOP, \
-        A_ZERO, A_XMIN, A_LW, B_FILL, A_TITLE, A_LEG_TITLE, A_TALL
+        A_ZERO, A_XMIN, A_LW, B_FILL, A_TITLE, A_LEG_TITLE, A_TALL, PRINT_W
     E_MAX, A_LAST, B_SWAP, A_PA, A_YMAX, A_TAG = 3000, True, True, 1.85, .65, "_final"
     B_LIM = (10 ** -1.5, 10 ** 1.75)                                       # John 11-18 ~19:50 ET: from 10^-1.5
     GAP_AB, GAP_BC = GAP_AB_PAPER, GAP_BC_PAPER                            # John: "reduce the space between panels"
@@ -928,6 +997,10 @@ def paper_figure(vector=True):
     A_LEG = dict(loc="upper right", borderaxespad=.1)                      # two-line title dropped), R^2 to .65; (c) taller,
                                                                            # up to where its title ends
     B_TITLE = "Correspondence between\nnetwork and Bayes divergences"     # John's title, two lines (order swapped 11-18)
+    PRINT_W = 5.5                                                          # camera-ready (John 12-17): the ICLR \textwidth,
+                                                                           # type at PRINT_PT (it printed at 4.2-7.6 pt)
+    A_LEG_TITLE = A_LEG_TITLE.replace("$ correlated", "$\ncorrelated")      # the legend at 7 pt (was 6): in two lines,
+                                                                           # one line would cross (c)'s y axis
     big_figure3(vector, False, "edges")
 
 

@@ -24,7 +24,8 @@ import os
 import glob
 import numpy as np
 
-ROOT = os.environ.get("CGW_ROOT", "/home/johns/Desktop/CognitiveGridworld") + "/main/DATA/experimental/training_dynamics"
+ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__)))))) + "/main/DATA/experimental/training_dynamics"   # this checkout (12-17: was the desktop's)
 AN = os.path.join(ROOT, "analysis")
 OUT = os.path.join(ROOT, "questions")
 RUNS = {"trained": "trained_s20261029", "echo": "echo_s20261029", "joint_trained": "joint_trained_s20261029",
