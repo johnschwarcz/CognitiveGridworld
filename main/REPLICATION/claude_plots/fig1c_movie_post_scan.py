@@ -24,6 +24,7 @@ rest median cut from the panels' pixels (no dithering).
 import os
 import sys
 import numpy as np
+from scipy.special import ndtri
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt                                                   # noqa: E402
@@ -191,10 +192,22 @@ LEG_POOLED_ENV = ("One grid per environment: its mean estimate of each location'
                   "diagonal, {q} highest above")
 LEG_POOLED_DOTS = "Dots, one per run: each location's {q} lowest-regret runs below the diagonal, {q} highest above"
 ENV_Q, ENV_LW, ENV_ALPHA = .20, .9, .3             # "runs_pooled_env": the share of each location's runs (an
-                                                  # environment's node is the mean of its few among them: at 5% of
-                                                  # 3800 runs, ~5 per node, too noisy to read as a grid); the 40
-                                                  # grids' line width (px), opacity
-DOT_RUN_PX, DOT_RUN_ALPHA = 2., .25               # "runs_pooled_dots": a run's dot (px), opacity
+                                                  # environment's node is the mean of its few among them: 20% of
+                                                  # 10,000 runs is ~50 per node; 5% of 3,800 was ~5, too noisy to
+                                                  # read as a grid); the 40 grids' line width (px), opacity
+DOT_RUN_PX, DOT_RUN_ALPHA = 2., .12               # "runs_pooled_dots": a run's dot (px), opacity (for all 10,000 runs
+                                                  # per location: ~48,000 dots a panel; .25 suited 3,800)
+WEIGHT_B = 1.                                     # "runs_pooled_weighted": every run counts, weighted by exp(-b z)
+                                                  # below the diagonal and exp(b z) above, z its FR's rank within its
+                                                  # location now as a normal score (John, 17 Dec: "use all data but
+                                                  # weight each point by FR?", "standardize FR properly before the
+                                                  # weighting"); at b = 1 the high grids contract instead of turning
+                                                  # to mush ("i really like how the weighting ... came out")
+LEG_POOLED_W = ("Grid: the mean estimate of every run at each location, weighted toward low regret below the "
+                "diagonal, high regret above")
+CELLS_MORE = True                                 # the cell-mean FR styles ("fr", "position_fr", "position_frsplit",
+                                                  # "..._nodes"): each environment's cell means and cell FR over the
+                                                  # scan's runs and every run fig1c_more_runs.py collected for it
 LEG_FR_REL = "Opacity: factorization regret, percentile at each step"
 LEG_SPLIT_REL = "Opacity: factorization regret percentile above the diagonal, inverse below"
 LEG_RUNS_REL = "Shown: each step's lowest-regret runs below the diagonal, highest above"
@@ -375,10 +388,16 @@ def pool_runs():
 
 
 def pool_from(X, low, high, loc, n_loc=R * R):
-    """the two grids' nodes (n_loc, 2) each from runs X (n, 2) at one moment, the FR classes low / high (n,) bool and
-    the runs' groups loc (0 .. n_loc - 1: the location, or environment and location)"""
+    """the two grids' nodes (n_loc, 2) each from runs X (n, 2) at one moment, the FR classes low / high (n,) bool (or
+    the runs' weights, float) and the runs' groups loc (0 .. n_loc - 1: the location, or environment and location)"""
     out = []
     for sel, half in ((low, X[:, 1] < X[:, 0]), (high, X[:, 1] > X[:, 0])):
+        if sel.dtype != bool:                                                   # weights: their weighted mean
+            w = sel * half if POOL_WHERE else sel
+            sw = np.bincount(loc, w, n_loc)
+            out.append(np.stack([np.bincount(loc, w * X[:, i], n_loc) for i in (0, 1)], -1)
+                       / np.where(sw > 0, sw, np.nan)[:, None])
+            continue
         if POOL_WHERE:
             sel = sel & half
         if POOL_STAT == "mean":
@@ -391,6 +410,30 @@ def pool_from(X, low, high, loc, n_loc=R * R):
     return out
 
 
+def more_cells(Xc, fr):
+    """the scan's cell means Xc ({agent: (E, 100, T, 2)}) and cell FR fr (E', 100, T), each over its M runs per cell,
+    pooled with every run fig1c_more_runs.py has collected so far for those E environments -> (Xc, fr[:E]) over all"""
+    import glob
+    E = len(next(iter(Xc.values())))
+    S = {a: v.astype(np.float64) * M for a, v in Xc.items()}
+    F = fr[:E].astype(np.float64) * M
+    n = np.full(E, M)
+    for c in sorted(glob.glob(os.path.join(SCAN, "more", "r*_e*.npz"))):
+        if c.endswith(".tmp.npz"):
+            continue
+        with np.load(c) as z:
+            e = int(z["env"])
+            if e >= E:
+                continue
+            for a in S:
+                S[a][e] += z[f"X_{a}"].astype(np.float64).reshape(R * R, M, T, 2).sum(1)
+            F[e] += z["fr"].astype(np.float64).reshape(R * R, M, T).sum(1)
+            n[e] += M
+    print(f"cell means over {n.min()} - {n.max()} runs per cell, {E} environments", flush=True)
+    return ({a: (v / n[:, None, None, None]).astype(np.float32) for a, v in S.items()},
+            (F / n[:, None, None]).astype(np.float32))
+
+
 def pool_q():
     """the share of each location's runs at each end of FR for STYLE"""
     return ENV_Q if STYLE == "runs_pooled_env" else POOL_Q
@@ -401,7 +444,8 @@ def pooled_legend(put, fig):
     -> the key's left edge (px)"""
     y = fp.CB_Y + fp.CB_H / 2
     t = put(0, y, LEG_COLOR, fp.SIZE["cbar"], color=fp.INK[1], va="center")
-    words = {"runs_pooled": LEG_POOLED, "runs_pooled_env": LEG_POOLED_ENV, "runs_pooled_dots": LEG_POOLED_DOTS}[STYLE]
+    words = {"runs_pooled": LEG_POOLED, "runs_pooled_env": LEG_POOLED_ENV, "runs_pooled_dots": LEG_POOLED_DOTS,
+             "runs_pooled_weighted": LEG_POOLED_W}[STYLE]
     put((fp.X0 + fp.X1) / 2, y + 36, words.format(q=f"{pool_q():.0%}"), fp.SIZE["cbar"], color=fp.INK[1], ha="center",
         va="center")
     fig.canvas.draw()
@@ -512,7 +556,7 @@ def panels(data, vmax, fr=None):
         dots_ = STYLE == "runs_pooled_dots"
         sc = ax.scatter([], [], s=((DOT_RUN_PX if dots_ else POOL_NODE) * .72) ** 2, lw=0, zorder=3, antialiased=not dots_)
         ax.plot(LIM, LIM, color=".82", lw=.6, zorder=0)
-        if POOL is not None and STYLE != "runs_pooled":
+        if POOL is not None and STYLE in ("runs_pooled_env", "runs_pooled_dots"):
             p_tr = np.stack([POOL[2] // R, POOL[2] % R], -1).astype(float)      # each run's true location
             p_lo, p_up = p_tr[:, 1] <= p_tr[:, 0], p_tr[:, 1] >= p_tr[:, 0]     # its grid's side (the diagonal: both)
             p_col = position_rgb(p_tr)
@@ -531,7 +575,11 @@ def panels(data, vmax, fr=None):
                 if POOL is not None:                                            # every run, ranked once per frame
                     if pool_tau[0] != tau:
                         u = pct_grouped(lin(POOL[1], tau), POOL[2])
-                        pool_tau[:] = [tau, u <= pool_q(), u >= 1 - pool_q()]
+                        if STYLE == "runs_pooled_weighted":                     # every run, weighted by its rank
+                            z = ndtri(u)
+                            pool_tau[:] = [tau, np.exp(-WEIGHT_B * z), np.exp(WEIGHT_B * z)]
+                        else:
+                            pool_tau[:] = [tau, u <= pool_q(), u >= 1 - pool_q()]
                     Xa = blend(POOL[0][a], tau, 1)
                     if STYLE == "runs_pooled_dots":                             # the runs the grid averages
                         show = np.nonzero((pool_tau[1] & (Xa[:, 1] < Xa[:, 0]) & p_lo)
@@ -682,6 +730,10 @@ def render():
     data = load()
     vmax = float(f"{max(np.percentile(d['cum'][..., -1], 98) for d in data.values()):.2g}")
     fr = fr_cells() if STYLE in ("fr", "position_fr") or "_frsplit" in STYLE else None
+    if CELLS_MORE and fr is not None and not STYLE.startswith("runs"):          # the cell means over more runs
+        Xc, fr = more_cells({a: d["Xc"] for a, d in data.items()}, fr)
+        for a in AGENTS:
+            data[a]["Xc"] = Xc[a]
     global POOL
     POOL = pool_runs() if STYLE.startswith("runs_pooled") else None
     if STYLE.startswith("runs_pooled"):                                           # the legend: key and two lines,

@@ -13,7 +13,16 @@ The screenshots are not in the repository: pass them as files (OpenReview's page
 and to the Paper Decision box). The GIF's palette is the animation's (fig1c_movie_post_scan.quantize) plus the
 screenshots' own, median cut to SHOT_COLOURS (no dithering).
 
-    python main/REPLICATION/claude_plots/fig1c_movie_announce.py header.png decision.png out.gif [STYLE]
+    python main/REPLICATION/claude_plots/fig1c_movie_announce.py header.png decision.png out.gif [STYLE] [NAME=VALUE ...]
+
+NAME=VALUE sets one of fig1c_movie_post_scan's settings (a Python literal) first. The 17 Dec 2026 versions:
+    iclr_announcement_single_grid.gif         STYLE runs_pooled
+    iclr_announcement_grids_per_env.gif       STYLE runs_pooled_env
+    iclr_announcement_particles.gif           STYLE runs_pooled_dots
+    iclr_announcement_weighted_grid.gif       STYLE runs_pooled_weighted
+    iclr_announcement_A_fr_gradient.gif       STYLE fr
+    iclr_announcement_C_fr_opacity_per_step.gif   STYLE position_fr FR_BINARY=False
+with every run fig1c_more_runs.py collected (its default 4 rounds).
 """
 import os
 import sys
@@ -59,4 +68,9 @@ def main(header_path, decision_path, dst, style="jumps"):
 
 
 if __name__ == "__main__":
+    import ast
+    for kv in sys.argv[5:]:                                                     # NAME=VALUE: a renderer setting
+        k, v = kv.split("=", 1)
+        assert hasattr(ps, k), k
+        setattr(ps, k, ast.literal_eval(v))
     main(*sys.argv[1:5])
