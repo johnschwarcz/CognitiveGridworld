@@ -26,6 +26,8 @@ panels and stick to just the top row?"): (a) and (b) alone, 24 x 9.4 in -> fig12
 11-16 (John: "put the 'Training progress' under the relevant ticks"): the label sits under the first column, where the
 progress ticks are; the ticks now sit at their true positions, 10% / 50% / 100% (Version C labelled the first point,
 taken at 10% of training, "0%" and the 60% point "50%").
+12-17 (camera-ready, top_print): --top-only is drawn at its printed size, 5.5 x 2.3 in (the ICLR \\textwidth), for
+\\includegraphics[width=\\textwidth]; its type prints at 7-9 pt (it was 24 x 9.4 in at 0.23 scale: 2.3-5 pt).
 """
 import os, sys, json, argparse, subprocess
 import numpy as np
@@ -80,6 +82,162 @@ def curves(state_nums, n_eps=10):
     return Ztr, Zte
 
 
+# Camera-ready (John 12-17: "polish this figure for the camera ready version. Particularly the readability"): --top-only
+# is drawn at its printed size, the ICLR \textwidth, for \includegraphics[width=\textwidth] (scale 1), so the sizes below
+# are the printed ones in points. Drawn at 24 x 9.4 in and scaled by 0.23 it printed its text at 2.3-5 pt (caption: 10 pt)
+TEXTWIDTH, TOP_H = 5.5, 2.3                                    # in
+PRINT = dict(tick=7, label=8, title=8.5, legend=7, letter=9)   # pt, as printed
+
+
+def ink(c, target=4.6):
+    """c's text step: the same hue and saturation, darker until it has target:1 contrast on white (a line's colour as
+    7 pt text, the |S| labels; the lines keep c)"""
+    import colorsys
+    lin = lambda v: v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4
+    lum = lambda rgb: .2126 * lin(rgb[0]) + .7152 * lin(rgb[1]) + .0722 * lin(rgb[2])
+    h, l, s = colorsys.rgb_to_hls(*c[:3])
+    while 1.05 / (lum(colorsys.hls_to_rgb(h, l, s)) + .05) < target:
+        l -= .005
+    return colorsys.hls_to_rgb(h, l, s)
+
+
+def top_print(state_nums, Z_train, Z_test):
+    """--top-only at its printed size: (a) the learning curve of every |S| (training row above, testing row below), (b)
+    the curves overlaid against |S|. Version C's content, colours and placements, with what 7-9 pt type needs: the |S|
+    values alone above the columns ("S =" once, before the first), one "Accuracy" per panel (a row is shorter than
+    "Training Set Accuracy"), y labels every 0.2 (grid every 0.1), (a)'s progress labels 10% / 100%, (b)'s |S| labels
+    25 ... 1000 with a tick at every |S| run, and (b)'s ten-entry legend as a ten-step colour bar where the legend was"""
+    import matplotlib as mpl
+    import matplotlib.pyplot as plt
+    import seaborn as sns
+    n_states, n_eps = Z_train.shape
+    x_pct = np.linspace(100 / n_eps, 100, n_eps)
+    colors_eps = plt.get_cmap("plasma")(np.linspace(0, 1, n_eps))          # Version C's colours, unchanged
+    colors_states = plt.get_cmap("plasma")(np.linspace(0, 1, n_eps + 6))
+    colors_sub = [sns.desaturate(plt.get_cmap("cool")(x), 0.4) for x in np.linspace(0, 1, n_states)]
+    plt.rcParams.update({
+        "pdf.fonttype": 42, "font.size": PRINT["label"], "axes.labelsize": PRINT["label"],
+        "xtick.labelsize": PRINT["tick"], "ytick.labelsize": PRINT["tick"], "legend.fontsize": PRINT["legend"],
+        "mathtext.fontset": "cm", "axes.linewidth": .6, "lines.linewidth": .6, "grid.linewidth": .35,
+        "xtick.major.width": .6, "ytick.major.width": .6, "xtick.minor.width": .45, "ytick.minor.width": .45,
+        "xtick.major.size": 2.5, "ytick.major.size": 2.5, "xtick.minor.size": 1.5, "ytick.minor.size": 1.5,
+        "xtick.major.pad": 1.5, "ytick.major.pad": 1.5, "axes.labelpad": 2})
+    W, H = TEXTWIDTH * 72, TOP_H * 72                              # pt
+    fig = plt.figure(figsize=(TEXTWIDTH, TOP_H))
+    pt = lambda x, y, w, h: [x / W, y / H, w / W, h / H]            # an axes rectangle given in points
+    L, G, R = 27., 36., 13.                  # left of (a), between (a) and (b), right of (b): their axis labels
+    B, T, GAP = 36., 27., 2.                 # below the rows (ticks, labels, letters), above (titles, |S|), between rows
+    span = W - L - G - R
+    wa = span * 2.15 / 3.15                  # Version C: (a) twice (b)'s width
+    cw, wb, hr = wa / n_states, span - wa, (H - B - T - GAP) / 2
+    xb = L + wa + G
+    yrows = (B + hr + GAP, B)                # training row above, testing row below
+    major_y = mpl.ticker.FixedLocator([.2, .4, .6, .8])
+    minor_y = mpl.ticker.FixedLocator([.1, .3, .5, .7])
+    fmt = mpl.ticker.FuncFormatter(lambda v, _: f"{v:g}")
+
+    def style(ax):
+        ax.set_ylim(0.08, 0.8)
+        ax.yaxis.set_major_locator(major_y)
+        ax.yaxis.set_minor_locator(minor_y)
+        ax.yaxis.set_major_formatter(fmt)
+        ax.grid(True, which="both", linestyle="--", alpha=0.4, zorder=0)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+
+    above = mpl.transforms.ScaledTranslation(0, 3.5 / 72, fig.dpi_scale_trans)   # the |S| row, clear of the 0.8 label
+    # (a): one column per |S|
+    A = np.empty((2, n_states), dtype=object)
+    for s in range(n_states):
+        for row, Z in enumerate((Z_train, Z_test)):
+            ax = A[row, s] = fig.add_axes(pt(L + s * cw, yrows[row], cw, hr),
+                                          sharey=None if s == 0 else A[row, 0], sharex=None if row == 0 else A[0, s])
+            c = colors_sub[s]
+            ax.plot(x_pct, Z[s], "-", color=c, zorder=10, lw=.6)
+            ax.scatter(x_pct, Z[s], color=c, s=4, linewidths=0, zorder=11)
+            ax.fill_between(x_pct, Z[s], 0.05, color=c, alpha=0.15, zorder=-s, linewidth=0)
+            style(ax)
+            ax.set_xlim(x_pct[0], x_pct[-1])
+            ax.tick_params(labelbottom=False, labelleft=s == 0)
+        # John 11-16: the |S| values once, just above the top row (the value alone: "S = 1000" is wider than a column)
+        A[0, s].text(0.5, 1, f"{state_nums[s]}", transform=A[0, s].transAxes + above, ha="center", va="bottom",
+                     fontsize=PRINT["tick"], fontweight="bold", color=ink(colors_sub[s]), zorder=20)
+    A[0, 0].text(-0.08, 1, r"$\mathcal{S} =$", transform=A[0, 0].transAxes + above, ha="right", va="bottom",
+                 fontsize=PRINT["tick"], color="0.2")
+    # 11-16: the progress ticks at their true positions under the first column; labelled at the ends, the unit on the
+    # last ("10%" and "100%" run together under an 18 pt column)
+    A[1, 0].set_xticks([x_pct[0], 50, 100], labels=[f"{x_pct[0]:.0f}", "", "100%"])
+    A[1, 0].tick_params(labelbottom=True)
+    for row, name in enumerate(("Training Set", "Testing Set")):            # the paper's set names inside (a)
+        r = A[row, 0].get_position()
+        fig.text((A[0, 0].get_position().x0 + A[0, -1].get_position().x1) / 2, r.y0 + 0.92 * r.height, name,
+                 ha="center", va="top", fontsize=PRINT["tick"], fontweight="bold", zorder=21,
+                 bbox=dict(facecolor="white", edgecolor="none", pad=.8))   # 7 pt is a sixth of a row: higher than
+                                                                            # Version C's 0.8, clear of |S| 125's curve
+
+    # (b): every progress level against |S|
+    Bx = [fig.add_axes(pt(xb, yrows[0], wb, hr))]
+    Bx.append(fig.add_axes(pt(xb, yrows[1], wb, hr), sharex=Bx[0]))
+    for i, Z in enumerate((Z_train, Z_test)):
+        ax = Bx[i]
+        for e in range(n_eps):
+            ax.plot(state_nums, Z[:, e], ":", color=colors_states[e], lw=.6, zorder=10)
+            ax.scatter(state_nums, Z[:, e], color=colors_states[e], s=4, linewidths=0, zorder=11)
+            ax.fill_between(state_nums, Z[:, e], 0.01, color=colors_eps[e], alpha=0.25, zorder=-e, linewidth=0)
+        ax.set_xscale("log")
+        ax.set_xlim(state_nums[0], state_nums[-1])
+        style(ax)
+    shown = [s for s in (25, 50, 100, 200, 500, 1000) if s in state_nums]
+    Bx[1].xaxis.set_major_locator(mpl.ticker.FixedLocator(shown))
+    Bx[1].xaxis.set_minor_locator(mpl.ticker.FixedLocator([s for s in state_nums if s not in shown]))
+    Bx[1].xaxis.set_major_formatter(fmt)
+    Bx[1].xaxis.set_minor_formatter(mpl.ticker.NullFormatter())
+    Bx[0].tick_params(labelbottom=False)
+    Bx[1].set_xlabel(r"$\mathcal{S}$")
+    for i, name in enumerate(("Training Set", "Testing Set")):              # the set names of (b), at its right
+        Bx[i].text(1.04, 0.5, name, transform=Bx[i].transAxes, ha="left", va="center", rotation=-90,
+                   fontsize=PRINT["tick"], fontweight="bold")
+    # the legend (ten progress levels) as a ten-step colour bar, where the legend was: (b)'s testing row, top left
+    cax = Bx[1].inset_axes([0.1, 0.42, 0.3, 0.08])
+    for e in range(n_eps):
+        cax.add_patch(mpl.patches.Rectangle((e, 0), 1, 1, color=colors_states[e], linewidth=0))
+    cax.set_xlim(0, n_eps)
+    cax.set_ylim(0, 1)
+    cax.set_yticks([])
+    cax.set_xticks([0.5, n_eps - 0.5], labels=[f"{x_pct[0]:.0f}%", "100%"])
+    cax.tick_params(axis="x", length=1.5, pad=1, labelsize=PRINT["legend"])
+    for sp in cax.spines.values():
+        sp.set_linewidth(.4)
+    cax.set_title("Training\nProgress", fontsize=PRINT["legend"], pad=2, loc="left", linespacing=1.1)
+
+    # labels shared by a panel's two rows, titles, letters
+    for axes_col, x in ((A[:, 0], L), (Bx, xb)):
+        top, bot = axes_col[0].get_position(), axes_col[1].get_position()
+        lab = fig.text(0, (top.y1 + bot.y0) / 2, "Accuracy", rotation=90, ha="center", va="center", fontsize=PRINT["label"])
+        lab.set_x((x - 22) / W)
+    xa = (A[0, 0].get_position().x0 + A[0, -1].get_position().x1) / 2
+    xbm = (Bx[0].get_position().x0 + Bx[0].get_position().x1) / 2
+    ty = 1 - 2 / H
+    fig.text(xa, ty, r"Learning curves per $\mathcal{S}$", ha="center", va="top", fontsize=PRINT["title"],
+             fontweight="bold")
+    tb = fig.text(xbm, ty, "Overlaid learning curves", ha="center", va="top", fontsize=PRINT["title"], fontweight="bold")
+    fig.canvas.draw()
+    rend = fig.canvas.get_renderer()
+    over = tb.get_window_extent(rend).x1 - (fig.bbox.width - 1)   # keep (b)'s title inside the figure
+    if over > 0:
+        tb.set_x(xbm - over / fig.bbox.width)
+    p0 = A[1, 0].get_position()
+    fig.text(p0.x0, p0.y0 - 13 / H, "Training Progress", ha="left", va="top", fontsize=PRINT["tick"])  # 11-16: under its ticks
+    fig.canvas.draw()
+    low = min(t.get_window_extent(rend).y0 for t in fig.texts + [Bx[1].xaxis.label]) / fig.bbox.height - 2 / H
+    for x, letter in ((xa, "a"), (xbm, "b")):
+        fig.text(x, low, f"({letter})", ha="center", va="top", family="DejaVu Sans", fontsize=PRINT["letter"])
+    out = fig_path("fig12_default_rcc_paper_top.pdf")
+    fig.savefig(out)
+    fig.savefig(out[:-4] + ".png", dpi=400)
+    print(out)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pull", action="store_true")
@@ -102,15 +260,17 @@ def main():
     n_states, n_eps = Z_train.shape
     for S, tr, te in zip(state_nums, Z_train[:, -1], Z_test[:, -1]):
         print(f"|S| {S}: training {tr:.3f}, testing {te:.3f}")
+    if top_only:                                        # camera-ready: drawn at its printed size (top_print)
+        return top_print(state_nums, Z_train, Z_test)
 
     # ==========================================
     # compare_RL_state_num.py, VERSION C (the paper's figure), unchanged but for the data (and --paper's edits)
     # ==========================================
     if paper:
         plt.rcParams["pdf.fonttype"] = 42                               # TrueType fonts in the PDF, not Type 3
-    fig_h = 9.4 if top_only else 18.5 if paper else 20
+    fig_h = 18.5 if paper else 20
     fig = plt.figure(figsize=(24, fig_h))
-    gs_main = gridspec.GridSpec(1 if top_only else 2, 1, figure=fig, height_ratios=[1] if top_only else [1, 1], hspace=0.25)
+    gs_main = gridspec.GridSpec(2, 1, figure=fig, height_ratios=[1, 1], hspace=0.25)
     cmap_eps = plt.get_cmap("plasma")
     colors_eps = cmap_eps(np.linspace(0, 1, n_eps))
     cmap_states = plt.get_cmap("plasma")
@@ -224,11 +384,10 @@ def main():
     ax_curves_conglom[1].legend(handles=legend_elements, loc='upper left', frameon=True, ncol=1, fontsize=14,
                                 title="Training Progress")
 
-    gs_bottom = None if top_only else gs_main[1].subgridspec(1, 2, wspace=0.05)
+    gs_bottom = gs_main[1].subgridspec(1, 2, wspace=0.05)
     X_3d, Y_log_3d = np.meshgrid(x_pct, np.log10(state_nums))
     axes_3d = []
-    for k, (Z, title, col) in enumerate(() if top_only else
-                                        ((Z_train, "Training Set", '#D9E8D9'), (Z_test, "Testing Set", '#EDD9D9'))):
+    for k, (Z, title, col) in enumerate(((Z_train, "Training Set", '#D9E8D9'), (Z_test, "Testing Set", '#EDD9D9'))):
         ax3 = fig.add_subplot(gs_bottom[0, k], projection='3d')
         axes_3d.append(ax3)
         ax3.set_box_aspect((1 / 2, 1, 1 / 2), zoom=1.1 if paper else 1)
@@ -263,12 +422,9 @@ def main():
         fig.savefig(out, dpi=120)
         print(out)
         return
-    if top_only:
-        fig.subplots_adjust(left=0.05, right=0.95, bottom=0.14, top=1 - 0.98 / fig_h)    # 11-16: room for the |S| labels
-    else:
-        fig.subplots_adjust(left=0.05, right=0.95, bottom=0.03, top=1 - 0.98 / fig_h)    # 11-16: room for the |S| labels
-        for k, ax3 in enumerate(axes_3d):              # the 3-D boxes fill the bottom half, as in the paper
-            ax3.set_position([0.01 + 0.49 * k, 0.05, 0.47, 0.44])
+    fig.subplots_adjust(left=0.05, right=0.95, bottom=0.03, top=1 - 0.98 / fig_h)    # 11-16: room for the |S| labels
+    for k, ax3 in enumerate(axes_3d):                  # the 3-D boxes fill the bottom half, as in the paper
+        ax3.set_position([0.01 + 0.49 * k, 0.05, 0.47, 0.44])
     # the paper's panel letters: "(a)" plain, centred under each panel
     p0, p1, q = ax_curves_sub[1, 0].get_position(), ax_curves_sub[1, -1].get_position(), ax_conglom_bot.get_position()
     x_a = (p0.x0 + p1.x1) / 2                           # the centre of (a)'s block of columns
@@ -282,7 +438,7 @@ def main():
     for ax3, letter in zip(axes_3d, "cd"):
         r = ax3.get_position()
         fig.text((r.x0 + r.x1) / 2, 0.045, f"({letter})", ha='center', va='center', fontsize=20)
-    out = fig_path("fig12_default_rcc_paper" + ("_top" if top_only else "") + ".pdf")
+    out = fig_path("fig12_default_rcc_paper.pdf")
     fig.savefig(out)
     fig.savefig(out[:-4] + ".png", dpi=100)
     print(out)
