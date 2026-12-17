@@ -242,14 +242,26 @@ def pack(a):
 def main(src=SRC, dst=DST, fade=FADE):
     layers, bar, cb_x = text_layers()
     static = {n: furnish(a.copy(), bar, cb_x, fade) for n, a in layers.items()}
-    out = [(i, compose(static, bar, tau, p, fade)) for i, tau, p in frames(src)]
-    lut = np.unique(np.concatenate([np.unique(pack(a)) for _, a in out]))
+    return save_gif([compose(static, bar, tau, p, fade) for _, tau, p in frames(src)], dst)
+
+
+def durations(n):
+    """80 ms a frame (every other input frame: the input's pace), the first held 0.6 s and the last 3 s"""
+    dur = [80] * n
+    dur[0], dur[-1] = 600, 3000
+    return dur
+
+
+def save_gif(out, dst):
+    """frames (H, W, 3) of at most 254 colours -> one palette, every frame after the first only its changed pixels
+    (the rest transparent over the previous frame); checked by decoding"""
+    lut = np.unique(np.concatenate([np.unique(pack(a)) for a in out]))
     TR = 255                                                                     # transparent: unchanged pixels
     assert len(lut) < TR, f"{len(lut)} colours"
     pal = np.stack([(lut >> 16) & 255, (lut >> 8) & 255, lut & 255], -1).astype(np.uint8).ravel().tolist()
     pal += [0] * (768 - len(pal))
     ims, prev = [], None
-    for _, a in out:
+    for a in out:
         idx = np.searchsorted(lut, pack(a)).astype(np.uint8)
         d = idx if prev is None else np.where(idx != prev, idx, TR).astype(np.uint8)
         prev = idx
@@ -257,13 +269,12 @@ def main(src=SRC, dst=DST, fade=FADE):
         p.putpalette(pal)
         p.info["transparency"] = TR
         ims.append(p)
-    dur = [80] * len(ims)
-    dur[0], dur[-1] = 600, 3000
+    dur = durations(len(ims))
     ims[0].save(dst, save_all=True, append_images=ims[1:], duration=dur, loop=0, optimize=False, disposal=1,
                 transparency=TR)
     print(f"saved {dst}: {W} x {H}, {len(ims)} frames, {len(lut)} colours, {os.path.getsize(dst) / 1e6:.1f} MB, "
           f"{sum(dur) / 1000:.1f} s a loop")
-    check(dst, [a for _, a in out], dur)
+    check(dst, out, dur)
     return dst
 
 
