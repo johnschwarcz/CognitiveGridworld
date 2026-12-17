@@ -28,6 +28,12 @@ progress ticks are; the ticks now sit at their true positions, 10% / 50% / 100% 
 taken at 10% of training, "0%" and the 60% point "50%").
 12-17 (camera-ready, top_print): --top-only is drawn at its printed size, 5.5 x 2.3 in (the ICLR \\textwidth), for
 \\includegraphics[width=\\textwidth]; its type prints at 7-9 pt (it was 24 x 9.4 in at 0.23 scale: 2.3-5 pt).
+12-17, data: the logs and the |S| 500 net were on a desktop that is no longer available. The values the figure plots
+(every |S|, training and testing accuracy at the 10 checkpoints; recovered exactly from the paper's vector figure) are
+in fig12_default_rcc_paper_values.json (light: python main/data_tools.py light-restore), which run_curves reads for
+any run whose raw inputs are missing; with them it reads the raw inputs as before. Every mode then redraws as before:
+    python main/data_tools.py light-restore
+    python main/REPLICATION/claude_plots/fig12_default_rcc.py --paper --top-only
 """
 import os, sys, json, argparse, subprocess
 import numpy as np
@@ -53,10 +59,17 @@ def pull():
 
 
 NET500 = os.path.join(ROOT, "main", "DATA", "experimental", "fig12_default_rcc", "zflow_s0_net.pth")
+# 12-17: the values the figure plots, for when the logs and the net above are gone (they were on a desktop that is no
+# longer available): light, in git under main/DATA_light (python main/data_tools.py light-restore puts it here)
+VALUES = os.path.join(ROOT, "main", "DATA", "experimental", "fig12_default_rcc", "fig12_default_rcc_paper_values.json")
 
 
 def run_curves(S):
     """(test iterations, training accuracy, testing accuracy) at T = 30 for every test of the |S| run"""
+    raw = (NET500, os.path.join(LOGS, "zflow_s0.jsonl")) if S == 500 else (os.path.join(LOGS, f"rcc_rl_S{S}_s0.jsonl"),)
+    if not all(os.path.exists(p) for p in raw):        # the raw inputs take precedence; without them, VALUES: the
+        v = json.load(open(VALUES))                     # last test at or before each of the 10 checkpoints
+        return np.array(v["iterations"]), np.array(v["runs"][str(S)]["train"]), np.array(v["runs"][str(S)]["test"])
     if S == 500:
         import torch
         d = torch.load(NET500, map_location="cpu", weights_only=False)
