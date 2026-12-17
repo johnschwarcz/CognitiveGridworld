@@ -4,13 +4,15 @@ labels would be immediately understood to someone who has no idea about the proj
 and unclear what the color means. Maybe a figure title"; then: "a better hook ... remove the numbers from the axes
 labels and ticks ... a backgrid dotted grid of the true latent space"; then: "fit the title on 1 line ... 'Percent of
 point estimates that jumped across corners in latent space' ... the bar and label in 1 row ... fade edges below 10%"; then: "sharpen the paradox ... with wording ... put the inference
-step row on the bottom as well ... drop the 'Percent of' and 'in latent space' from the cbar label").
+step row on the bottom as well ... drop the 'Percent of' and 'in latent space' from the cbar label ... make all of the
+grids a bit larger so they're not thinner than their titles or subtitles").
 
 Input:  figure_bin/fig1c_movie_crossings_combined.gif, made by fig1c_crossings.py movie(combined=True): 3 rows x 4
         agents, 1496 x 1098 px, 363 frames (362 at 40 ms, the last held 1240 ms).
 Output: figure_bin/fig1c_movie_grids_post.gif
 
-Kept pixel for pixel from the input: the bottom row's four panels inside their frames, 261 x 261 px each. Each panel
+Kept from the input: the bottom row's four panels inside their frames, 261 x 261 px each, enlarged to 283 x 283 by
+nearest neighbour (each pixel copied once or twice; no colour changes). Each panel
 shows the 39 environments' grids of cell means: for every true cell (r_g, r_c), the agent's posterior mean averaged over
 that cell's 50 streams, joined to its grid neighbours. Each edge is coloured by the share of its two cells' streams that
 have made any crossing so far (viridis from 0 to 0.64, clipped above). A crossing is a marginal belief moving >= 0.25 of
@@ -68,23 +70,25 @@ CB_TICKS = (0, .2, .4, .6)
 # layout, px from the top left (1.91 : 1, LinkedIn's recommended landscape shape)
 W, H = 1280, 670
 M = 24                            # left margin: the title and the clock start here
-X0, GAP = 58, 40                  # the first panel's left frame line; space between frames
-BOX = S + 2                       # a panel with its frame lines
+X0, GAP = 54, 20                  # the first panel's left frame line; space between frames
+BOX = 285                         # a panel with its frame lines: as wide as its name and description
+SO = BOX - 2                      # the input's S x S data, enlarged to SO x SO
 PX = [X0 + c * (BOX + GAP) for c in range(4)]
 X1 = PX[-1] + BOX                 # right of the last frame
 Y_TITLE = 30
-Y_NAME, Y_DESC = 112, 143
-PY = 186                          # the frames' top line
+Y_NAME, Y_DESC = 106, 133
+PY = 170                          # the frames' top line
 Y_XLAB = PY + BOX + 9
-Y_CLOCK = 532                     # below the panels: the clock's row, then the colour bar's
-CB_Y, CB_H, CB_W, CB_GAP = 584, 16, 400, 16     # the colour bar; its label ends CB_GAP before it, on the same row
+Y_CLOCK = 536                     # below the panels: the clock's row, then the colour bar's
+CB_Y, CB_H, CB_W, CB_GAP = 586, 16, 400, 16     # the colour bar; its label ends CB_GAP before it, on the same row
 BAR_H = 8
 # font sizes, px (the feed shows the GIF at about 555 px wide: x 0.43)
-SIZE = dict(title=36, clock=24, name=23, desc=19, label=20, cbar=20, cbtick=18)
+SIZE = dict(title=36, clock=20, name=19, desc=17, label=18, cbar=18, cbtick=16)
 
-# the true latent space: values 0 - 9 of both latents inside a panel, from the ticks; dotted, one pixel in DOT
-LAT_X = np.round(TICK[0] + np.arange(10) * (TICK[9] - TICK[0]) / 9).astype(int)
-LAT_Y = np.round(YTICK[0] + np.arange(10) * (YTICK[9] - YTICK[0]) / 9).astype(int)
+# the true latent space: values 0 - 9 of both latents inside a panel, from the ticks (in the enlarged panel: input
+# pixel c is centred at (c + 0.5) SO / S - 0.5); dotted, one pixel in DOT
+LAT_X = np.round((TICK[0] + np.arange(10) * (TICK[9] - TICK[0]) / 9 + .5) * SO / S - .5).astype(int)
+LAT_Y = np.round((YTICK[0] + np.arange(10) * (YTICK[9] - YTICK[0]) / 9 + .5) * SO / S - .5).astype(int)
 DOT = 3
 
 FADE, TINT = 0., .45              # edges below FADE are drawn faded, TINT of their colour on white (0: none)
@@ -105,8 +109,8 @@ VIRIDIS = np.array([[int(round(255 * v)) for v in matplotlib.colormaps["viridis"
 
 
 def lattice():
-    """(S, S) bool: the dotted lattice of the true latent space inside a panel"""
-    m = np.zeros((S, S), bool)
+    """(SO, SO) bool: the dotted lattice of the true latent space inside a panel"""
+    m = np.zeros((SO, SO), bool)
     ys, xs = np.arange(LAT_Y[9], LAT_Y[0] + 1), np.arange(LAT_X[0], LAT_X[9] + 1)
     for x in LAT_X:
         m[ys[(ys - ys[0]) % DOT == 0], x] = True
@@ -137,15 +141,18 @@ def text_layers():
 
     title = put(M, Y_TITLE, TITLE, SIZE["title"], weight="bold", color=INK[1], va="top")
     clock = put(M, Y_CLOCK, CLOCK.format(T), SIZE["clock"], color=INK[1], va="center_baseline")
+    heads = []
     for c, (name, desc) in enumerate(AGENTS):
         cx = PX[c] + BOX / 2
-        put(cx, Y_NAME, name, SIZE["name"], weight="bold", color=INK[1], ha="center", va="top")
-        put(cx, Y_DESC, desc, SIZE["desc"], color=MID[1], ha="center", va="top")
+        heads.append(put(cx, Y_NAME, name, SIZE["name"], weight="bold", color=INK[1], ha="center", va="top"))
+        heads.append(put(cx, Y_DESC, desc, SIZE["desc"], color=MID[1], ha="center", va="top"))
         put(cx, Y_XLAB, XLAB, SIZE["label"], color=INK[1], ha="center", va="top")
     put(X0 - 22, PY + BOX / 2, YLAB, SIZE["label"], color=INK[1], ha="center", va="center", rotation=90)
     lab = put(0, CB_Y + CB_H / 2, CBAR, SIZE["cbar"], color=INK[1], va="center")
     fig.canvas.draw()
     assert title.get_window_extent().x1 <= W - M, "the title does not fit on one line"
+    for h in heads:
+        assert h.get_window_extent().width <= BOX, f"{h.get_text()!r} is wider than its panel"
     lw = lab.get_window_extent().width                                           # the label, then the bar: one row
     x = (X0 + X1) / 2 - (lw + CB_GAP + CB_W + 12) / 2                           # centred under the panels
     lab.set_x(x / W)
@@ -217,8 +224,9 @@ def compose(static, bar, tau, panels, fade):
         p, key = p.copy(), pack(p)
         for j in range(k):
             p[key == keys[j]] = tint[j]
+        p = np.asarray(Image.fromarray(p).resize((SO, SO), Image.NEAREST)).copy()
         p[LATTICE & (p == 255).all(-1)] = GRID[0]                               # behind the data: white pixels only
-        a[PY + 1:PY + 1 + S, x + 1:x + 1 + S] = p
+        a[PY + 1:PY + 1 + SO, x + 1:x + 1 + SO] = p
     yb = Y_CLOCK - BAR_H // 2
     a[yb:yb + BAR_H, bar[0]:bar[0] + int(round((tau + 1) / T * (bar[1] - bar[0])))] = FILL[0]
     return a
