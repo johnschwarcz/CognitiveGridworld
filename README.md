@@ -7,9 +7,7 @@ A lightweight implementation of the task alone can be found here https://github.
 network architecture of the article (Representation Classification Chains) as a package here
 https://github.com/johnschwarcz/rcc.
 
-To reproduce the article's data and figures, see [REPRODUCE.md](REPRODUCE.md). The trained weights are not in git: they
-are in a private Hugging Face dataset, and access is by request to the author, whose e-mail the arXiv listing above
-links.
+To reproduce the article's data and figures, see [REPRODUCE.md](REPRODUCE.md). 
 
 ## Installation
 
