@@ -35,6 +35,8 @@ Panel (a) comes from fig_fr_proxy_training.py's caches (build_big, build_dense: 
 
     python fig_fr_proxy.py [--rebuild]
     python fig_fr_proxy.py --big [--rebuild] [--vector]
+    python fig_fr_proxy.py --paper        # the paper's Fig. 20 (paper_figure); without fr_proxy_big.npz it draws from
+                                          # fig_fr_proxy_big3_paper_values.npz (light: data_tools.py light-restore)
 """
 import os, sys, argparse
 import numpy as np
@@ -698,10 +700,32 @@ def _example_cmap(S_ex):
     return cm, LogNorm(lo_, hi_)
 
 
+PAPER_VALUES = os.path.join(ROOT, "main", "DATA", "experimental", "fr_proxy", "fig_fr_proxy_big3_paper_values.npz")
+
+
+def _paper_values(final):
+    """_big3_inputs without BIG: PAPER_VALUES, the values paper_figure plots, read back from the paper's vector figure on
+    12-17 (BIG and the training caches were on a desktop that is no longer available; the file's "provenance" says what
+    each field is). The histogram as colour levels (Normalize(0, max) puts level k back on viridis level k), the maps'
+    edges as FR_CMAP levels (big_figure3 colours them directly; S_ex then only sets the tickless colour bar), the
+    curves with their SEM bands. paper_figure's settings only."""
+    V = np.load(PAPER_VALUES)
+    lo, hi = B_LIM
+    bins = np.logspace(np.log10(lo), np.log10(hi), int(round(B_BPD * np.log10(hi / lo))) + 1)
+    if final or B_NORM != "linear" or E_MAX != V["E"][-1] or not np.allclose(bins, V["bins"]):
+        raise FileNotFoundError(f"{BIG} is missing, and {PAPER_VALUES} holds paper_figure's values only")
+    return dict(H=2. * V["hist_level"] + 1, bins=bins, S_ex=np.tile(np.logspace(-1, 1, 100), (2, 2, 1)),
+                eps=[int(e) for e in V["eps"]], E=V["E"], edge_levels=V["edge_level"],
+                curves={EARLY_R: (V["r2_fr"], V["r2_fr_sem"]), "count": (V["r2_count"], V["r2_count_sem"])})
+
+
 def _big3_inputs(final):
     """big_figure3's data: the divergence histogram (B_LIM, B_BPD, B_NORM), the example environments' state maps (the
     7/8 and 3/8 quantiles of the log-map correlation at T and over all steps, C_DROP left out) and panel (a)'s early-
-    learning curves -> dict(H, bins, S_ex (example, Bayes / Network, 100), eps, E, curves)"""
+    learning curves -> dict(H, bins, S_ex (example, Bayes / Network, 100), eps, E, curves). Without BIG, the paper
+    figure's own values (_paper_values: PAPER_VALUES, light, after `python main/data_tools.py light-restore`)"""
+    if not os.path.exists(BIG) and os.path.exists(PAPER_VALUES):          # the raw inputs, when present, come first
+        return _paper_values(final)
     Z = np.load(BIG)
     fr, px, cell_of = Z["fr"].mean(-1), Z["proxy"].mean(-1), Z["cell_of"]
     n_env = fr.shape[0]
@@ -875,6 +899,9 @@ def big_figure3(vector=False, final=False, style=None):
                 _warped_grid(a, POS[("Naive", "ESN")[j]][i], S_ex[i, j], cm, norm, MS)
             elif style == "edges":
                 _edge_grid(a, S_ex[i, j], cm, norm, MS)
+                if "edge_levels" in D:                                     # _paper_values: the edges' stored levels
+                    a.collections[-1].set_norm(Normalize(0, 255))          # (level k -> FR_CMAP level k)
+                    a.collections[-1].set_array(D["edge_levels"][i, j].astype(float))
             else:
                 _dot_lattice(a, S_ex[i, j], cm, norm, MS)
             if row == nrow - 1:                                            # on (a) and (b)'s x-label baseline
@@ -953,7 +980,8 @@ def paper_figure(vector=True):
     SVG with vector=True). 12-17, camera-ready (John: "polish ... particularly the readability"): drawn at its printed
     size (PRINT_W: the saved PDF is 5.5 in, the ICLR \\textwidth, for width=\\textwidth at scale 1) with the type at
     PRINT_PT (7 / 8 / 8.5 / 9 pt; it printed at 4.2-7.6 pt, scaled by 0.80); the layout, curves and map edges shrink as
-    before, the histogram is rasterized at 400 dpi; the legend title in two lines (at 7 pt one line crosses the y axis)"""
+    before, the histogram is rasterized at 400 dpi; the legend title in two lines (at 7 pt one line crosses the y axis).
+    Without fr_proxy_big.npz (its desktop is gone, 12-17) it draws from PAPER_VALUES (_paper_values): the same figure"""
     global E_MAX, A_LAST, B_SWAP, A_PA, A_LEG, A_YMAX, A_TAG, B_LIM, GAP_AB, GAP_BC, BOX_ALIGN, B_TITLE, SAVE_TIGHT, A_TOP, \
         A_ZERO, A_XMIN, A_LW, B_FILL, A_TITLE, A_LEG_TITLE, A_TALL, PRINT_W
     E_MAX, A_LAST, B_SWAP, A_PA, A_YMAX, A_TAG = 3000, True, True, 1.85, .65, "_final"
