@@ -52,7 +52,11 @@ STYLE = "jumps"                                   # the edges' colour: "jumps" (
                                                   # inverse below), "position_frsplit_nodes" (that, with dots),
                                                   # "runs_frsplit" (single runs as dots: below the diagonal those
                                                   # with low FR now, above it those with high FR), "runs_frsplit_rel"
-                                                  # (low / high relative to the other runs at the same step)
+                                                  # (low / high relative to the other runs at the same step);
+                                                  # pooled over every environment's runs (POOL), each location's
+                                                  # lowest / highest POOL_Q of FR now: "runs_pooled" (one grid of
+                                                  # their means), "runs_pooled_env" (one grid per environment, of
+                                                  # its runs among them), "runs_pooled_dots" (the runs themselves)
 COLOURS, GREYS, CB_LEVELS = 96, 16, 32           # the GIF's palette (one more index: transparency): greys for the
                                                   # text, the colour bar's even viridis steps, the rest the panels'
 FPS, STEP_S = 25, .5                              # the movie's timing: frames per second, seconds per step
@@ -143,6 +147,8 @@ RUN_LOW, RUN_HIGH = (.1, .2), (1.5, 3.)           # "runs_frsplit": a run shows 
 RUN_ALPHA, RUN_PX = .5, 2.                        # diagonal) or >= 3 (above), fading out by .2 / 1.5 (log scale)
 LEG_RUNS = "Shown: runs with low factorization regret below the diagonal, high above"
 RUN_PCT_LOW, RUN_PCT_HIGH = (.10, .15), (.85, .90)   # "runs_frsplit_rel": by FR's rank among the runs at the same step
+POOL = None                                       # "runs_pooled...": pool_runs()' (X, FR, cell, environment), set by
+                                                  # render()
 FR_PER_STEP = True                                # FR's colour / opacity by its percentile among the edges (cells) at
                                                   # the same moment, of FR then: FR grows with the steps (John, 17 Dec:
                                                   # "accounting for the fact that average FR grows through time");
@@ -168,15 +174,27 @@ FR_BY_LOCATION = True                             # the other FR styles: high / 
                                                   # not just seeing the corner, the edges versus the center effect")
 LEG_ON_LOC = "Shown: the highest-regret quarter at each location and step"
 LEG_SPLIT_LOC = "Shown: each location's lowest-regret quarter below the diagonal, highest above"
-POOL_STAT, POOL_WHERE = "mean", True             # "runs_pooled": a node is the mean (or median) of its runs; with
+POOL_MORE = True                                  # "runs_pooled": also pool the runs fig1c_more_runs.py has collected
+                                                  # so far (SCAN/more/r*_e*.npz)
+POOL_STAT, POOL_WHERE = "mean", True             # "runs_pooled": a node is the plain mean (or median) of its runs
+                                                  # (John, 17 Dec: "good old fashion means, no complications"); with
                                                   # POOL_WHERE each half's grid uses only the runs whose estimate falls
                                                   # in that half (John: "include / exclude data ... based on its FR and
                                                   # where it *would* fall. (So we dont get a high FR data point in the
-                                                  # low FR region)")
-POOL_Q, POOL_LW, POOL_NODE = .10, 2.2, 5.         # "runs_pooled": the share of each location's runs pooled (by FR now,
+                                                  # low FR region)"). Weighting every run by FR instead, FR standardized
+                                                  # within each location and moment, was no better than this hard cut
+                                                  # at equal noise (17 Dec tests at step 30)
+POOL_Q, POOL_LW, POOL_NODE = .05, 2.2, 5.         # "runs_pooled": the share of each location's runs pooled (by FR now,
                                                   # over all the scan's environments); grid line width, node size (px)
-LEG_POOLED = ("Grid: the mean estimate of each location's 10% lowest-regret runs below the diagonal, "
-              "10% highest above")
+LEG_POOLED = "Grid: the mean estimate of each location's {q} lowest-regret runs below the diagonal, {q} highest above"
+LEG_POOLED_ENV = ("One grid per environment: its mean estimate of each location's {q} lowest-regret runs below the "
+                  "diagonal, {q} highest above")
+LEG_POOLED_DOTS = "Dots, one per run: each location's {q} lowest-regret runs below the diagonal, {q} highest above"
+ENV_Q, ENV_LW, ENV_ALPHA = .20, .9, .3             # "runs_pooled_env": the share of each location's runs (an
+                                                  # environment's node is the mean of its few among them: at 5% of
+                                                  # 3800 runs, ~5 per node, too noisy to read as a grid); the 40
+                                                  # grids' line width (px), opacity
+DOT_RUN_PX, DOT_RUN_ALPHA = 2., .25               # "runs_pooled_dots": a run's dot (px), opacity
 LEG_FR_REL = "Opacity: factorization regret, percentile at each step"
 LEG_SPLIT_REL = "Opacity: factorization regret percentile above the diagonal, inverse below"
 LEG_RUNS_REL = "Shown: each step's lowest-regret runs below the diagonal, highest above"
@@ -324,18 +342,58 @@ def pool_nodes(X, f, loc):
     those whose estimate falls below the diagonal), the highest POOL_Q the high grid (only those above it); a node is
     their POOL_STAT"""
     u = pct_grouped(f, loc)
+    return pool_from(X, u <= POOL_Q, u >= 1 - POOL_Q, loc)
+
+
+def pool_runs():
+    """every run for the pooled grids, flat: ({agent: X (N, T, 2) float32}, FR (N, T) float32, cell (N,), environment
+    (N,)): the scan's runs of all its environments, then (POOL_MORE) every chunk fig1c_more_runs.py has written so far"""
+    import glob
+    cell = np.arange(R * R * M) // M
+    meta_E = len(np.load(os.path.join(SCAN, "scan_meta.npz"))["eps"])
+    X = {a: [] for a in AGENTS}
+    r = np.arange(R, dtype=np.float32)
+    for a in AGENTS:
+        B = np.load(os.path.join(SCAN, f"scan_{a}.npz"))["beliefs"].astype(np.float32)          # (E, 5000, T, 20)
+        X[a].append(np.stack([B[..., :R] @ r / B[..., :R].sum(-1), B[..., R:] @ r / B[..., R:].sum(-1)], -1)
+                    .reshape(-1, T, 2))
+        del B
+    F, loc, env = [fr_runs().reshape(-1, T)], [np.tile(cell, meta_E)], [np.repeat(np.arange(meta_E), R * R * M)]
+    chunks = sorted(glob.glob(os.path.join(SCAN, "more", "r*_e*.npz"))) if POOL_MORE else []
+    for c in chunks:
+        if c.endswith(".tmp.npz"):
+            continue
+        with np.load(c) as z:
+            for a in AGENTS:
+                X[a].append(z[f"X_{a}"].astype(np.float32))
+            F.append(z["fr"])
+            loc.append(cell)
+            env.append(np.full(len(cell), int(z["env"])))
+    print(f"pooled runs: {sum(len(v) for v in F)} ({len(chunks)} extra chunks), "
+          f"{sum(len(v) for v in F) // (R * R)} per location", flush=True)
+    return {a: np.concatenate(v) for a, v in X.items()}, np.concatenate(F), np.concatenate(loc), np.concatenate(env)
+
+
+def pool_from(X, low, high, loc, n_loc=R * R):
+    """the two grids' nodes (n_loc, 2) each from runs X (n, 2) at one moment, the FR classes low / high (n,) bool and
+    the runs' groups loc (0 .. n_loc - 1: the location, or environment and location)"""
     out = []
-    for sel, half in ((u <= POOL_Q, X[:, 1] < X[:, 0]), (u >= 1 - POOL_Q, X[:, 1] > X[:, 0])):
+    for sel, half in ((low, X[:, 1] < X[:, 0]), (high, X[:, 1] > X[:, 0])):
         if POOL_WHERE:
             sel = sel & half
         if POOL_STAT == "mean":
-            n = np.bincount(loc[sel], minlength=R * R).astype(float)
-            node = np.stack([np.bincount(loc[sel], X[sel, i], R * R) for i in (0, 1)], -1) / np.where(n, n, np.nan)[:, None]
+            n = np.bincount(loc[sel], minlength=n_loc).astype(float)
+            node = np.stack([np.bincount(loc[sel], X[sel, i], n_loc) for i in (0, 1)], -1) / np.where(n, n, np.nan)[:, None]
         else:
             node = np.array([np.median(X[sel & (loc == k)], 0) if (sel & (loc == k)).any() else [np.nan, np.nan]
-                             for k in range(R * R)])
+                             for k in range(n_loc)])
         out.append(node)
     return out
+
+
+def pool_q():
+    """the share of each location's runs at each end of FR for STYLE"""
+    return ENV_Q if STYLE == "runs_pooled_env" else POOL_Q
 
 
 def pooled_legend(put, fig):
@@ -343,7 +401,9 @@ def pooled_legend(put, fig):
     -> the key's left edge (px)"""
     y = fp.CB_Y + fp.CB_H / 2
     t = put(0, y, LEG_COLOR, fp.SIZE["cbar"], color=fp.INK[1], va="center")
-    put((fp.X0 + fp.X1) / 2, y + 36, LEG_POOLED, fp.SIZE["cbar"], color=fp.INK[1], ha="center", va="center")
+    words = {"runs_pooled": LEG_POOLED, "runs_pooled_env": LEG_POOLED_ENV, "runs_pooled_dots": LEG_POOLED_DOTS}[STYLE]
+    put((fp.X0 + fp.X1) / 2, y + 36, words.format(q=f"{pool_q():.0%}"), fp.SIZE["cbar"], color=fp.INK[1], ha="center",
+        va="center")
     fig.canvas.draw()
     w = t.get_window_extent().width
     x = (fp.X0 + fp.X1) / 2 - (w + 10 + KEY_PX) / 2
@@ -414,7 +474,7 @@ def panels(data, vmax, fr=None):
     elif STYLE == "position_frsplit" and not FR_PER_STEP:                         # split at the diagonal
         pos[:, 3] = fr_split_alpha(fr[:E, :, -1][:, ed].mean(-1).ravel(), mid[:, 0], mid[:, 1])
         shuffle = np.argsort(pos[:, 3], kind="stable")                           # the most opaque on top
-    pooled = STYLE == "runs_pooled"
+    pooled = STYLE.startswith("runs_pooled")
     runs = STYLE.startswith("runs") and not pooled
     if pooled:                                                                    # one grid per agent from the pool
         loc = np.tile(np.arange(R * R * M) // M, E)
@@ -447,11 +507,20 @@ def panels(data, vmax, fr=None):
         sc = ax.scatter([], [], s=(RUN_PX * .72) ** 2, lw=0, antialiased=AA)
         lc.set_visible(False)
     if pooled:
-        lc.set_linewidth(POOL_LW * .72)
+        lc.set_linewidth((ENV_LW if STYLE == "runs_pooled_env" else POOL_LW) * .72)
         lc.set_antialiased(True)
-        sc = ax.scatter([], [], s=(POOL_NODE * .72) ** 2, lw=0, zorder=3)
+        dots_ = STYLE == "runs_pooled_dots"
+        sc = ax.scatter([], [], s=((DOT_RUN_PX if dots_ else POOL_NODE) * .72) ** 2, lw=0, zorder=3, antialiased=not dots_)
         ax.plot(LIM, LIM, color=".82", lw=.6, zorder=0)
+        if POOL is not None and STYLE != "runs_pooled":
+            p_tr = np.stack([POOL[2] // R, POOL[2] % R], -1).astype(float)      # each run's true location
+            p_lo, p_up = p_tr[:, 1] <= p_tr[:, 0], p_tr[:, 1] >= p_tr[:, 0]     # its grid's side (the diagonal: both)
+            p_col = position_rgb(p_tr)
+            n_env = int(POOL[3].max()) + 1
+            g_env = POOL[3] * R * R + POOL[2]                                   # environment and location
+            env_col = np.concatenate([np.tile(pcol, (n_env, 1)), np.full((n_env * len(ed), 1), ENV_ALPHA)], 1)
     lat = lattice()
+    pool_tau = [None, None, None]                                               # the frame's shared FR classes
     out = []
     for i, tau in enumerate(taus()):
         row = []
@@ -459,8 +528,39 @@ def panels(data, vmax, fr=None):
             d = data[a]
             seg = blend(d["Xc"], tau, 2)[:, ed].reshape(-1, 2, 2)                 # (E * 180, 2, 2)
             if pooled:                                                          # each location's lowest / highest
-                f = lin(fr[:E], tau).ravel()
-                low, high = pool_nodes(blend(d["X"], tau, 2).reshape(-1, 2), f, loc)        # (100, 2) each
+                if POOL is not None:                                            # every run, ranked once per frame
+                    if pool_tau[0] != tau:
+                        u = pct_grouped(lin(POOL[1], tau), POOL[2])
+                        pool_tau[:] = [tau, u <= pool_q(), u >= 1 - pool_q()]
+                    Xa = blend(POOL[0][a], tau, 1)
+                    if STYLE == "runs_pooled_dots":                             # the runs the grid averages
+                        show = np.nonzero((pool_tau[1] & (Xa[:, 1] < Xa[:, 0]) & p_lo)
+                                          | (pool_tau[2] & (Xa[:, 1] > Xa[:, 0]) & p_up))[0]
+                        lc.set_segments([])
+                        sc.set_offsets(Xa[show])
+                        sc.set_facecolors(np.concatenate([p_col[show], np.full((len(show), 1), DOT_RUN_ALPHA)], 1))
+                        fig.canvas.draw()
+                        p = np.asarray(fig.canvas.buffer_rgba())[..., :3].copy()
+                        p[lat & (p == 255).all(-1)] = fp.GRID[0]
+                        row.append(p)
+                        continue
+                    if STYLE == "runs_pooled_env":                              # the same runs, by environment
+                        low, high = pool_from(Xa, pool_tau[1], pool_tau[2], g_env, n_env * R * R)
+                        low, high = low.reshape(n_env, R * R, 2), high.reshape(n_env, R * R, 2)
+                        seg_e = np.where(e_up[None, :, None, None], high[:, ed], low[:, ed]).reshape(-1, 2, 2)
+                        ok = ~np.isnan(seg_e).any((1, 2))
+                        lc.set_segments(seg_e[ok])
+                        lc.set_color(env_col[ok])
+                        sc.set_offsets(np.empty((0, 2)))
+                        fig.canvas.draw()
+                        p = np.asarray(fig.canvas.buffer_rgba())[..., :3].copy()
+                        p[lat & (p == 255).all(-1)] = fp.GRID[0]
+                        row.append(p)
+                        continue
+                    low, high = pool_from(Xa, pool_tau[1], pool_tau[2], POOL[2])
+                else:
+                    f = lin(fr[:E], tau).ravel()
+                    low, high = pool_nodes(blend(d["X"], tau, 2).reshape(-1, 2), f, loc)    # (100, 2) each
                 lc.set_segments(np.where(e_up[:, None, None], high[ed], low[ed]))
                 lc.set_color(pcol)
                 sc.set_offsets(np.concatenate([low[c_lo_p], high[c_up_p]]))
@@ -577,12 +677,14 @@ def quantize(frames):
 def render():
     """the GIF's frames (H, W, 3) before quantizing, in STYLE"""
     global N_ENVS
-    if STYLE == "runs_pooled":                                                    # pool every environment's runs
+    if STYLE.startswith("runs_pooled"):                                           # pool every environment's runs
         N_ENVS = 40
     data = load()
     vmax = float(f"{max(np.percentile(d['cum'][..., -1], 98) for d in data.values()):.2g}")
     fr = fr_cells() if STYLE in ("fr", "position_fr") or "_frsplit" in STYLE else None
-    if STYLE == "runs_pooled":                                                    # the legend: key and two lines,
+    global POOL
+    POOL = pool_runs() if STYLE.startswith("runs_pooled") else None
+    if STYLE.startswith("runs_pooled"):                                           # the legend: key and two lines,
         fp.LEGEND = pooled_legend                                                # the clock's row 26 px lower
         fp.Y_CLOCK, fp.H = fp.Y_CLOCK + 26, fp.H + 26
     if STYLE.startswith("runs"):                                                  # single runs: their own FR
@@ -621,7 +723,7 @@ def render():
         for a in static.values():
             for x, c in zip(cb_x["swatches"], (FR_HIGH, FR_LOW, FR_REST)):
                 a[y0:y0 + n, x:x + n] = c
-    if "_frsplit" in STYLE or (STYLE == "position_fr" and FR_BINARY) or STYLE == "runs_pooled":
+    if "_frsplit" in STYLE or (STYLE == "position_fr" and FR_BINARY) or STYLE.startswith("runs_pooled"):
         y0 = fp.CB_Y + fp.CB_H // 2 - KEY_PX // 2
         for a in static.values():
             a[y0:y0 + KEY_PX, cb_x["key"]:cb_x["key"] + KEY_PX] = key
