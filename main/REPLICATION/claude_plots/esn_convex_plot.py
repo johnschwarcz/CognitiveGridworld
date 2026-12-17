@@ -82,6 +82,9 @@ rule on the observation counts (cross-entropy fit).
 
 The 3-panel figure (the default) is drawn at its printed size, 5.5 x 2.1 in (the ICLR \textwidth): include it with
 \includegraphics[width=\textwidth] so that its type prints at 7-9 pt (12-17, camera-ready).
+Without the runs' files (esn_trained_readin/*.json, lost with the desktop that held them, 12-17), the figure is drawn
+from esn_convex_paper_values.json, the paper figure's runs recovered from its vector PDF; on a fresh clone:
+    python main/data_tools.py light-restore && python main/REPLICATION/claude_plots/esn_convex_plot.py --pdf
 """
 import os, sys, json, glob, argparse, subprocess
 import numpy as np
@@ -155,7 +158,12 @@ def load():
     dense = [dict(r, cfg=dict(r["cfg"], readin="dense", topology="gaussian")) for r in lines("sweep_N1000_p*.jsonl")]
     dense += [r for r in sweep2 if r["cfg"]["readin"] == "dense"]
     local = [r for r in sweep2 if r["cfg"]["readin"] == "local"]
-    return (dense, local, files(TRAINED, "rho*.json"), files(DATA, "scale_c*.json"), files(DATA, "scale2_r*.json"),
+    trained = files(TRAINED, "rho*.json")
+    # John 12-17 (the desktop that held the runs' files is gone): without them, the paper figure's runs as recovered
+    # from its vector PDF (DATA_light, put in place by `python main/data_tools.py light-restore`); their own files win
+    if not trained and os.path.exists(os.path.join(DATA, "esn_convex_paper_values.json")):
+        trained = json.load(open(os.path.join(DATA, "esn_convex_paper_values.json")))["runs"]
+    return (dense, local, trained, files(DATA, "scale_c*.json"), files(DATA, "scale2_r*.json"),
             json.load(open(os.path.join(DATA, "paper.json"))))
 
 
@@ -410,7 +418,8 @@ def main():
     acc = lambda recs: np.array([best(r) for r in recs])
     for name, recs in (("dense", dense), ("channel-local", local)):
         v = acc(recs)
-        print(f"{name}: {len(recs)} settings, {v.min():.3f}-{v.max():.3f}, median {np.median(v):.3f}")
+        if len(v):                                   # the sweeps' files are not in DATA_light (12-17)
+            print(f"{name}: {len(recs)} settings, {v.min():.3f}-{v.max():.3f}, median {np.median(v):.3f}")
     print("dense by N:", {n: round(float(np.mean([best(r) for r in scale if r["N"] == n])), 3) for n in sorted({r["N"] for r in scale})})
     print("channel-local by N:", {(r["cfg_id"], r["N"]): round(r[SQ]["test"], 3) for r in local + scale2
                                   if SQ in r and r["cfg_id"] in {s["cfg_id"] for s in scale2}})
