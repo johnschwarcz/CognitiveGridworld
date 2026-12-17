@@ -12,6 +12,8 @@ of fig_fr_threshold and fig_fr_candidates (fr_theory_additions.py); the panels o
     outputs: figure_bin/fig_fr_theory_all.png + .pdf; the same and 300-dpi crops per row in main/DATA/experimental/fr_theory.
     python fr_theory_figure.py 4x4  the paper's figure (fig_fr_theory_all_4x4), camera-ready (12-17): drawn at its printed size, 5.5 x 6.19 in
                                     (PRINT_4x4), for \\includegraphics[width=\\textwidth]; `4x4 wide`: the 8.09 x 7.70 in drawing of 11-16.
+                                    Without the caches (12-17: the desktop that held them is gone) it draws from PAPER_VALUES, the
+                                    values of the paper's figure in DATA_light (`python main/data_tools.py light-restore` first).
     python fr_theory_figure.py numbers   the values behind every statement of the theory text (FR_theory_block_v17.tex, which quotes
                                     none) about a panel; read-only, seconds.
 
@@ -375,6 +377,41 @@ def load():
         if sig != want: raise SystemExit(f"fr_theory_additions cache '{name}' is stale: run `python fr_theory_additions.py data`")
         add[name] = data
     return dict(cfg=cfg, row1=row1, summary=summary, D=D, opt_sets={R_: opt[(R_, 5)] for R_ in cfg["OPT_RS"]}, A=add)
+
+
+# THE PAPER'S 4 x 4 WITHOUT THE CACHES (12-17): the caches above lived on a desktop that is no longer available.  PAPER_VALUES holds
+# exactly what the 4 x 4 draws (the C of make(), minus cfg), recovered from the paper's vector figure; it is light, so DATA_light keeps
+# it (in main/DATA/experimental/fr_theory after `python main/data_tools.py light-restore`).  `fr_theory_figure.py 4x4` reads it when
+# the caches are absent (no fr_theory_cache/row1.pkl, the first cache load() reads); real caches take precedence.  Its "provenance"
+# entry says how it was recovered, how exact each part is, and what each field holds.
+PAPER_VALUES = "fr_theory_4x4_paper_values.json"
+
+
+def load_paper_values(path=None):
+    """C for the 4 x 4 from PAPER_VALUES: lists of numbers -> arrays (ints stay ints), lists of records -> lists, keys "free|1.0" ->
+    ("free", 1.0), "2|5" -> (2, 5), "1.0" -> 1.0; cfg = fr_theory.CFG (code, not data)."""
+    import json
+
+    def num(s):
+        for cast in (int, float):
+            try: return cast(s)
+            except ValueError: pass
+        return s
+
+    def dec(v):
+        if isinstance(v, dict): return {(tuple(num(p) for p in k.split("|")) if "|" in k else num(k)): dec(x) for k, x in v.items()}
+        if isinstance(v, list): return [dec(x) for x in v] if v and all(isinstance(x, dict) for x in v) else np.asarray(v)
+        return v
+    with open(path or os.path.join(OUT, PAPER_VALUES)) as fh: J = json.load(fh)
+    J.pop("provenance", None)
+    return dict(cfg=F.CFG, **dec(J))
+
+
+def load_4x4():
+    """the caches when they are here, else PAPER_VALUES (the paper's 4 x 4 needs nothing else but DATA_light's horizon / dip npz)"""
+    if os.path.exists(os.path.join(OUT, "fr_theory_cache", "row1.pkl")): return load()
+    print(f"   fr_theory caches not found: drawing the 4 x 4 from {PAPER_VALUES} (values recovered from the paper's figure, 12-17)")
+    return load_paper_values()
 
 
 # ============================================================================================================
@@ -1163,5 +1200,5 @@ PRINT_4x4 = dict(print=True, PW=0.9125, PH=0.69, PH_ROW={0: 0.79}, LM=0.46, RM=0
 if __name__ == "__main__":
     if "numbers" in sys.argv[1:]: numbers(load())
     elif "4x4" in sys.argv[1:]:                    # the paper's figure, camera-ready; "4x4 wide": the 8.09-in drawing of 11-16
-        make(load(), LAYOUT_4x4, NAME + "_4x4", titles=TITLES_4x4, gaps=GXS_4x4, ylab_cols=(0, 2, 3), geom=None if "wide" in sys.argv[1:] else PRINT_4x4)
+        make(load_4x4(), LAYOUT_4x4, NAME + "_4x4", titles=TITLES_4x4, gaps=GXS_4x4, ylab_cols=(0, 2, 3), geom=None if "wide" in sys.argv[1:] else PRINT_4x4)
     else: make(load())
