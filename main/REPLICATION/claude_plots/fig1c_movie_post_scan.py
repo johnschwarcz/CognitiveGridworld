@@ -168,6 +168,10 @@ FR_BY_LOCATION = True                             # the other FR styles: high / 
                                                   # not just seeing the corner, the edges versus the center effect")
 LEG_ON_LOC = "Shown: the highest-regret quarter at each location and step"
 LEG_SPLIT_LOC = "Shown: each location's lowest-regret quarter below the diagonal, highest above"
+POOL_Q, POOL_LW, POOL_NODE = .10, 2.2, 5.         # "runs_pooled": the share of each location's runs pooled (by FR now,
+                                                  # over all the scan's environments); grid line width, node size (px)
+LEG_POOLED = ("Grid: the median estimate of each location's 10% lowest-regret runs below the diagonal, "
+              "10% highest above")
 LEG_FR_REL = "Opacity: factorization regret, percentile at each step"
 LEG_SPLIT_REL = "Opacity: factorization regret percentile above the diagonal, inverse below"
 LEG_RUNS_REL = "Shown: each step's lowest-regret runs below the diagonal, highest above"
@@ -309,6 +313,19 @@ def fr_split_alpha(fr, x, y):
     return np.where(y == x, np.mean(FR_ALPHA), out)
 
 
+def pooled_legend(put, fig):
+    """fp.LEGEND for STYLE "runs_pooled": two lines centred under the panels, LEG_COLOR [key square], then LEG_POOLED
+    -> the key's left edge (px)"""
+    y = fp.CB_Y + fp.CB_H / 2
+    t = put(0, y, LEG_COLOR, fp.SIZE["cbar"], color=fp.INK[1], va="center")
+    put((fp.X0 + fp.X1) / 2, y + 36, LEG_POOLED, fp.SIZE["cbar"], color=fp.INK[1], ha="center", va="center")
+    fig.canvas.draw()
+    w = t.get_window_extent().width
+    x = (fp.X0 + fp.X1) / 2 - (w + 10 + KEY_PX) / 2
+    t.set_x(x / fp.W)
+    return {"key": int(round(x + w + 10))}
+
+
 def legend_text():
     """the words beside the colour key, for STYLE and the FR settings"""
     if STYLE == "position_fr":
@@ -372,7 +389,15 @@ def panels(data, vmax, fr=None):
     elif STYLE == "position_frsplit" and not FR_PER_STEP:                         # split at the diagonal
         pos[:, 3] = fr_split_alpha(fr[:E, :, -1][:, ed].mean(-1).ravel(), mid[:, 0], mid[:, 1])
         shuffle = np.argsort(pos[:, 3], kind="stable")                           # the most opaque on top
-    runs = STYLE.startswith("runs")
+    pooled = STYLE == "runs_pooled"
+    runs = STYLE.startswith("runs") and not pooled
+    if pooled:                                                                    # one grid per agent from the pool
+        loc = np.tile(np.arange(R * R * M) // M, E)
+        k_pool = int(round(POOL_Q * E * M))
+        e_mid = truth[ed].mean(1)                                                # each edge's true midpoint (180)
+        e_up = e_mid[:, 1] > e_mid[:, 0]
+        c_up_p, c_lo_p = truth[:, 1] > truth[:, 0], truth[:, 1] < truth[:, 0]
+        pcol = position_rgb(truth[ed].mean(1))
     if runs:                                                                      # every run, its cell's truth
         cell = np.arange(R * R * M) // M
         tr = np.tile(np.stack([cell // R, cell % R], -1).astype(float), (E, 1))
@@ -397,6 +422,11 @@ def panels(data, vmax, fr=None):
     if runs:
         sc = ax.scatter([], [], s=(RUN_PX * .72) ** 2, lw=0, antialiased=AA)
         lc.set_visible(False)
+    if pooled:
+        lc.set_linewidth(POOL_LW * .72)
+        lc.set_antialiased(True)
+        sc = ax.scatter([], [], s=(POOL_NODE * .72) ** 2, lw=0, zorder=3)
+        ax.plot(LIM, LIM, color=".82", lw=.6, zorder=0)
     lat = lattice()
     out = []
     for i, tau in enumerate(taus()):
@@ -404,7 +434,15 @@ def panels(data, vmax, fr=None):
         for a in AGENTS:
             d = data[a]
             seg = blend(d["Xc"], tau, 2)[:, ed].reshape(-1, 2, 2)                 # (E * 180, 2, 2)
-            if runs:
+            if pooled:                                                          # each location's lowest / highest
+                f = lin(fr[:E], tau).ravel()
+                X = blend(d["X"], tau, 2).reshape(-1, 2)[np.lexsort((f, loc))].reshape(R * R, E * M, 2)
+                low, high = np.median(X[:, :k_pool], 1), np.median(X[:, -k_pool:], 1)      # (100, 2) each
+                lc.set_segments(np.where(e_up[:, None, None], high[ed], low[ed]))
+                lc.set_color(pcol)
+                sc.set_offsets(np.concatenate([low[c_lo_p], high[c_up_p]]))
+                sc.set_facecolors(position_rgb(np.concatenate([truth[c_lo_p], truth[c_up_p]])))
+            elif runs:
                 f = lin(fr[:E], tau).ravel()
                 if FR_BINARY:                                                   # lowest quarter below, highest above
                     hi, lo = fr_classes(f, np.tile(np.arange(R * R * M) // M, E))
@@ -515,9 +553,15 @@ def quantize(frames):
 
 def render():
     """the GIF's frames (H, W, 3) before quantizing, in STYLE"""
+    global N_ENVS
+    if STYLE == "runs_pooled":                                                    # pool every environment's runs
+        N_ENVS = 40
     data = load()
     vmax = float(f"{max(np.percentile(d['cum'][..., -1], 98) for d in data.values()):.2g}")
     fr = fr_cells() if STYLE in ("fr", "position_fr") or "_frsplit" in STYLE else None
+    if STYLE == "runs_pooled":                                                    # the legend: key and two lines,
+        fp.LEGEND = pooled_legend                                                # the clock's row 26 px lower
+        fp.Y_CLOCK, fp.H = fp.Y_CLOCK + 26, fp.H + 26
     if STYLE.startswith("runs"):                                                  # single runs: their own FR
         fr = fr_runs()
         for a, X in load_runs().items():
@@ -554,7 +598,7 @@ def render():
         for a in static.values():
             for x, c in zip(cb_x["swatches"], (FR_HIGH, FR_LOW, FR_REST)):
                 a[y0:y0 + n, x:x + n] = c
-    if "_frsplit" in STYLE or (STYLE == "position_fr" and FR_BINARY):
+    if "_frsplit" in STYLE or (STYLE == "position_fr" and FR_BINARY) or STYLE == "runs_pooled":
         y0 = fp.CB_Y + fp.CB_H // 2 - KEY_PX // 2
         for a in static.values():
             a[y0:y0 + KEY_PX, cb_x["key"]:cb_x["key"] + KEY_PX] = key
