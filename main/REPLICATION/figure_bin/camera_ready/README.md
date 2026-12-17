@@ -11,5 +11,6 @@ Every file is a copy of the output of the script that makes it, rendered with ma
 |---|---|---|---|
 | `esn_convex.pdf` | 28 | `claude_plots/esn_convex_plot.py --pdf` | `figure_bin/esn_convex.pdf` |
 | `param_control_c.pdf` | 26 | `claude_plots/plot_matched_params_joint.py` | `figure_bin/param_control_b.pdf` |
+| `bayes_gen_fr_div_band_e30k.pdf` | 30 | `claude_plots/bayes_gen_fr_div.py --tag _e30k --band 1 --fr-min .1 --fr-max 10 --pdf` | `figure_bin/bayes_gen_fr_div_band_e30k.pdf` |
 | `fig12_default_rcc_paper_top.pdf` | 31 | `claude_plots/fig12_default_rcc.py --paper --top-only` | `figure_bin/fig12_default_rcc_paper_top.pdf` |
 | `fig_fr_proxy_big3e_final2.pdf` | 35 | `claude_plots/fig_fr_proxy.py --paper` | `figure_bin/fig_fr_proxy_big3e_final.pdf` |
