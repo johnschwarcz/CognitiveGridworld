@@ -81,8 +81,16 @@ trainable parameters for Marginal and Joint belief updating (the joint panels tr
 both). The version with the Trained N = 1k (_n1.png) keeps the 8.5 in layout.
 -> main/REPLICATION/figure_bin/compare_matched_params_loglog_joint_panels.png, _n1.png, _n1_no1k.png, _no500_no1k.png,
 param_control_b.pdf, param_control_b.svg (= _n1_no1k.png; John 11-10: "remove the 1k fully trained from the pdf and svg")
-Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/plot_matched_params_joint.py"""
+The run logs and weights were on a desktop that is no longer available (12-17). Without them (no test logs under
+DATA/experimental/training_dynamics) only the paper's version can be drawn, and it is drawn from
+DATA/cache/param_control_paper_values.npz (in git under DATA_light: python main/data_tools.py light-restore): its 36
+curves, Optimal - Network Accuracy at every checkpoint, recovered from the paper's vector figure (exact: every accuracy on
+the 40,000-episode grid; redrawn, the figure matches to 4e-5 pt), with each curve's run, width and trainable parameters as
+the key states them (provenance inside). The naive bound still comes from cache/matched_params_bounds.npz. With the run
+logs here, every version is drawn from them as before (they take precedence; the output is the same).
+Run from the repository root (with matplotlib's default rc, as the figures were made):
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/plot_matched_params_joint.py [--paper]
+--paper: the paper's version alone (the default when the run logs are missing)."""
 import os
 import re
 import sys
@@ -90,7 +98,8 @@ import glob
 import json
 import numpy as np
 
-ROOT = os.environ.get("CGW_ROOT", "/home/johns/Desktop/CognitiveGridworld")
+ROOT = os.environ.setdefault("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(  # 12-17: this
+    os.path.abspath(__file__))))))   # repository (was the desktop's checkout, gone); set for plot_matched_params_new too
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import torch                                                                      # noqa: E402
 import matplotlib.pyplot as plt                                                   # noqa: E402
@@ -127,6 +136,34 @@ SUB_RAMPS = (("Blues", .35, 1.), ("Reds", .3, .9))    # its rows' colours (Train
 # it printed at 4.5-5.8 pt). At 5.5 in a panel has no room for a 7 pt key: the six keys become one table under the
 # panels (key_grid), the height grows to SUB_CAMERA's
 SUB_CAMERA = (5.5, 3.15)                              # inches: the ICLR text width, unscaled
+
+
+PAPER_VALUES = os.path.join(cmp.DATA, "cache", "param_control_paper_values.npz")   # the paper's curves (docstring, 12-17)
+
+
+def have_logs():
+    """the training-dynamics runs' test logs are here (the paper's version is then drawn from them)"""
+    return bool(glob.glob(os.path.join(pm._dir("trained_N50"), "test_*.npz")))
+
+
+def paper_values(n1, submission, width_1k, drop_trained):
+    """the paper's 36 curves from PAPER_VALUES, by run: (checkpoints, Optimal - Network Accuracy, trainable parameters as
+    the key states them); only the paper's version (n1, submission, no Trained N = 500 / 1k) is stored"""
+    if not (n1 and submission and not width_1k and {500, 1000} <= set(drop_trained)):
+        raise SystemExit("the run logs are missing: only the paper's version is stored (python "
+                         "main/REPLICATION/claude_plots/plot_matched_params_joint.py --paper)")
+    if not os.path.exists(PAPER_VALUES):
+        raise SystemExit(f"{PAPER_VALUES} missing: run python main/data_tools.py light-restore")
+    v = np.load(PAPER_VALUES)
+    return {r: (v["checkpoint"], g, p) for r, g, p in zip(v["run"], v["gap"], v["params"])}
+
+
+def stored(ax, sv, run, name):
+    """one stored curve as draw() / pm.paper draw it from the runs (the colour and width are the submission version's)"""
+    if run in sv:                                                                 # (the Trained N = 500 / 1k: not stored,
+        x, gap, n = sv[run]                                                       #  the paper's version leaves them out)
+        ok = np.isfinite(gap)
+        ax.plot(x[ok], pm._pos(gap[ok]), lw=2, ls="-", label=f"{name}, {n} trainable params")
 
 
 def count(n):
@@ -409,9 +446,12 @@ def _finish_submission(fig, axes, path, camera=False):
 @plt.rc_context()                                                                 # the submission version's mathtext, undone
 def figure(step=cmp.STEP, path=None, width_1k=True, n1=False, drop_trained=(), submission=False, camera=False):
     from main.utils import fig_path
+    sv = None if have_logs() else paper_values(n1, submission, width_1k, drop_trained)   # 12-17: no run logs, the stored
 
-    def draw(ax, run, name, col, n_tests=pm.TEST_POOL):
+    def draw(ax, run, name, col, n_tests=pm.TEST_POOL):                         # curves (docstring)
         """one run's curve to its last complete block, if it has tests yet; the legend says how far a running one has got"""
+        if sv is not None:
+            return stored(ax, sv, run, name)
         if not glob.glob(os.path.join(pm._dir(run), "test_*.npz")):
             print(f"  {run}: no test yet")
             return
@@ -431,15 +471,19 @@ def figure(step=cmp.STEP, path=None, width_1k=True, n1=False, drop_trained=(), s
     fig, axes = plt.subplots(2, 3, figsize=(SUB_CAMERA if camera else SUB_SIZE) if submission else (30, 10.4), sharex=True,
                              sharey=True)
     (t1, t2, t3), (e1, e2, e3) = axes                                             # rows: trained LSTMs, ESNs
-    extra = [dict(pm.ESN2K)] if os.path.exists(os.path.join(cmp.DATA, pm.ESN2K["stem"] + "_net.pth")) else []
-    nets = cmp.resolve_colors([dict(n) for n in cmp.NETWORKS if n["stem"] not in pm.DROP] + extra)
+    extra = [dict(pm.ESN2K)] if sv is not None or os.path.exists(os.path.join(cmp.DATA, pm.ESN2K["stem"] + "_net.pth")) else []
+    nets = [dict(n) for n in cmp.NETWORKS if n["stem"] not in pm.DROP] + extra
+    nets = cmp.resolve_colors(nets) if sv is None else [dict(n, color=n["color"] or "0.5") for n in nets]   # (no weights)
     if n1:                                                                        # one run per curve, seed 20261029, batch 8,000
         c1k = next(n["color"] for n in nets if n["stem"] == "sanity/reservoir_ctx_2")
         for run, name, col in (("echo_N200", r"Echo ($N{=}200$)", C_E200), ("echo_N500", r"Echo ($N{=}500$)", C_E500), ("echo", r"Echo ($N{=}1k$)", c1k)):
             draw(e1, run, name, col)
         for net in nets:                                                          # no training-dynamics run: the paper's
             if "reservoir" in net["stem"] and net["stem"] not in ("sanity/reservoir_ctx_2",) and "10000N" not in net["stem"]:
-                pm.paper(e1, J, net, step)
+                if sv is not None:
+                    stored(e1, sv, net["stem"], net["label"].split(r" $\to$")[0])
+                else:
+                    pm.paper(e1, J, net, step)
         draw(e1, "echo_N3000_b8k", r"Echo ($N{=}3k$)", C_E3K)
         draw(e1, "echo_N10000_b8k", r"Echo ($N{=}10k$)", next(n["color"] for n in nets if "10000N" in n["stem"]))
         for run, name, col in (("trained_N50", r"Trained ($N{=}50$)", C_N50), ("trained_N100", r"Trained ($N{=}100$)", pm.C_N100),
@@ -524,14 +568,23 @@ def figure(step=cmp.STEP, path=None, width_1k=True, n1=False, drop_trained=(), s
     return path
 
 
-if __name__ == "__main__":
-    figure()
+def paper_figure():
+    """the paper's version (param_control_b; in the paper param_control_c): docstring"""
     from main.utils import fig_path
-    figure(path=fig_path("compare_matched_params_loglog_joint_panels_n1.png"), n1=True, submission=True,   # John 11-05: one run per
-           drop_trained=SUB_DROP)                                                 # curve, batch 8,000; 11-10: the submission version
     figure(path=(fig_path("compare_matched_params_loglog_joint_panels_n1_no1k.png"), fig_path("param_control_b.pdf"),
                  fig_path("param_control_b.svg")), n1=True, submission=True,     # John 11-10: also the paper's PDF and SVG
            width_1k=False, drop_trained=SUB_DROP + (1000,), camera=True)          # the same without the Trained N = 1k;
     #                                                                               12-17: camera-ready, at the text width
+
+
+if __name__ == "__main__":
+    if "--paper" in sys.argv or not have_logs():                                 # 12-17: without the run logs, the paper's
+        paper_figure()                                                            # version alone, from PAPER_VALUES
+        sys.exit()
+    figure()
+    from main.utils import fig_path
+    figure(path=fig_path("compare_matched_params_loglog_joint_panels_n1.png"), n1=True, submission=True,   # John 11-05: one run per
+           drop_trained=SUB_DROP)                                                 # curve, batch 8,000; 11-10: the submission version
+    paper_figure()
     figure(path=fig_path("compare_matched_params_loglog_joint_panels_no500_no1k.png"), width_1k=False, drop_trained=(500,))   # John 11-08:
     # the trained LSTMs up to N = 400 (1.3M trainable parameters), against the ESNs up to N = 10k (1.2M)   # John 11-04: without the Trained N = 1k
