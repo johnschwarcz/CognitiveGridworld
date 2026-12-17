@@ -5,14 +5,15 @@ to be the ICLR acceptance announcement post").
 Layout, top to bottom, on OpenReview's page colour BG:
 - the two screenshots, scaled to the GIF's width less MARGIN on each side;
 - a thin rule;
-- the post GIF of fig1c_movie_post_scan (STYLE "jumps" or "position"). Its white is tinted to BG (each pixel times
-  BG / 255: exact for white, and within a level for the near-black text). Its hook is set as a section heading (regular
-  weight), so it does not compete with the paper's title above it.
+- the post GIF of fig1c_movie_post_scan, in any of its STYLEs. Its white is tinted to BG (each pixel times BG / 255:
+  exact for white, and within a level for the near-black text). It has no title of its own (fig1c_movie_post.TITLE;
+  John, 17 Dec: "remove the 'Independence must be...' title"); one, if set, is a section heading in regular weight, so
+  it does not compete with the paper's title above it.
 The screenshots are not in the repository: pass them as files (OpenReview's page for the paper, cropped to the header,
 and to the Paper Decision box). The GIF's palette is the animation's (fig1c_movie_post_scan.quantize) plus the
 screenshots' own, median cut to SHOT_COLOURS (no dithering).
 
-    python main/REPLICATION/claude_plots/fig1c_movie_announce.py header.png decision.png out.gif [jumps | position]
+    python main/REPLICATION/claude_plots/fig1c_movie_announce.py header.png decision.png out.gif [STYLE]
 """
 import os
 import sys

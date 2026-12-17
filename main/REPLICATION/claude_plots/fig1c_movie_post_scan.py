@@ -18,7 +18,8 @@ Timing is the movie's (Catmull-Rom between steps, 0.5 s a step), every other fra
 the frames share one palette of COLOURS: GREYS greys for the text, the colour bar's CB_LEVELS viridis steps, and the
 rest median cut from the panels' pixels (no dithering).
 
-    python main/REPLICATION/claude_plots/fig1c_movie_post_scan.py [out.gif] [jumps | fr | position | position_fr]
+    python main/REPLICATION/claude_plots/fig1c_movie_post_scan.py [out.gif] [jumps | fr | position | position_fr |
+                                                                            position_frsplit[_nodes]]
 """
 import os
 import sys
@@ -46,7 +47,9 @@ AA = False                                        # crisp (aliased) lines: anti-
 N_ENVS = 20                                       # the scan's first N_ENVS environments are drawn
 STYLE = "jumps"                                   # the edges' colour: "jumps" (their jump share), "fr" (their
                                                   # factorization regret now), "position" (where they belong),
-                                                  # "position_fr" (that, opacity by FR at the last step)
+                                                  # "position_fr" (that, opacity by FR at the last step),
+                                                  # "position_frsplit" (opacity by FR above the diagonal, by its
+                                                  # inverse below), "position_frsplit_nodes" (that, with dots)
 COLOURS, GREYS, CB_LEVELS = 96, 16, 32           # the GIF's palette (one more index: transparency): greys for the
                                                   # text, the colour bar's even viridis steps, the rest the panels'
 FPS, STEP_S = 25, .5                              # the movie's timing: frames per second, seconds per step
@@ -126,11 +129,13 @@ def lattice():
 CORNERS = {(0, 0): "#2c7bb6", (9, 0): "#d7191c", (0, 9): "#1a9641", (9, 9): "#fdae61"}   # STYLE "position"
 POS_ALPHA = .6                                    # its edges' opacity
 KEY = "Color shows where each estimate belongs"   # its legend, beside a key square of KEY_PX
-KEY_PX = 40
+KEY_PX, KEY_N = 40, 4                             # the key square: KEY_N x KEY_N swatches, colours kept exactly
 FR_RANGE, FR_ALPHA = (.1, 10.), (.08, .9)         # STYLE "position_fr": opacity from FR_ALPHA[0] at <= 0.1 nats to
                                                   # FR_ALPHA[1] at >= 10 nats, log scale (the edge's cells' FR at T)
 LEG_COLOR, LEG_FR = "Color: where each estimate belongs", "Opacity: factorization regret"
 FR_BAR = "Factorization regret (nats)"            # STYLE "fr": the colour bar's label; viridis over log10 FR_RANGE
+LEG_SPLIT = "Opacity: factorization regret above the diagonal, its inverse below"
+DOT_PX = 3.5                                      # "..._nodes": a cell mean's dot (diameter, px)
 RAMP_W, RAMP_H, RAMP_INK = 120, 14, 60            # its legend's ramp: size (px), the grey it runs to
 
 
@@ -141,6 +146,14 @@ def position_rgb(p):
     u, v = p[..., :1] / (R - 1), p[..., 1:2] / (R - 1)
     c = {k: np.array(to_rgb(h)) for k, h in CORNERS.items()}
     return (1 - u) * (1 - v) * c[0, 0] + u * (1 - v) * c[9, 0] + (1 - u) * v * c[0, 9] + u * v * c[9, 9]
+
+
+def key_swatches():
+    """the colour key: (KEY_N, KEY_N, 3) uint8 swatch colours, row 0 at the top (latent B high), and the square
+    (KEY_PX, KEY_PX, 3) they tile"""
+    g = np.linspace(0, R - 1, KEY_N)
+    sw = (255 * position_rgb(np.stack(np.meshgrid(g, g[::-1]), -1))).round().astype(np.uint8)
+    return sw, np.kron(sw, np.ones((KEY_PX // KEY_N, KEY_PX // KEY_N, 1), np.uint8))
 
 
 def fr_cells():
@@ -163,6 +176,27 @@ def fr_alpha(fr):
     """opacity for factorization regret fr (nats): FR_ALPHA's range over FR_RANGE, log scale"""
     u = (np.log10(np.maximum(fr, 1e-12)) - np.log10(FR_RANGE[0])) / np.log10(FR_RANGE[1] / FR_RANGE[0])
     return FR_ALPHA[0] + (FR_ALPHA[1] - FR_ALPHA[0]) * np.clip(u, 0, 1)
+
+
+def fr_split_alpha(fr, x, y):
+    """opacity for factorization regret fr (nats) at true positions (x, y): fr_alpha above the diagonal (y > x),
+    reversed below it (high opacity for low regret), FR_ALPHA's midpoint on it"""
+    a = fr_alpha(fr)
+    out = np.where(y > x, a, FR_ALPHA[0] + FR_ALPHA[1] - a)
+    return np.where(y == x, np.mean(FR_ALPHA), out)
+
+
+def split_legend(put, fig):
+    """fp.LEGEND for the "_frsplit" styles: one row centred under the panels, LEG_COLOR [key square]  LEG_SPLIT"""
+    y = fp.CB_Y + fp.CB_H / 2
+    t = [put(0, y, LEG_COLOR, fp.SIZE["cbar"], color=fp.INK[1], va="center"),
+         put(0, y, LEG_SPLIT, fp.SIZE["cbar"], color=fp.INK[1], va="center")]
+    fig.canvas.draw()
+    w = [a.get_window_extent().width for a in t]
+    x = (fp.X0 + fp.X1) / 2 - (w[0] + 10 + KEY_PX + 48 + w[1]) / 2
+    t[0].set_x(x / fp.W)
+    t[1].set_x((x + w[0] + 10 + KEY_PX + 48) / fp.W)
+    return {"key": int(round(x + w[0] + 10))}
 
 
 def fr_legend(put, fig):
@@ -198,11 +232,25 @@ def panels(data, vmax, fr=None):
     if STYLE == "position_fr":                                                    # opacity: the edge's cells' FR at T
         pos[:, 3] = fr_alpha(fr[:E, :, -1][:, ed].mean(-1).ravel())
         shuffle = np.argsort(pos[:, 3], kind="stable")                           # the highest regret on top
+    elif STYLE == "position_frsplit":                                             # split at the diagonal
+        mid = np.tile(truth[ed].mean(1), (E, 1))
+        pos[:, 3] = fr_split_alpha(fr[:E, :, -1][:, ed].mean(-1).ravel(), mid[:, 0], mid[:, 1])
+        shuffle = np.argsort(pos[:, 3], kind="stable")                           # the most opaque on top
+    nodes = STYLE.endswith("_nodes")
+    if nodes:                                                                     # each cell mean, a dot
+        cell = np.tile(truth, (E, 1))
+        dots = np.concatenate([position_rgb(cell), fr_split_alpha(fr[:E, :, -1].ravel(), cell[:, 0], cell[:, 1])[:, None]],
+                              1)
+        dorder = np.argsort(dots[:, 3], kind="stable")
     fig = plt.figure(figsize=(fp.SO / 100, fp.SO / 100), dpi=100, facecolor="white")
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(*LIM), ax.set_ylim(*LIM), ax.axis("off")
     lc = LineCollection([], linewidths=LW * .72, antialiased=AA, capstyle="round")
     ax.add_collection(lc)
+    if nodes:
+        sc = ax.scatter(np.zeros(len(dots)), np.zeros(len(dots)), s=(DOT_PX * .72) ** 2, c=dots[dorder], lw=0,
+                        antialiased=AA)
+        lc.set_visible(False)
     lat = lattice()
     out = []
     for i, tau in enumerate(taus()):
@@ -210,7 +258,9 @@ def panels(data, vmax, fr=None):
         for a in AGENTS:
             d = data[a]
             seg = blend(d["Xc"], tau, 2)[:, ed].reshape(-1, 2, 2)                 # (E * 180, 2, 2)
-            if STYLE.startswith("position"):
+            if nodes:
+                sc.set_offsets(blend(d["Xc"], tau, 2).reshape(-1, 2)[dorder])
+            elif STYLE.startswith("position"):
                 lc.set_segments(seg[shuffle])
                 lc.set_color(pos[shuffle])
             elif STYLE == "fr":                                                 # FR now, log scale: 0 - 1
@@ -240,17 +290,16 @@ def panels(data, vmax, fr=None):
 
 
 def quantize(frames):
-    """one palette for all frames: GREYS levels of grey for the text, the colour bar's CB_LEVELS viridis colours (STYLE
-    "jumps"), the rest median cut from the panels' pixels (and the key square's); every pixel to its nearest palette
-    colour (no dithering)"""
+    """one palette for all frames: GREYS levels of grey for the text, the colour bar's CB_LEVELS viridis colours (STYLEs
+    "jumps", "fr") or the key's swatches (the "position" STYLEs), the rest median cut from the panels' pixels; every
+    pixel to its nearest palette colour (no dithering)"""
     G = np.round(np.linspace(0, 255, GREYS)).astype(np.int32)
-    keep = fp.VIRIDIS.astype(np.int32) if STYLE in ("jumps", "fr") else np.zeros((0, 3), np.int32)   # colour bar
+    keep = (fp.VIRIDIS.astype(np.int32) if STYLE in ("jumps", "fr") else                              # colour bar
+            key_swatches()[0].reshape(-1, 3).astype(np.int32))                                          # or key
     k = COLOURS - GREYS - len(keep)
     rng = np.random.default_rng(0)
     sample = [np.concatenate([f[fp.PY + 1:fp.PY + 1 + fp.SO, x + 1:x + 1 + fp.SO].reshape(-1, 3)
                               for x in fp.PX])[rng.integers(0, 4 * fp.SO ** 2, 3000)] for f in frames]
-    if STYLE.startswith("position"):                                              # the key square, weighted up
-        sample += [frames[0][fp.CB_Y - KEY_PX // 2:fp.CB_Y + fp.CB_H + KEY_PX // 2].reshape(-1, 3)] * 8
     sample = np.concatenate(sample)
     pal = np.asarray(Image.fromarray(sample[None]).quantize(k, method=Image.Quantize.MEDIANCUT,
                                                            dither=Image.Dither.NONE).getpalette()[:3 * k])
@@ -270,12 +319,14 @@ def render():
     """the GIF's frames (H, W, 3) before quantizing, in STYLE"""
     data = load()
     vmax = float(f"{max(np.percentile(d['cum'][..., -1], 98) for d in data.values()):.2g}")
-    fr = fr_cells() if STYLE in ("fr", "position_fr") else None
+    fr = fr_cells() if STYLE in ("fr", "position_fr") or "_frsplit" in STYLE else None
     if STYLE == "fr":                                                             # the colour bar: log FR
         vmax, fp.VMAX, fp.CBAR = 1., 1., FR_BAR
         fp.CB_TICKS, fp.CB_LABELS = (0, .5, 1), ("0.1", "1", "10")
     elif STYLE == "position_fr":                                                  # the legend: key square and ramp
         fp.LEGEND = fr_legend
+    elif "_frsplit" in STYLE:                                                     # the legend: key square and words
+        fp.LEGEND = split_legend
     elif STYLE == "position":                                                     # the legend: a key square
         fp.CBAR, fp.CB_TICKS, fp.CB_W = KEY, (), KEY_PX
     else:
@@ -287,8 +338,11 @@ def render():
                            for k in range(CB_LEVELS)], np.uint8)
     layers, bar, cb_x = fp.text_layers()
     static = {n: fp.furnish(a.copy(), bar, cb_x, 0.) for n, a in layers.items()}
-    g = (np.arange(KEY_PX) + .5) / KEY_PX * (R - 1)
-    key = (255 * position_rgb(np.stack(np.meshgrid(g, g[::-1]), -1))).round().astype(np.uint8)
+    key = key_swatches()[1]
+    if "_frsplit" in STYLE:
+        y0 = fp.CB_Y + fp.CB_H // 2 - KEY_PX // 2
+        for a in static.values():
+            a[y0:y0 + KEY_PX, cb_x["key"]:cb_x["key"] + KEY_PX] = key
     if STYLE == "position_fr":
         y0, yr = fp.CB_Y + fp.CB_H // 2 - KEY_PX // 2, fp.CB_Y + fp.CB_H // 2 - RAMP_H // 2
         al = fr_alpha(np.geomspace(*FR_RANGE, RAMP_W))

@@ -60,7 +60,8 @@ LEVELS = 64                       # the input's viridis palette: cmap(k / 63), k
 
 # words
 KICKER = None                     # a smaller line above the title, if any
-TITLE = "Independence must be learned, not assumed"
+TITLE = None                      # a title above the panels, if any (John, 17 Dec: "remove the 'Independence must
+                                  # be...' title"; it was "Independence must be learned, not assumed")
 TITLE_WEIGHT = "bold"
 LEGEND = None                     # if set, legend(put, fig) draws the bottom row's legend in place of the colour bar's
                                   # and returns what the caller paints (furnish then draws no colour bar)
@@ -72,20 +73,20 @@ CBAR = "Point estimates that jumped across corners"
 CB_TICKS = (0, .2, .4, .6)
 CB_LABELS = None                  # the ticks' labels, if not percentages of the value
 
-# layout, px from the top left (1.91 : 1, LinkedIn's recommended landscape shape)
-W, H = 1280, 670
+# layout, px from the top left (fig1c_movie_announce stacks the OpenReview screenshots above it)
+W, H = 1280, 548
 M = 24                            # left margin: the title and the clock start here
 X0, GAP = 54, 20                  # the first panel's left frame line; space between frames
 BOX = 285                         # a panel with its frame lines: as wide as its name and description
 SO = BOX - 2                      # the input's S x S data, enlarged to SO x SO
 PX = [X0 + c * (BOX + GAP) for c in range(4)]
 X1 = PX[-1] + BOX                 # right of the last frame
-Y_KICKER, Y_TITLE = 22, 30
-Y_NAME, Y_DESC = 110, 137
-PY = 174                          # the frames' top line
+Y_KICKER, Y_TITLE = 22, 30        # (used only with a KICKER or TITLE)
+Y_NAME, Y_DESC = 30, 57
+PY = 94                           # the frames' top line
 Y_XLAB = PY + BOX + 9
-Y_CLOCK = 538                     # below the panels: the clock's row, then the colour bar's
-CB_Y, CB_H, CB_W, CB_GAP = 586, 16, 400, 16     # the colour bar; its label ends CB_GAP before it, on the same row
+CB_Y, CB_H, CB_W, CB_GAP = 438, 16, 400, 16     # below the panels: the colour bar's row (its label ends CB_GAP before
+Y_CLOCK = 510                     # it), then, last, the clock's row (John: "move the inference step bar to the bottom")
 BAR_H = 8
 # font sizes, px (the feed shows the GIF at about 555 px wide: x 0.43)
 SIZE = dict(kicker=22, title=42, clock=20, name=19, desc=17, label=18, cbar=18, cbtick=16)
@@ -146,7 +147,7 @@ def text_layers():
 
     if KICKER:
         put(M, Y_KICKER, KICKER, SIZE["kicker"], color=MID[1], va="top")
-    title = put(M, Y_TITLE, TITLE, SIZE["title"], weight=TITLE_WEIGHT, color=INK[1], va="top")
+    title = put(M, Y_TITLE, TITLE, SIZE["title"], weight=TITLE_WEIGHT, color=INK[1], va="top") if TITLE else None
     clock = put(M, Y_CLOCK, CLOCK.format(T), SIZE["clock"], color=INK[1], va="center_baseline")
     heads = []
     for c, (name, desc) in enumerate(AGENTS):
@@ -157,7 +158,7 @@ def text_layers():
     put(X0 - 22, PY + BOX / 2, YLAB, SIZE["label"], color=INK[1], ha="center", va="center", rotation=90)
     lab = None if LEGEND else put(0, CB_Y + CB_H / 2, CBAR, SIZE["cbar"], color=INK[1], va="center")
     fig.canvas.draw()
-    assert title.get_window_extent().x1 <= W - M, "the title does not fit on one line"
+    assert title is None or title.get_window_extent().x1 <= W - M, "the title does not fit on one line"
     for h in heads:
         assert h.get_window_extent().width <= BOX, f"{h.get_text()!r} is wider than its panel"
     if LEGEND:
