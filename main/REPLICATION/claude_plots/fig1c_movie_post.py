@@ -62,12 +62,15 @@ LEVELS = 64                       # the input's viridis palette: cmap(k / 63), k
 KICKER = None                     # a smaller line above the title, if any
 TITLE = "Independence must be learned, not assumed"
 TITLE_WEIGHT = "bold"
+LEGEND = None                     # if set, legend(put, fig) draws the bottom row's legend in place of the colour bar's
+                                  # and returns what the caller paints (furnish then draws no colour bar)
 AGENTS = (("Optimal Bayes", "knows how they interact"), ("Recurrent Neural Network", "learned how they interact"),
           ("Naive Bayes", "assumes they're independent"), ("Echo State Network", "fails to learn how they interact"))
 XLAB, YLAB = "Estimated latent A", "Estimated latent B"
 CLOCK = "Inference step = {}"
 CBAR = "Point estimates that jumped across corners"
 CB_TICKS = (0, .2, .4, .6)
+CB_LABELS = None                  # the ticks' labels, if not percentages of the value
 
 # layout, px from the top left (1.91 : 1, LinkedIn's recommended landscape shape)
 W, H = 1280, 670
@@ -152,17 +155,21 @@ def text_layers():
         heads.append(put(cx, Y_DESC, desc, SIZE["desc"], color=MID[1], ha="center", va="top"))
         put(cx, Y_XLAB, XLAB, SIZE["label"], color=INK[1], ha="center", va="top")
     put(X0 - 22, PY + BOX / 2, YLAB, SIZE["label"], color=INK[1], ha="center", va="center", rotation=90)
-    lab = put(0, CB_Y + CB_H / 2, CBAR, SIZE["cbar"], color=INK[1], va="center")
+    lab = None if LEGEND else put(0, CB_Y + CB_H / 2, CBAR, SIZE["cbar"], color=INK[1], va="center")
     fig.canvas.draw()
     assert title.get_window_extent().x1 <= W - M, "the title does not fit on one line"
     for h in heads:
         assert h.get_window_extent().width <= BOX, f"{h.get_text()!r} is wider than its panel"
-    lw = lab.get_window_extent().width                                           # the label, then the bar: one row
-    x = (X0 + X1) / 2 - (lw + CB_GAP + CB_W + 12) / 2                           # centred under the panels
-    lab.set_x(x / W)
-    cb_x = int(round(x + lw + CB_GAP))
-    for p in CB_TICKS:
-        put(cb_x + p / VMAX * CB_W + .5, CB_Y + CB_H + 6, f"{p:.0%}", SIZE["cbtick"], color=SOFT[1], ha="center", va="top")
+    if LEGEND:
+        cb_x = LEGEND(put, fig)
+    else:
+        lw = lab.get_window_extent().width                                       # the label, then the bar: one row
+        x = (X0 + X1) / 2 - (lw + CB_GAP + CB_W + 12) / 2                       # centred under the panels
+        lab.set_x(x / W)
+        cb_x = int(round(x + lw + CB_GAP))
+        for p, tl in zip(CB_TICKS, CB_LABELS or [f"{p:.0%}" for p in CB_TICKS]):
+            put(cb_x + p / VMAX * CB_W + .5, CB_Y + CB_H + 6, tl, SIZE["cbtick"], color=SOFT[1], ha="center",
+                va="top")
     fig.canvas.draw()
     bb = clock.get_window_extent()
     bar = (int(np.ceil(bb.x1)) + 18, X1)
@@ -183,17 +190,18 @@ def furnish(a, bar, cb_x, fade):
     for x in PX:
         a[PY, x:x + BOX] = a[PY + BOX - 1, x:x + BOX] = LINE[0]
         a[PY:PY + BOX, x] = a[PY:PY + BOX, x + BOX - 1] = LINE[0]
-    lev = np.round((np.arange(CB_W) + .5) / CB_W * (LEVELS - 1)).astype(int)    # the bar: value f * VMAX at x
-    col = VIRIDIS[lev]
-    k, tint = faded(fade)
-    col[lev < k] = tint[lev[lev < k]]
-    a[CB_Y:CB_Y + CB_H, cb_x:cb_x + CB_W] = col[None]
-    tri = triangle(CB_H, 12)                                                     # values above VMAX: the top colour
-    sub = a[CB_Y:CB_Y + CB_H, cb_x + CB_W:cb_x + CB_W + tri.shape[1]].astype(float)
-    a[CB_Y:CB_Y + CB_H, cb_x + CB_W:cb_x + CB_W + tri.shape[1]] = np.round(
-        sub * (1 - tri[..., None]) + VIRIDIS[-1] * tri[..., None]).astype(np.uint8)
-    for p in CB_TICKS:
-        a[CB_Y + CB_H:CB_Y + CB_H + 4, cb_x + int(round(p / VMAX * CB_W))] = LINE[0]
+    if not LEGEND:
+        lev = np.round((np.arange(CB_W) + .5) / CB_W * (LEVELS - 1)).astype(int)    # the bar: value f * VMAX at x
+        col = VIRIDIS[lev]
+        k, tint = faded(fade)
+        col[lev < k] = tint[lev[lev < k]]
+        a[CB_Y:CB_Y + CB_H, cb_x:cb_x + CB_W] = col[None]
+        tri = triangle(CB_H, 12)                                                 # values above VMAX: the top colour
+        sub = a[CB_Y:CB_Y + CB_H, cb_x + CB_W:cb_x + CB_W + tri.shape[1]].astype(float)
+        a[CB_Y:CB_Y + CB_H, cb_x + CB_W:cb_x + CB_W + tri.shape[1]] = np.round(
+            sub * (1 - tri[..., None]) + VIRIDIS[-1] * tri[..., None]).astype(np.uint8)
+        for p in CB_TICKS:
+            a[CB_Y + CB_H:CB_Y + CB_H + 4, cb_x + int(round(p / VMAX * CB_W))] = LINE[0]
     yb = Y_CLOCK - BAR_H // 2
     a[yb:yb + BAR_H, bar[0]:bar[1]] = TRACK[0]
     return a

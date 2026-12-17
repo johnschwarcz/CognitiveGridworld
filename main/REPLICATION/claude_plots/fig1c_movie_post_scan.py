@@ -18,7 +18,7 @@ Timing is the movie's (Catmull-Rom between steps, 0.5 s a step), every other fra
 the frames share one palette of COLOURS: GREYS greys for the text, the colour bar's CB_LEVELS viridis steps, and the
 rest median cut from the panels' pixels (no dithering).
 
-    python main/REPLICATION/claude_plots/fig1c_movie_post_scan.py [out.gif] [jumps | position]
+    python main/REPLICATION/claude_plots/fig1c_movie_post_scan.py [out.gif] [jumps | fr | position | position_fr]
 """
 import os
 import sys
@@ -44,7 +44,9 @@ LW, ALPHA, ALPHA_TOP = 1., 1., 1.                # an edge: width (px), opacity 
 AA = False                                        # crisp (aliased) lines: anti-aliased ones moving every frame make
                                                   # the GIF ~2.5x larger (47 vs 18 MB) for a similar picture
 N_ENVS = 20                                       # the scan's first N_ENVS environments are drawn
-STYLE = "jumps"                                   # the edges' colour: "jumps" (their jump share) or "position"
+STYLE = "jumps"                                   # the edges' colour: "jumps" (their jump share), "fr" (their
+                                                  # factorization regret now), "position" (where they belong),
+                                                  # "position_fr" (that, opacity by FR at the last step)
 COLOURS, GREYS, CB_LEVELS = 96, 16, 32           # the GIF's palette (one more index: transparency): greys for the
                                                   # text, the colour bar's even viridis steps, the rest the panels'
 FPS, STEP_S = 25, .5                              # the movie's timing: frames per second, seconds per step
@@ -125,6 +127,11 @@ CORNERS = {(0, 0): "#2c7bb6", (9, 0): "#d7191c", (0, 9): "#1a9641", (9, 9): "#fd
 POS_ALPHA = .6                                    # its edges' opacity
 KEY = "Color shows where each estimate belongs"   # its legend, beside a key square of KEY_PX
 KEY_PX = 40
+FR_RANGE, FR_ALPHA = (.1, 10.), (.08, .9)         # STYLE "position_fr": opacity from FR_ALPHA[0] at <= 0.1 nats to
+                                                  # FR_ALPHA[1] at >= 10 nats, log scale (the edge's cells' FR at T)
+LEG_COLOR, LEG_FR = "Color: where each estimate belongs", "Opacity: factorization regret"
+FR_BAR = "Factorization regret (nats)"            # STYLE "fr": the colour bar's label; viridis over log10 FR_RANGE
+RAMP_W, RAMP_H, RAMP_INK = 120, 14, 60            # its legend's ramp: size (px), the grey it runs to
 
 
 def position_rgb(p):
@@ -136,7 +143,49 @@ def position_rgb(p):
     return (1 - u) * (1 - v) * c[0, 0] + u * (1 - v) * c[9, 0] + (1 - u) * v * c[0, 9] + u * v * c[9, 9]
 
 
-def panels(data, vmax):
+def fr_cells():
+    """each cell's factorization regret at every step, (E, 100, T) float32, nats: the mean over its streams of
+    [FR_g + FR_c] / 2, FR_v = KL(the Optimal's marginal of v || the Naive's), the paper's forward KL, exact from the
+    scan's observations and tables (plot_fig1c_all.fr_streams, as plot_fig1c_measures_movie.fr_both); cached in
+    SCAN/fr_cells.npz"""
+    path = os.path.join(SCAN, "fr_cells.npz")
+    if not os.path.exists(path):
+        sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION")]
+        import plot_fig1c_all as fa
+        meta = np.load(os.path.join(SCAN, "scan_meta.npz"))
+        fr = np.stack([fa.fr_streams(meta["obs"][e], meta["L"][e]).mean(-1).reshape(R * R, M, T).mean(1)
+                       for e in range(len(meta["L"]))]).astype(np.float32)
+        np.savez(path, fr=fr)
+    return np.load(path)["fr"]
+
+
+def fr_alpha(fr):
+    """opacity for factorization regret fr (nats): FR_ALPHA's range over FR_RANGE, log scale"""
+    u = (np.log10(np.maximum(fr, 1e-12)) - np.log10(FR_RANGE[0])) / np.log10(FR_RANGE[1] / FR_RANGE[0])
+    return FR_ALPHA[0] + (FR_ALPHA[1] - FR_ALPHA[0]) * np.clip(u, 0, 1)
+
+
+def fr_legend(put, fig):
+    """fp.LEGEND for STYLE "position_fr": one row centred under the panels, LEG_COLOR [key square]  LEG_FR low [ramp]
+    high -> the key's and the ramp's left edges (px)"""
+    y = fp.CB_Y + fp.CB_H / 2
+    t = [put(0, y, LEG_COLOR, fp.SIZE["cbar"], color=fp.INK[1], va="center"),
+         put(0, y, LEG_FR, fp.SIZE["cbar"], color=fp.INK[1], va="center"),
+         put(0, y, "low", fp.SIZE["cbtick"], color=fp.SOFT[1], va="center"),
+         put(0, y, "high", fp.SIZE["cbtick"], color=fp.SOFT[1], va="center")]
+    fig.canvas.draw()
+    w = [a.get_window_extent().width for a in t]
+    x = (fp.X0 + fp.X1) / 2 - (w[0] + 10 + KEY_PX + 56 + w[1] + 12 + w[2] + 6 + RAMP_W + 6 + w[3]) / 2
+    t[0].set_x(x / fp.W)
+    key = x + w[0] + 10
+    t[1].set_x((key + KEY_PX + 56) / fp.W)
+    t[2].set_x((key + KEY_PX + 56 + w[1] + 12) / fp.W)
+    ramp = key + KEY_PX + 56 + w[1] + 12 + w[2] + 6
+    t[3].set_x((ramp + RAMP_W + 6) / fp.W)
+    return {"key": int(round(key)), "ramp": int(round(ramp))}
+
+
+def panels(data, vmax, fr=None):
     """the four panels at every frame: (n_frames, 4, SO, SO, 3) uint8, the grids on white, the lattice behind. STYLE
     "jumps": an edge's colour is its jump share (viridis, 0 - vmax), drawn in order of value; "position": its colour is
     where it truly belongs (position_rgb of its two cells' true midpoint), drawn in a fixed random order"""
@@ -146,6 +195,9 @@ def panels(data, vmax):
     truth = np.stack([np.repeat(np.arange(R), R), np.tile(np.arange(R), R)], -1).astype(float)
     pos = np.concatenate([np.tile(position_rgb(truth[ed].mean(1)), (E, 1)), np.full((E * len(ed), 1), POS_ALPHA)], 1)
     shuffle = np.random.default_rng(0).permutation(E * len(ed))
+    if STYLE == "position_fr":                                                    # opacity: the edge's cells' FR at T
+        pos[:, 3] = fr_alpha(fr[:E, :, -1][:, ed].mean(-1).ravel())
+        shuffle = np.argsort(pos[:, 3], kind="stable")                           # the highest regret on top
     fig = plt.figure(figsize=(fp.SO / 100, fp.SO / 100), dpi=100, facecolor="white")
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(*LIM), ax.set_ylim(*LIM), ax.axis("off")
@@ -158,9 +210,15 @@ def panels(data, vmax):
         for a in AGENTS:
             d = data[a]
             seg = blend(d["Xc"], tau, 2)[:, ed].reshape(-1, 2, 2)                 # (E * 180, 2, 2)
-            if STYLE == "position":
+            if STYLE.startswith("position"):
                 lc.set_segments(seg[shuffle])
                 lc.set_color(pos[shuffle])
+            elif STYLE == "fr":                                                 # FR now, log scale: 0 - 1
+                f = lin(fr[:E], tau)[:, ed].mean(-1).ravel()
+                v = np.clip(np.log10(np.maximum(f, 1e-12) / FR_RANGE[0]) / np.log10(FR_RANGE[1] / FR_RANGE[0]), 0, 1)
+                o = np.argsort(v, kind="stable")
+                lc.set_segments(seg[o])
+                lc.set_color(cmap(v[o]))
             else:
                 v = lin(d["cum"], tau)[:, ed].mean(-1).ravel()                  # (E * 180,)
                 o = np.argsort(v, kind="stable")
@@ -186,12 +244,12 @@ def quantize(frames):
     "jumps"), the rest median cut from the panels' pixels (and the key square's); every pixel to its nearest palette
     colour (no dithering)"""
     G = np.round(np.linspace(0, 255, GREYS)).astype(np.int32)
-    keep = fp.VIRIDIS.astype(np.int32) if STYLE == "jumps" else np.zeros((0, 3), np.int32)    # the colour bar
+    keep = fp.VIRIDIS.astype(np.int32) if STYLE in ("jumps", "fr") else np.zeros((0, 3), np.int32)   # colour bar
     k = COLOURS - GREYS - len(keep)
     rng = np.random.default_rng(0)
     sample = [np.concatenate([f[fp.PY + 1:fp.PY + 1 + fp.SO, x + 1:x + 1 + fp.SO].reshape(-1, 3)
                               for x in fp.PX])[rng.integers(0, 4 * fp.SO ** 2, 3000)] for f in frames]
-    if STYLE == "position":                                                       # the key square, weighted up
+    if STYLE.startswith("position"):                                              # the key square, weighted up
         sample += [frames[0][fp.CB_Y - KEY_PX // 2:fp.CB_Y + fp.CB_H + KEY_PX // 2].reshape(-1, 3)] * 8
     sample = np.concatenate(sample)
     pal = np.asarray(Image.fromarray(sample[None]).quantize(k, method=Image.Quantize.MEDIANCUT,
@@ -212,7 +270,13 @@ def render():
     """the GIF's frames (H, W, 3) before quantizing, in STYLE"""
     data = load()
     vmax = float(f"{max(np.percentile(d['cum'][..., -1], 98) for d in data.values()):.2g}")
-    if STYLE == "position":                                                       # the legend: a key square
+    fr = fr_cells() if STYLE in ("fr", "position_fr") else None
+    if STYLE == "fr":                                                             # the colour bar: log FR
+        vmax, fp.VMAX, fp.CBAR = 1., 1., FR_BAR
+        fp.CB_TICKS, fp.CB_LABELS = (0, .5, 1), ("0.1", "1", "10")
+    elif STYLE == "position_fr":                                                  # the legend: key square and ramp
+        fp.LEGEND = fr_legend
+    elif STYLE == "position":                                                     # the legend: a key square
         fp.CBAR, fp.CB_TICKS, fp.CB_W = KEY, (), KEY_PX
     else:
         fp.VMAX = vmax                                                           # the colour bar's top, and ticks
@@ -223,15 +287,22 @@ def render():
                            for k in range(CB_LEVELS)], np.uint8)
     layers, bar, cb_x = fp.text_layers()
     static = {n: fp.furnish(a.copy(), bar, cb_x, 0.) for n, a in layers.items()}
+    g = (np.arange(KEY_PX) + .5) / KEY_PX * (R - 1)
+    key = (255 * position_rgb(np.stack(np.meshgrid(g, g[::-1]), -1))).round().astype(np.uint8)
+    if STYLE == "position_fr":
+        y0, yr = fp.CB_Y + fp.CB_H // 2 - KEY_PX // 2, fp.CB_Y + fp.CB_H // 2 - RAMP_H // 2
+        al = fr_alpha(np.geomspace(*FR_RANGE, RAMP_W))
+        ramp = np.round(255 - al * (255 - RAMP_INK)).astype(np.uint8)
+        for a in static.values():
+            a[y0:y0 + KEY_PX, cb_x["key"]:cb_x["key"] + KEY_PX] = key
+            a[yr:yr + RAMP_H, cb_x["ramp"]:cb_x["ramp"] + RAMP_W] = ramp[None, :, None]
     if STYLE == "position":
         y0 = fp.CB_Y + fp.CB_H // 2 - KEY_PX // 2
-        g = (np.arange(KEY_PX) + .5) / KEY_PX * (R - 1)
-        key = (255 * position_rgb(np.stack(np.meshgrid(g, g[::-1]), -1))).round().astype(np.uint8)
         for a in static.values():
             a[fp.CB_Y:fp.CB_Y + fp.CB_H + 4, cb_x:cb_x + KEY_PX + 12] = 255              # the bar furnish drew
             a[y0:y0 + KEY_PX, cb_x:cb_x + KEY_PX] = key
     frames = []
-    for tau, ps in zip(taus(), panels(data, vmax)):
+    for tau, ps in zip(taus(), panels(data, vmax, fr)):
         a = static[int(np.floor(tau + .5)) + 1].copy()
         for x, p in zip(fp.PX, ps):
             a[fp.PY + 1:fp.PY + 1 + fp.SO, x + 1:x + 1 + fp.SO] = p
