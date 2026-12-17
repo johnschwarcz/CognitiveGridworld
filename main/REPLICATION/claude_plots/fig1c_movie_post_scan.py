@@ -143,6 +143,13 @@ RUN_LOW, RUN_HIGH = (.1, .2), (1.5, 3.)           # "runs_frsplit": a run shows 
 RUN_ALPHA, RUN_PX = .5, 2.                        # diagonal) or >= 3 (above), fading out by .2 / 1.5 (log scale)
 LEG_RUNS = "Shown: runs with low factorization regret below the diagonal, high above"
 RUN_PCT_LOW, RUN_PCT_HIGH = (.10, .15), (.85, .90)   # "runs_frsplit_rel": by FR's rank among the runs at the same step
+FR_PER_STEP = True                                # FR's colour / opacity by its percentile among the edges (cells) at
+                                                  # the same moment, of FR then: FR grows with the steps (John, 17 Dec:
+                                                  # "accounting for the fact that average FR grows through time");
+                                                  # False: a fixed log scale over FR_RANGE (and FR at T for opacity)
+FR_BAR_REL = "Factorization regret, percentile at each step"
+LEG_FR_REL = "Opacity: factorization regret, percentile at each step"
+LEG_SPLIT_REL = "Opacity: factorization regret percentile above the diagonal, inverse below"
 LEG_RUNS_REL = "Shown: each step's lowest-regret runs below the diagonal, highest above"
 RAMP_W, RAMP_H, RAMP_INK = 120, 14, 60            # its legend's ramp: size (px), the grey it runs to
 
@@ -196,6 +203,13 @@ def run_alpha(f, up, below):
     return RUN_ALPHA * np.where(below, w_low, np.where(up, w_high, 0.))
 
 
+def pct(x):
+    """each value's percentile among all of x, 0 - 1 (ties in a fixed order)"""
+    u = np.empty(len(x))
+    u[np.argsort(x, kind="stable")] = (np.arange(len(x)) + .5) / len(x)
+    return u
+
+
 def run_alpha_rel(f, up, below):
     """STYLE "runs_frsplit_rel": as run_alpha, but by the run's FR rank among all runs at this time (FR grows with
     the steps): RUN_ALPHA below the diagonal for the lowest RUN_PCT_LOW[0] (fading out by RUN_PCT_LOW[1]), above it
@@ -242,8 +256,8 @@ def split_legend(put, fig):
     LEG_RUNS)"""
     y = fp.CB_Y + fp.CB_H / 2
     t = [put(0, y, LEG_COLOR, fp.SIZE["cbar"], color=fp.INK[1], va="center"),
-         put(0, y, (LEG_RUNS_REL if STYLE.endswith("_rel") else LEG_RUNS) if STYLE.startswith("runs") else LEG_SPLIT,
-             fp.SIZE["cbar"], color=fp.INK[1], va="center")]
+         put(0, y, (LEG_RUNS_REL if STYLE.endswith("_rel") else LEG_RUNS) if STYLE.startswith("runs") else
+             LEG_SPLIT_REL if FR_PER_STEP else LEG_SPLIT, fp.SIZE["cbar"], color=fp.INK[1], va="center")]
     fig.canvas.draw()
     w = [a.get_window_extent().width for a in t]
     x = (fp.X0 + fp.X1) / 2 - (w[0] + 10 + KEY_PX + 48 + w[1]) / 2
@@ -257,7 +271,7 @@ def fr_legend(put, fig):
     high -> the key's and the ramp's left edges (px)"""
     y = fp.CB_Y + fp.CB_H / 2
     t = [put(0, y, LEG_COLOR, fp.SIZE["cbar"], color=fp.INK[1], va="center"),
-         put(0, y, LEG_FR, fp.SIZE["cbar"], color=fp.INK[1], va="center"),
+         put(0, y, LEG_FR_REL if FR_PER_STEP else LEG_FR, fp.SIZE["cbar"], color=fp.INK[1], va="center"),
          put(0, y, "low", fp.SIZE["cbtick"], color=fp.SOFT[1], va="center"),
          put(0, y, "high", fp.SIZE["cbtick"], color=fp.SOFT[1], va="center")]
     fig.canvas.draw()
@@ -282,11 +296,11 @@ def panels(data, vmax, fr=None):
     truth = np.stack([np.repeat(np.arange(R), R), np.tile(np.arange(R), R)], -1).astype(float)
     pos = np.concatenate([np.tile(position_rgb(truth[ed].mean(1)), (E, 1)), np.full((E * len(ed), 1), POS_ALPHA)], 1)
     shuffle = np.random.default_rng(0).permutation(E * len(ed))
-    if STYLE == "position_fr":                                                    # opacity: the edge's cells' FR at T
+    mid = np.tile(truth[ed].mean(1), (E, 1))                                     # each edge's true midpoint
+    if STYLE == "position_fr" and not FR_PER_STEP:                                # opacity: the edge's cells' FR at T
         pos[:, 3] = fr_alpha(fr[:E, :, -1][:, ed].mean(-1).ravel())
         shuffle = np.argsort(pos[:, 3], kind="stable")                           # the highest regret on top
-    elif STYLE == "position_frsplit":                                             # split at the diagonal
-        mid = np.tile(truth[ed].mean(1), (E, 1))
+    elif STYLE == "position_frsplit" and not FR_PER_STEP:                         # split at the diagonal
         pos[:, 3] = fr_split_alpha(fr[:E, :, -1][:, ed].mean(-1).ravel(), mid[:, 0], mid[:, 1])
         shuffle = np.argsort(pos[:, 3], kind="stable")                           # the most opaque on top
     runs = STYLE.startswith("runs")
@@ -301,6 +315,7 @@ def panels(data, vmax, fr=None):
         dots = np.concatenate([position_rgb(cell), fr_split_alpha(fr[:E, :, -1].ravel(), cell[:, 0], cell[:, 1])[:, None]],
                               1)
         dorder = np.argsort(dots[:, 3], kind="stable")
+        c_up, c_diag = cell[:, 1] > cell[:, 0], cell[:, 1] == cell[:, 0]
     fig = plt.figure(figsize=(fp.SO / 100, fp.SO / 100), dpi=100, facecolor="white")
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(*LIM), ax.set_ylim(*LIM), ax.axis("off")
@@ -325,14 +340,31 @@ def panels(data, vmax, fr=None):
                 show = np.nonzero(al > .01)[0]
                 sc.set_offsets(blend(d["X"], tau, 2).reshape(-1, 2)[show])
                 sc.set_facecolors(np.concatenate([rcol[show], al[show, None]], 1))
+            elif nodes and FR_PER_STEP:                                         # each cell's FR percentile now
+                u = pct(lin(fr[:E], tau).ravel())
+                al = np.where(c_up, FR_ALPHA[0] + (FR_ALPHA[1] - FR_ALPHA[0]) * u,
+                              FR_ALPHA[1] - (FR_ALPHA[1] - FR_ALPHA[0]) * u)
+                al = np.where(c_diag, np.mean(FR_ALPHA), al)
+                o = np.argsort(al, kind="stable")
+                sc.set_offsets(blend(d["Xc"], tau, 2).reshape(-1, 2)[o])
+                sc.set_facecolors(np.concatenate([dots[o, :3], al[o, None]], 1))
             elif nodes:
                 sc.set_offsets(blend(d["Xc"], tau, 2).reshape(-1, 2)[dorder])
+            elif STYLE in ("position_fr", "position_frsplit") and FR_PER_STEP:  # each edge's FR percentile now
+                u = pct(lin(fr[:E], tau)[:, ed].mean(-1).ravel())
+                al = FR_ALPHA[0] + (FR_ALPHA[1] - FR_ALPHA[0]) * u
+                if STYLE == "position_frsplit":                                 # its inverse below the diagonal
+                    al = np.where(mid[:, 1] > mid[:, 0], al, FR_ALPHA[0] + FR_ALPHA[1] - al)
+                o = np.argsort(al, kind="stable")
+                lc.set_segments(seg[o])
+                lc.set_color(np.concatenate([pos[o, :3], al[o, None]], 1))
             elif STYLE.startswith("position"):
                 lc.set_segments(seg[shuffle])
                 lc.set_color(pos[shuffle])
-            elif STYLE == "fr":                                                 # FR now, log scale: 0 - 1
+            elif STYLE == "fr":                                                 # FR now: percentile or log scale
                 f = lin(fr[:E], tau)[:, ed].mean(-1).ravel()
-                v = np.clip(np.log10(np.maximum(f, 1e-12) / FR_RANGE[0]) / np.log10(FR_RANGE[1] / FR_RANGE[0]), 0, 1)
+                v = pct(f) if FR_PER_STEP else np.clip(
+                    np.log10(np.maximum(f, 1e-12) / FR_RANGE[0]) / np.log10(FR_RANGE[1] / FR_RANGE[0]), 0, 1)
                 o = np.argsort(v, kind="stable")
                 lc.set_segments(seg[o])
                 lc.set_color(cmap(v[o]))
@@ -391,9 +423,9 @@ def render():
         fr = fr_runs()
         for a, X in load_runs().items():
             data[a]["X"] = X
-    if STYLE == "fr":                                                             # the colour bar: log FR
-        vmax, fp.VMAX, fp.CBAR = 1., 1., FR_BAR
-        fp.CB_TICKS, fp.CB_LABELS = (0, .5, 1), ("0.1", "1", "10")
+    if STYLE == "fr":                                                             # the colour bar: FR
+        vmax, fp.VMAX, fp.CBAR = 1., 1., FR_BAR_REL if FR_PER_STEP else FR_BAR
+        fp.CB_TICKS, fp.CB_LABELS = (0, .5, 1), ("0", "50", "100") if FR_PER_STEP else ("0.1", "1", "10")
     elif STYLE == "position_fr":                                                  # the legend: key square and ramp
         fp.LEGEND = fr_legend
     elif "_frsplit" in STYLE:                                                     # the legend: key square and words
