@@ -110,7 +110,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 if not os.path.exists(os.path.join(ROOT, "main", "utils.py")):        # VS Code interactive may set __file__ = '/undefined'
-    ROOT = "/home/johns/Desktop/CognitiveGridworld"
+    ROOT = os.getcwd()      # the interactive window runs in the workspace folder (12-17: was the desktop's path)
     HERE = os.path.join(ROOT, "main", "REPLICATION", "claude_plots")
 sys.path.insert(0, ROOT)
 sys.path.insert(0, HERE)

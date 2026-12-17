@@ -20,7 +20,7 @@ import os, sys, time
 import numpy as np
 import torch
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))   # this file's clone
-ROOT = os.environ.get("CGW_ROOT", ROOT if os.path.exists(ROOT + "/main/utils.py") else "/home/johns/Desktop/CognitiveGridworld")
+ROOT = os.environ.get("CGW_ROOT", ROOT if os.path.exists(ROOT + "/main/utils.py") else os.getcwd())   # 12-17: was the desktop's path
 sys.path[:0] = [ROOT, ROOT + "/main/REPLICATION", ROOT + "/main/REPLICATION/claude_plots"]
 import td_analysis as td
 import plot_training_dynamics as ptd

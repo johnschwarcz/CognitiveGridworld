@@ -144,7 +144,8 @@ THE PANELS (4 x 5; in brackets the letter in the 4 x 6 figure of 11-11 / 11-12 m
 import os, pickle, sys
 import numpy as np
 
-ROOT = os.environ.get("CGW_ROOT", "/home/johns/Desktop/CognitiveGridworld")
+ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg"); os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
 import matplotlib                                                                          # noqa: E402

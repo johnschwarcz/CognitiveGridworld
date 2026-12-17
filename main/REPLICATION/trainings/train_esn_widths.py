@@ -23,7 +23,8 @@ import random
 import numpy as np
 import torch
 
-ROOT = os.environ.get("CGW_ROOT", "/home/johns/Desktop/CognitiveGridworld")
+ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
 sys.path[:0] = [ROOT] + [os.path.join(ROOT, *p) for p in (["main"], ["main", "bayes"], ["main", "model"])]
 from main.CognitiveGridworld import CognitiveGridworld                            # noqa: E402
 

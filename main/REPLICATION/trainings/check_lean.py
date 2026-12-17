@@ -19,7 +19,8 @@ import tempfile
 import numpy as np
 import torch
 
-ROOT = os.environ.get("CGW_ROOT", "/home/johns/Desktop/CognitiveGridworld")
+ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
 EPISODES, SEED, BATCH = 47, 20261029, 512
 CASES = (("echo_N200", {}), ("joint_trained_N100", {}), ("joint_trained_N100_jl", {}),
          ("joint_echo_N500", dict(hid_dim=200)), ("joint_echo_N500_jl", dict(hid_dim=200)),

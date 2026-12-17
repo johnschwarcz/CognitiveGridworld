@@ -27,11 +27,11 @@ selection of the `archive` tier and of the caches.
    (fig_more_channels.py needs 3.12), and numpy 1.26.4 has wheels only up to Python 3.12.
    The README's `conda create --name CG --file packages.txt` (the same conda packages as an explicit linux-64 spec)
    does not install huggingface_hub, which `fetch` needs: run `pip install huggingface_hub` in that environment.
-2. `export CGW_ROOT=/path/to/your/clone`. Modules take the clone's path from it (most default to
-   `/home/johns/Desktop/CognitiveGridworld`) or find it from their own location. The scripts in
+2. Modules find the clone from their own location (since 12-17; most used to default to the author's
+   `/home/johns/Desktop/CognitiveGridworld`); `export CGW_ROOT=/path/to/a/clone` still overrides that. The scripts in
    `main/REPLICATION/thesis` and `main/REPLICATION/ongoing_research`, and some at the top of `main/REPLICATION`, also
-   need the clone on the import path (`export PYTHONPATH=$CGW_ROOT`); without it they stop at `import main`. `CGW_PY`
-   overrides the python that a few modules use to launch workers. Some scripts in `main/REPLICATION/claude_plots`, and
+   need the clone on the import path (`export PYTHONPATH=/path/to/your/clone`); without it they stop at `import main`.
+   `CGW_PY` overrides the python that a few modules use to launch workers (default: the python running them). Some scripts in `main/REPLICATION/claude_plots`, and
    `trainings/fr_proxy_runs/capture_batches.py`, also use files under `/tmp/claude-1002/`, the scratch directory of an
    earlier session, which the repository does not hold:
    * hidden_bayes_prs.py reads a logit cache there (the one plot_fig1c_pr_logit.py writes) and fails on another

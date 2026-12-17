@@ -8,7 +8,8 @@ original run at the same episode (the replicate's forced last test at 2,004). Ou
 <net>_s20261029_ep<N>/. Usage: run_extend.py <trained|echo> <replicate> [gpu] [N=1005]"""
 import os, sys
 _home = os.path.expanduser("~/cgw")
-ROOT = os.environ.get("CGW_ROOT") or (_home if os.path.isdir(_home) else "/home/johns/Desktop/CognitiveGridworld")
+ROOT = os.environ.get("CGW_ROOT") or (_home if os.path.isdir(_home) else   # ~/cgw on the cluster, else this checkout (12-17: was the desktop's)
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))))
 os.chdir(ROOT)
 net, rep = sys.argv[1], int(sys.argv[2])
 gpu = int(sys.argv[3]) if len(sys.argv) > 3 else 0
