@@ -1,7 +1,9 @@
 # Rebuilt 2026-12-17 from the transcripts of the Claude Code session that wrote it ("cluster training", 2026-11-15/16):
 # every Write and Edit replayed in order. The original is on the local branch zscale-exp of the worktree
-# ~/Desktop/cgw_zscale, never pushed and now unreachable. Below this header is the rebuilt file (no size of the original
-# was recorded); zscale_theory_fig.py draws its panels as the first row of the paper's Var(z) figure.
+# ~/Desktop/cgw_zscale, never pushed and now unreachable. This file's first version in this repository is the rebuilt file
+# (no size of the original was recorded); zscale_theory_fig.py draws its panels as the first row of the paper's Var(z)
+# figure, and on the published values they redraw the published figure's first row exactly. Since (12-17): sizes from
+# zscale_theory_fig.SZ (the camera-ready version), the published values in runs_data and gap_data.
 """What Var(z) does, as a schematic (John 11-15: "Can you also make a schematic showing the effect of embedding dim on
 var(Z) and var(Z) on transfer versus trivial (no gap)?"). Three panels:
   (a) the embedding dimension sets Var(z): 1/d_E in the original task (k, q unit vectors in d_E dimensions), held at 1/30
@@ -25,7 +27,8 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from zscale_theory_fig import (ROOT, BLUE, GREEN, GREY, INK, INK2, RED, SURFACE, TICK, KEY, LABEL, LETTER, dot)  # noqa: E402
+from zscale_theory_fig import (ROOT, BLUE, GREEN, GREY, INK, INK2, RED, SURFACE, TICK, KEY, LABEL, LETTER, dot,  # noqa
+                               SZ, tcol)   # 12-17: sizes when drawing (zscale_theory_fig.main fills SZ), text colours
 
 LOGS = os.path.join(ROOT, "main", "DATA", "experimental", "bayes_gen_zscale")
 OUT = os.path.join(ROOT, "main", "REPLICATION", "figure_bin", "zscale_tradeoff.png")
@@ -98,9 +101,12 @@ def measured_var(rows):
     return cache
 
 
-def runs_data(final_only=True):
-    """the theory figure's runs (|S| >= 50, verdicts at the 0.3 accuracy cut) with their measured Var(z) and gap"""
+def runs_data(final_only=True, rows=None):
+    """the theory figure's runs (|S| >= 50, verdicts at the 0.3 accuracy cut) with their measured Var(z) and gap; rows
+    (12-17): the published values (zscale_theory_fig.load_published), which carry both"""
     from zscale_theory_fig import load, prep
+    if rows is not None:
+        return [r for r in prep(rows, "acc") if r["final"] or not final_only]
     rows = [r for r in prep(load(), "acc") if r["final"] or not final_only]
     var = measured_var(rows)
     for r in rows:
@@ -116,18 +122,23 @@ TITLES = (r"$d_E$ sets Var$(z)$", "cost: pairs needed", r"worth: what knowing $z
 P10 = ([1e-5, 1e-4, 1e-3, 1e-2, 1e-1], [r"$10^{-5}$", r"$10^{-4}$", r"$10^{-3}$", r"$10^{-2}$", r"$10^{-1}$"])
 
 
-def gap_data():
-    """(Var(z) values, gaps) of zscale_gap_sim.py, the Var(z) below which the gap is < GAP_TRIVIAL, the logged gaps"""
-    sim = {1 / float(k): v["joint"] - v["zblind"] for k, v in json.load(open(os.path.join(LOGS, "zscale_gap.json"))).items()}
+def gap_data(published=None):
+    """(Var(z) values, gaps) of zscale_gap_sim.py, the Var(z) below which the gap is < GAP_TRIVIAL, the logged gaps;
+    published (12-17): the published figure's values (zscale_theory_published.json: its gap_sim; no logs)"""
+    if published is not None:
+        sim = {1 / float(k): g for k, g in published["gap_sim"].items()}
+    else:
+        sim = {1 / float(k): v["joint"] - v["zblind"]
+               for k, v in json.load(open(os.path.join(LOGS, "zscale_gap.json"))).items()}
     vs = np.array(sorted(sim))
     gs = np.array([sim[v] for v in vs])
     lv = np.log10(vs)
     i = np.flatnonzero(gs >= GAP_TRIVIAL)[0]
-    return vs, gs, 10 ** np.interp(GAP_TRIVIAL, gs[i - 1:i + 1], lv[i - 1:i + 1]), logged_gaps()
+    return vs, gs, 10 ** np.interp(GAP_TRIVIAL, gs[i - 1:i + 1], lv[i - 1:i + 1]), ({} if published else logged_gaps())
 
 
 def finish(ax):
-    ax.tick_params(labelsize=TICK, length=2.5, colors=INK2)
+    ax.tick_params(labelsize=SZ["tick"], length=SZ["ticklen"], colors=INK2)
     ax.minorticks_off()
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
@@ -136,23 +147,24 @@ def finish(ax):
 def panel_var(ax, runs=None, field="vz", ylab=r"Var$(z)$"):
     """(a) d_E -> Var(z): 1/d_E in the original task, 1/30 scaled; dots = every run's measured Var(z) (its own world)"""
     d = np.logspace(0.4, 5, 200)
-    ax.plot(d, 1 / d, color=GREEN, lw=1.6, zorder=2)
-    ax.plot(d, np.full_like(d, 1 / 30), color=BLUE, lw=1.6, zorder=2)
+    ax.plot(d, 1 / d, color=GREEN, lw=SZ["lw_curve"], zorder=2)
+    ax.plot(d, np.full_like(d, 1 / 30), color=BLUE, lw=SZ["lw_curve"], zorder=2)
     bb, (fw, fh) = ax.get_position(), ax.figure.get_size_inches()   # the line's slope -1 on screen, for its label
     ang = np.degrees(np.arctan2(-bb.height * fh / np.log10(V1 / V0), bb.width * fw / np.log10(1e5 / 2.5)))
-    ax.text(3e3, 1 / 3e3 * 3.2, r"original: $1/d_E$", color=GREEN, fontsize=KEY, ha="center", va="bottom", rotation=ang,
-            rotation_mode="anchor")
-    ax.text(3e3, 1 / 30 * 1.5, "scaled: 1/30", color=BLUE, fontsize=KEY, ha="center", va="bottom")
+    ax.text(3e3, 1 / 3e3 * 3.2, r"original: $1/d_E$", color=tcol(GREEN), fontsize=SZ["key"], ha="center", va="bottom",
+            rotation=ang, rotation_mode="anchor")
+    ax.text(3e3, 1 / 30 * 1.5, "scaled: 1/30", color=tcol(BLUE), fontsize=SZ["key"], ha="center", va="bottom")
     ax.set_xscale("log"); ax.set_yscale("log")
     ax.set_xlim(2.5, 1e5); ax.set_ylim(V0, V1)
     ax.set_xticks([10, 100, 1000, 10000, 100000], ["10", r"$10^2$", r"$10^3$", r"$10^4$", r"$10^5$"])
     ax.set_yticks(*P10)
-    ax.set_xlabel(r"embedding dimension $d_E$", fontsize=LABEL, labelpad=1.5)
-    ax.set_ylabel(ylab, fontsize=LABEL, labelpad=2)
+    ax.set_xlabel(r"embedding dimension $d_E$", fontsize=SZ["label"], labelpad=1.5)
+    ax.set_ylabel(ylab, fontsize=SZ["label"], labelpad=2)
     finish(ax)
     for r in runs or []:                                          # exact positions: a world's runs coincide (+-2%)
         if r.get(field) is not None:
-            ax.plot(r["d"], r[field], "o", ms=5.6, mfc=colour(r), mec=INK, mew=.8, zorder=3)   # John 11-15: "more clear"
+            ax.plot(r["d"], r[field], "o", ms=SZ["ms_var"], mfc=colour(r), mec=INK, mew=SZ["mew_var"], zorder=3)   # John
+                                                                                              # 11-15: "more clear"
 
 
 def panel_cost(ax, runs=None, field="vz", ylab=r"Var$(z)$"):
@@ -165,20 +177,20 @@ def panel_cost(ax, runs=None, field="vz", ylab=r"Var$(z)$"):
         need = partners(v)
     X0, X1 = .35, 1e3
     ax.fill_betweenx(v, np.minimum(need, X1), X1, color=INK2, alpha=.07, lw=0, zorder=1)
-    ax.plot(need, v, color=INK, lw=1.6, zorder=2)
-    ax.text(100, 1e-3, "transfer", color=INK2, fontsize=KEY + .5, ha="center", va="center", style="italic")
-    ax.text(.42, .17, "no transfer", color=INK2, fontsize=KEY + .5, ha="left", va="center", style="italic")
-    ax.text(1.35, 1e-4, r"law: $\sinh(x)/x$", color=INK, fontsize=KEY, ha="left", va="center")
+    ax.plot(need, v, color=INK, lw=SZ["lw_curve"], zorder=2)
+    ax.text(100, 1e-3, "transfer", color=INK2, fontsize=SZ["key2"], ha="center", va="center", style="italic")
+    ax.text(.42, .17, "no transfer", color=INK2, fontsize=SZ["key2"], ha="left", va="center", style="italic")
+    ax.text(1.35, 1e-4, r"law: $\sinh(x)/x$", color=INK, fontsize=SZ["key"], ha="left", va="center")
     ax.set_xscale("log"); ax.set_yscale("log")
     ax.set_xlim(X0, X1); ax.set_ylim(V0, V1)
     ax.set_xticks([1, 10, 100, 1000], ["1", "10", r"$10^2$", r"$10^3$"])
     ax.set_yticks(*P10)
-    ax.set_xlabel(r"$|\mathcal{S}_{\mathrm{Training}}|\,/\,d_E$", fontsize=LABEL, labelpad=1.5)
-    ax.set_ylabel(ylab, fontsize=LABEL, labelpad=2)
+    ax.set_xlabel(r"$|\mathcal{S}_{\mathrm{Training}}|\,/\,d_E$", fontsize=SZ["label"], labelpad=1.5)
+    ax.set_ylabel(ylab, fontsize=SZ["label"], labelpad=2)
     finish(ax)
     for r in sorted(runs or [], key=lambda r: r["off"]):        # exact positions; runs against the law drawn last
         if r.get(field) is not None:
-            dot(ax, (r["S"] - r["S"] // 10) / r["d"], r[field], r, colour(r), ms=3.0, z=5 if r["off"] else 4)
+            dot(ax, (r["S"] - r["S"] // 10) / r["d"], r[field], r, colour(r), ms=SZ["ms_cost"], z=5 if r["off"] else 4)
 
 
 def panel_worth(ax, vs, gs, runs=None, field="vz", xlab=r"Var$(z)$"):
@@ -186,18 +198,20 @@ def panel_worth(ax, vs, gs, runs=None, field="vz", xlab=r"Var$(z)$"):
     (measured). John 11-15: show "Trivial" as red all above the curve and "Transfer" as gray below it"""
     Y1 = .75
     ax.fill_between(vs, gs, Y1, color=RED, alpha=.13, lw=0, zorder=0)       # John 11-15: no gray "Transfer" under it
-    ax.plot(vs, gs, color=INK, lw=1.6, zorder=2)
-    ax.text(3e-5, .55, "Trivial", color=RED, fontsize=KEY + .5, ha="left", va="center", style="italic")
+    ax.plot(vs, gs, color=INK, lw=SZ["lw_curve"], zorder=2)
+    ax.text(3e-5, .55, "Trivial", color=RED, fontsize=SZ["key2"], ha="left", va="center", style="italic")
     ax.set_xscale("log")
     ax.set_xlim(V0, V1); ax.set_ylim(0, Y1)
     ax.set_xticks(*P10)
     ax.set_yticks([0, .25, .5, .75], ["0", ".25", ".5", ".75"])
-    ax.set_xlabel(xlab, fontsize=LABEL, labelpad=1.5)
-    ax.set_ylabel("Optimal $-$ Trivial", fontsize=LABEL, labelpad=2)   # John 11-15: "Optimal", not "Joint"; 23:20 ET: "Trivial"
+    ax.set_xlabel(xlab, fontsize=SZ["label"], labelpad=1.5)
+    ax.set_ylabel("Optimal $-$ Trivial", fontsize=SZ["label"], labelpad=2)   # John 11-15: "Optimal", not "Joint"; 23:20 ET:
+                                                                             # "Trivial"
     finish(ax)
     for r in runs or []:                                          # every run's own gap at its world's Var(z)
         if r.get(field) is not None:
-            ax.plot(r[field], r["gap"], "o", ms=4.6, mfc=colour(r), mec=INK, mew=.6, zorder=3)   # John 11-15: larger
+            ax.plot(r[field], r["gap"], "o", ms=SZ["ms_worth"], mfc=colour(r), mec=INK, mew=SZ["mew_worth"], zorder=3)   # John
+                                                                                              # 11-15: larger
 
 
 def learned(rows):

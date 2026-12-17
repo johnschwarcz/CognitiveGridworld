@@ -1,8 +1,9 @@
 # Rebuilt 2026-12-17 from the transcripts of the Claude Code session that wrote it ("cluster training", 2026-11-15/16):
 # every Write and Edit replayed in order. The original is commit 678bb8f on the local branch zscale-exp of the worktree
-# ~/Desktop/cgw_zscale, never pushed and now unreachable. Below this header is the rebuilt file, byte for byte (29,057
-# bytes, md5 144bba4ec9be8edd0e8301192d8fa5ce: the size the original had on disk). It draws the paper's Var(z) figure
-# (page 46, figure_bin/zscale_theory.pdf: --pdf --final-only).
+# ~/Desktop/cgw_zscale, never pushed and now unreachable. This file's first version in this repository is the rebuilt
+# file, byte for byte (29,057 bytes, md5 144bba4ec9be8edd0e8301192d8fa5ce: the size the original had on disk); on the
+# published values (README.md in main/DATA_light/experimental/bayes_gen_zscale) it redraws the published figure exactly.
+# Since: the camera-ready version, the published values, --submitted and --logs (12-17; the docstring's last part).
 """The Var(z) test against the partner law, in one figure (John 11-15: "Let's combine these into 1 figure ... Can you please
 use filled circles for transfer, hollow circles for failure, and red for off the law"; then "let's make scaled and unscaled
 2 rows and put the heatmap as a third column, also let's just keep |S| = 50 up"). Merges the three candidates of the 11-15
@@ -37,6 +38,22 @@ d_E 60 |S| 250 (1.43), unscaled d_E 20 |S| 1000 seed 0 (6.86; seeds 1-4 transfer
 n), unscaled d_E 20 |S| 1000 (seed 0 of five). By n (cut .2): 148 of 157, none transfers below the law.
 
     python zscale_theory_fig.py [--pdf] [--min-s 50]          -> figure_bin/zscale_theory.png (+ .pdf)
+
+Camera-ready (John 12-17: "polish this figure for the camera ready version. Particularly the readability"; "it is very
+important that we can recreate that figure exactly and update the repo to include the code for doing this"). The paper's
+figure is now drawn at its printed size, 5.5 in wide (the ICLR text width; the published one was drawn 8.18 x 7.26 in and
+printed at x0.672, its type at 3.5-5.7 pt): type at 7-9 pt (PRINT), marks and lines at their printed size, the row-coloured
+text (row titles, d_E labels, "law", the schematic's line names) in darker steps of the row colours (4.6:1 on white; the
+marks keep the colours). --submitted draws the published figure (SUBMITTED: the original sizes and layout), exactly.
+Data: the raw logs were lost with the worktree's computer (the cluster's may still be in ~/cgw_zscale/runs/bayes_gen/ on
+the ELSC cluster). The figure is drawn from PUBLISHED, the values the published figure plots, recovered from its vector
+PDF (exact to the PDF's precision; python main/data_tools.py light-restore puts it in main/DATA); --logs reads raw logs
+instead, as the original did (main/DATA/experimental/bayes_gen_zscale/ and runs/bayes_gen/). (e)'s beeswarm places the
+runs in the published figure's order (beeswarm_order in PUBLISHED): numpy's quicksort leaves the order of equal lambdas
+to the machine's sort, so the original's np.argsort is used only with --logs.
+
+    python zscale_theory_fig.py --pdf --final-only               -> figure_bin/zscale_theory.pdf (camera-ready: the paper's)
+    python zscale_theory_fig.py --pdf --final-only --submitted   -> figure_bin/zscale_theory_submitted.pdf (as published)
 """
 import os, re, sys, glob, json, argparse
 import numpy as np
@@ -56,6 +73,24 @@ HAIR, SHADE, SURFACE = "#d9d8d3", "#eeede9", "#ffffff"
 DIMS = (10, 20, 30, 60, 90)
 TICK, KEY, LABEL, LETTER = 7.5, 7.5, 8.5, 9                    # print sizes (pt), the figure is drawn at 5.5 in
 MS = 4.2                                                       # marker diameter (pt)
+# 12-17 camera-ready: every size in one place. SUBMITTED = the published figure's (drawn 8.18 in wide, printed at x0.672);
+# PRINT = drawn at the printed size, 5.5 in: type 7-9 pt, marks and lines at the published figure's printed sizes (x0.672).
+# Both files of the figure read SZ when they draw (zscale_tradeoff.py too); main() fills it from one preset.
+SUBMITTED = dict(tick=TICK, key=KEY, label=LABEL, letter=LETTER, title=LABEL + 1, rowtitle=LABEL + 1, sup=12, ref=KEY - .5,
+                 key2=KEY + .5, ms=MS, rim=1.5, mew=1.0, lw_law=1.6, lw_v=1.3, lw_hair=.6, lw_sep=1.0, lw_stair=2.6,
+                 lw_halo=5.4, clear_rim=.75, clear_line=.65, ticklen=2.5, cb_ticklen=2, ms_var=5.6, mew_var=.8, ms_cost=3.0,
+                 ms_worth=4.6, mew_worth=.6, lw_curve=1.6, ink={})
+PRINT = dict(tick=7, key=7, label=8, letter=9, title=8, rowtitle=8.5, sup=9, ref=7, key2=7.5, ms=2.8, rim=1.0, mew=.67,
+             lw_law=1.1, lw_v=.9, lw_hair=.4, lw_sep=.67, lw_stair=1.75, lw_halo=3.6, clear_rim=.5, clear_line=.45,
+             ticklen=2, cb_ticklen=1.5, ms_var=3.8, mew_var=.54, ms_cost=2.0, ms_worth=3.1, mew_worth=.4, lw_curve=1.1,
+             ink={"#2a78d6": "#2874d0", "#1baf7a": "#15855d"})   # text steps of BLUE / GREEN, >= 4.6:1 on white
+SZ = dict(SUBMITTED)
+PUBLISHED = os.path.join(LOGS, "zscale_theory_published.json")   # the published figure's values (light file, README.md)
+
+
+def tcol(c):
+    """text in a row colour: its darker step when drawn for print (the colour itself as published)"""
+    return SZ["ink"].get(c, c)
 # the transfer score on the figure (John 11-15: "write the formula for n in the figure"); A = goal accuracy on novel
 # environments of a Bayes observer using the Generator's learned likelihood (plug-in), a z-blind likelihood, or the true one
 # (checked 11-15 against train_bayes_generator.py:299-367: all three are exact Bayes at T = 30 on the same 10,000 novel
@@ -109,6 +144,22 @@ def load(logs=LOGS, min_s=MIN_S):
     return prep(rows, "n")
 
 
+def load_published(path=PUBLISHED, min_s=MIN_S):
+    """the published figure's runs from PUBLISHED (zscale_theory_published.json): one row per run in the order the
+    original read the logs, with the values the figure plots (the plug-in's accuracy, the run's Var(z) and Joint - z-blind
+    gap); all final. The transfer score n is not among them (--metric n needs --logs)"""
+    P = json.load(open(path))
+    rows = []
+    for src, arm, d, S, seed, acc, gap, vz in P["runs"]:
+        if S < min_s:
+            continue
+        var = 1 / 30 if arm == "env" or d == 30 else 1 / d
+        M = S - S // 10
+        rows.append(dict(arm=arm, d=d, S=S, seed=seed, ep=zp.EPISODES, n=None, acc=acc, joint=None, M=M, var=var,
+                         lam=M / need(d, var), lam0=M / (C0 * d), final=True, vz=vz, gap=gap, source=src))
+    return prep(rows, "acc"), P
+
+
 def prep(rows, metric):
     """the plotted value y, the verdict tr (transferred) and off (against the law) for metric "n" (transfer score, cut .2)
     or "acc" (the plug-in's raw goal accuracy, cut ACC_CUT; 11-15: every cut between .26 and .38 gives n's verdicts)"""
@@ -123,11 +174,12 @@ def in_world(r, arm):
     return r["arm"] == arm or r["d"] == 30
 
 
-def dot(ax, x, y, r, col, ms=MS, z=4):
+def dot(ax, x, y, r, col, ms=None, z=4):
     """filled = transfer, hollow = no transfer, in the row's colour (d_E 30 too: John 11-15); faded if still training.
     John 11-15 23:20 ET: "let's remove the red" (runs off the law were red)"""
-    ax.plot(x, y, "o", ms=ms + 1.5, mfc=SURFACE, mec=SURFACE, mew=0, zorder=z - .2, clip_on=False)      # white rim
-    ax.plot(x, y, "o", ms=ms, mfc=col if r["tr"] else SURFACE, mec=col, mew=1.0, alpha=1 if r["final"] else .45,
+    ms = SZ["ms"] if ms is None else ms
+    ax.plot(x, y, "o", ms=ms + SZ["rim"], mfc=SURFACE, mec=SURFACE, mew=0, zorder=z - .2, clip_on=False)      # white rim
+    ax.plot(x, y, "o", ms=ms, mfc=col if r["tr"] else SURFACE, mec=col, mew=SZ["mew"], alpha=1 if r["final"] else .45,
             zorder=z, clip_on=False)
 
 
@@ -143,11 +195,11 @@ def phase(ax, rows, arm, col, lin=False):
     ax.set_xlim(L0, L1)
     ax.set_ylim(D0, D1)
     ax.fill_betweenx(ds, np.minimum(P, L1), L1, color=col, alpha=.10, lw=0, zorder=0)
-    ax.plot(P, ds, color=col, lw=1.6, zorder=2)
+    ax.plot(P, ds, color=col, lw=SZ["lw_law"], zorder=2)
     # John 11-15: the key goes into the panels: the law is named just above where it leaves the panel's top edge (23:20 ET:
     # "let's remove ... 'law if....'": no dashed scaled line in the unscaled row)
     top, above = need(D1, 1 / 30 if arm == "env" else 1 / D1), ax.get_xaxis_transform()
-    ax.text(top, 1.015, "law", transform=above, ha="center", va="bottom", fontsize=KEY, color=col, clip_on=False)
+    ax.text(top, 1.015, "law", transform=above, ha="center", va="bottom", fontsize=SZ["key"], color=tcol(col), clip_on=False)
     cells = {}
     for r in rows:
         if in_world(r, arm):
@@ -166,7 +218,7 @@ def phase(ax, rows, arm, col, lin=False):
         maj, mino = (tr, fl) if len(tr) >= len(fl) else (fl, tr)
         mid, maj = (maj[:1], maj[1:]) if k >= 5 else ([], maj)
         n = k - len(mid)
-        rad = 0 if k == 1 else (.62 if k == 2 else .45 if k <= 4 else .85) * MS * pt
+        rad = 0 if k == 1 else (.62 if k == 2 else .45 if k <= 4 else .85) * SZ["ms"] * pt
         slots = [round(j * n / len(mino)) for j in range(len(mino))]
         free = [i for i in range(n) if i not in slots]
         for r in mid:
@@ -185,7 +237,7 @@ def marker_key(rows):
     then "put the legend above the panel ... 'Transfer, Predicted failure, Unpredicted Failure'"; 11-15 23:15 ET: "let's
     simplify the legend to "Transfer" "Failure" without the predicted unpredicted": red, off the law, is the caption's)"""
     from matplotlib.lines import Line2D
-    g = dict(ls="none", marker="o", ms=MS, mew=1.0)
+    g = dict(ls="none", marker="o", ms=SZ["ms"], mew=SZ["mew"])
     handles = [Line2D([], [], color=INK2, **g), Line2D([], [], color=INK2, mfc=SURFACE, **g)]
     labels = ["Transfer", "Failure"]
     if not all(r["final"] for r in rows):
@@ -194,30 +246,33 @@ def marker_key(rows):
     return handles, labels
 
 
-def beeswarm(a, xs, ys, near=1.12, dodge=1.0):
+def beeswarm(a, xs, ys, near=1.12, dodge=1.0, order=None):
     """x positions with overlapping markers spread sideways in display space, never across (or within x near of) x = 1.
     11-16 (John: "aren't the blue dots showing more false negatives than the heatmaps and vice versa for the green dots?"):
     a marker within its own width of the line straddled it (scaled d_E 90 |S| 250, lambda .95, ten failures; original
     d_E 90 |S| 125, lambda 1.11, ten transfers), so it is moved just clear of the line on its own side (at most ~2 pt, a
-    tenth in lambda), and no sideways step may bring a marker back within that distance"""
+    tenth in lambda), and no sideways step may bring a marker back within that distance. order (12-17): the order in which
+    the markers are placed (the published figure's, PUBLISHED's beeswarm_order); None: the original's argsort, whose order
+    of equal lambdas depends on the machine's sort"""
     pt = a.figure.dpi / 72
     P = a.transData.transform(np.column_stack([xs, ys])) / pt
     one = a.transData.transform([[1, 0]])[0, 0] / pt
-    clear = .5 * MS + .75 + .65                                  # marker radius + white rim + half the line's width (pt)
+    MS_ = SZ["ms"]
+    clear = .5 * MS_ + SZ["clear_rim"] + SZ["clear_line"]        # marker radius + white rim + half the line's width (pt)
     P[:, 0] = np.where(np.abs(P[:, 0] - one) < clear, one + np.where(np.asarray(xs) >= 1, clear, -clear), P[:, 0])
     out, placed = P[:, 0].copy(), []
-    step = .5 * MS
-    for i in np.argsort(-np.abs(np.log(xs))):
+    step = .5 * MS_
+    for i in (np.argsort(-np.abs(np.log(xs))) if order is None else order):
         x0, y0 = P[i]
         close = 1 / near < xs[i] < near
         x = x0
         for k in ([0] if close else [0, 1, -1, 2, -2]):
-            if abs(k) * step > dodge * MS:
+            if abs(k) * step > dodge * MS_:
                 continue
             cand = x0 + k * step
             if (cand - one) * (x0 - one) <= 0 or abs(cand - one) < clear:
                 continue
-            if all(np.hypot(cand - px, y0 - py) >= .9 * MS for px, py in placed):
+            if all(np.hypot(cand - px, y0 - py) >= .9 * MS_ for px, py in placed):
                 x = cand
                 break
         out[i] = x
@@ -225,29 +280,29 @@ def beeswarm(a, xs, ys, near=1.12, dodge=1.0):
     return a.transData.inverted().transform(np.column_stack([out * pt, P[:, 1] * pt]))[:, 0]
 
 
-def collapse(ax, rows, xlim, ylim, col, metric="n"):
+def collapse(ax, rows, xlim, ylim, col, metric="n", order=None):
     """(b, e): transfer n against partners available / needed; the law's line at 1"""
     ax.set_xscale("log")
     ax.set_xlim(*xlim)
     ax.set_ylim(*ylim)
     ax.axvspan(xlim[0], 1, color=SHADE, lw=0, zorder=0)
-    ax.axvline(1, color=INK, lw=1.3, zorder=1)
+    ax.axvline(1, color=INK, lw=SZ["lw_v"], zorder=1)
     # (the transfer cut n = 0.2 is in the caption, not drawn: John 11-15)
     if metric == "n":
         refs = ((0, r"ignores $z$"), (1, "Joint Bayes"))                   # what n measures (John 11-15: "what is n?")
     else:                                                                    # raw accuracy: chance only (John 11-15: "we
         refs = ((.1, "chance"),)                                             # also dont need to indicate joint bayes")
     for y, label in refs:
-        ax.axhline(y, color=HAIR, lw=.6, zorder=0)
+        ax.axhline(y, color=HAIR, lw=SZ["lw_hair"], zorder=0)
         ax.text(.99, y + .012 * (ylim[1] - ylim[0]), label, transform=ax.get_yaxis_transform(), ha="right", va="bottom",
-                fontsize=KEY - .5, color=INK2)
+                fontsize=SZ["ref"], color=INK2)
     lam = np.array([r["lam"] for r in rows])
-    xs = beeswarm(ax, lam, np.array([r["y"] for r in rows]))
+    xs = beeswarm(ax, lam, np.array([r["y"] for r in rows]), order=order)
     assert not np.any((xs >= 1) != (lam >= 1)), "a dodge crossed the line"
     for r, x in zip(rows, xs):          # raw values in the row's colour; only column 1 is classified (John 11-15)
-        ax.plot(x, r["y"], "o", ms=MS + 1.5, mfc=SURFACE, mec=SURFACE, mew=0, zorder=3.8)
-        ax.plot(x, r["y"], "o", ms=MS, mfc=col, mec=col, mew=1.0, alpha=1 if r["final"] else .45, zorder=4)
-    ax.text(1.08, .97, "law", transform=ax.get_xaxis_transform(), ha="left", va="top", fontsize=KEY, color=INK)
+        ax.plot(x, r["y"], "o", ms=SZ["ms"] + SZ["rim"], mfc=SURFACE, mec=SURFACE, mew=0, zorder=3.8)
+        ax.plot(x, r["y"], "o", ms=SZ["ms"], mfc=col, mec=col, mew=SZ["mew"], alpha=1 if r["final"] else .45, zorder=4)
+    ax.text(1.08, .97, "law", transform=ax.get_xaxis_transform(), ha="left", va="top", fontsize=SZ["key"], color=INK)
     ax.set_xticks([.03, .1, .3, 1, 3, 10], [".03", ".1", ".3", "1", "3", "10"])
     ax.set_xticks([], minor=True)
     if metric == "n":
@@ -278,7 +333,7 @@ def heat(ax, rows, arm, cols, cmap, norm, table=False):
                 ax.add_patch(Rectangle((x0 + q * sw, i + pad), sw, 1 - 2 * pad, facecolor=cmap(norm(r["y"])),
                                        edgecolor="none", alpha=1 if r["final"] else .45))
             for q in range(1, len(rs)):       # John 11-15: show how many seeds a cell holds: a white line between stripes
-                ax.plot([x0 + q * sw] * 2, [i + pad, i + 1 - pad], color="white", lw=1.0, zorder=4.5,
+                ax.plot([x0 + q * sw] * 2, [i + pad, i + 1 - pad], color="white", lw=SZ["lw_sep"], zorder=4.5,
                         solid_capstyle="butt")
     xs, ys = [], []
     for i, d in enumerate(dims):
@@ -286,24 +341,25 @@ def heat(ax, rows, arm, cols, cmap, norm, table=False):
         e = next((ci[S] for S in cols if S >= S0), nc)
         xs += [e, e]
         ys += [i, i + 1]
-    ax.plot(xs, ys, color=INK, lw=2.6, solid_joinstyle="miter", zorder=5, clip_on=False,   # John 11-15: "the Law in
-            path_effects=[pe.Stroke(linewidth=5.4, foreground="white"), pe.Normal()])      # column 3 ... more clear"
+    ax.plot(xs, ys, color=INK, lw=SZ["lw_stair"], solid_joinstyle="miter", zorder=5, clip_on=False,   # John 11-15: "the
+            path_effects=[pe.Stroke(linewidth=SZ["lw_halo"], foreground="white"), pe.Normal()])     # Law in column 3 ...
+                                                                                                   # more clear"
     e0 = xs[0]                                                 # the label at the staircase's top end, inside the grid
     ax.text(e0 + (.12 if e0 < nc / 2 else -.12), -.1, "law", ha="left" if e0 < nc / 2 else "right", va="bottom",
-            fontsize=KEY + .5, color=INK, clip_on=False)
+            fontsize=SZ["key2"], color=INK, clip_on=False)
     for p in reds:
         ax.add_patch(p)
-    ax.set_yticks(np.arange(nr) + .5, [str(d) for d in dims], fontsize=TICK)
+    ax.set_yticks(np.arange(nr) + .5, [str(d) for d in dims], fontsize=SZ["tick"])
     for t, d in zip(ax.get_yticklabels(), dims):
-        t.set_color(BLUE if arm == "env" else GREEN)
+        t.set_color(tcol(BLUE if arm == "env" else GREEN))
     ax.tick_params(axis="y", length=0, pad=2)
     # John 11-15: "get rid of L everywhere now, simplify the heatmap xlabels": one row, the training variables
     # |S| - |S| // 10 (test_states = |S| // 10 held out)
-    ax.set_xticks(np.arange(nc) + .5, [str(S - S // 10) for S in cols], fontsize=TICK)
+    ax.set_xticks(np.arange(nc) + .5, [str(S - S // 10) for S in cols], fontsize=SZ["tick"])
     ax.tick_params(axis="x", length=0, pad=2)
     if table:
-        ax.set_xlabel(r"$|\mathcal{S}_{\mathrm{Training}}|$", fontsize=LABEL, labelpad=2)
-    ax.set_ylabel(r"$d_E$", fontsize=LABEL, labelpad=2)
+        ax.set_xlabel(r"$|\mathcal{S}_{\mathrm{Training}}|$", fontsize=SZ["label"], labelpad=2)
+    ax.set_ylabel(r"$d_E$", fontsize=SZ["label"], labelpad=2)
 
 
 def main():
@@ -317,11 +373,24 @@ def main():
                     help="column 1 with d_E on a log axis (log-log), the earlier look")
     ap.add_argument("--final-only", action="store_true", help="leave out runs still training (no faded markers)")
     ap.add_argument("--no-schematic", action="store_true", help="without the first row (zscale_tradeoff.py's panels)")
+    ap.add_argument("--submitted", action="store_true",     # 12-17
+                    help="the published figure: its sizes and layout (drawn 8.18 in wide) -> zscale_theory_submitted")
+    ap.add_argument("--logs", action="store_true",          # 12-17
+                    help="read the raw logs (main/DATA/.../bayes_gen_zscale, runs/bayes_gen), not PUBLISHED")
     a = ap.parse_args()
-    a.out = a.out or (OUT if a.metric == "acc" else OUT.replace(".png", "_n.png"))
-    if a.log_de and a.out == OUT:
-        a.out = OUT.replace(".png", "_loglog.png")
-    rows = prep(load(min_s=a.min_s), a.metric)
+    out0 = OUT.replace(".png", "_submitted.png") if a.submitted else OUT
+    a.out = a.out or (out0 if a.metric == "acc" else out0.replace(".png", "_n.png"))
+    if a.log_de and a.out == out0:
+        a.out = out0.replace(".png", "_loglog.png")
+    SZ.clear()
+    SZ.update(SUBMITTED if a.submitted else PRINT)
+    if a.logs:
+        rows, P = prep(load(min_s=a.min_s), a.metric), None
+    else:
+        if a.metric == "n":
+            sys.exit("--metric n needs the raw logs (--logs): the published values hold the plug-in's accuracy, not n")
+        rows, P = load_published(min_s=a.min_s)
+        rows = prep(rows, a.metric)
     if a.final_only:
         rows = [r for r in rows if r["final"]]
     import matplotlib
@@ -340,14 +409,27 @@ def main():
     # to its 5.5 in text width, so every inch of width saved enlarges the print (9.6 -> 8.2 in wide: text and markers 17%
     # larger). Panels 2.5 -> 2.1 in (column 1's |S_Training| axis now ends at 1,300, so its cells keep their spacing),
     # gaps and margins cut to what the labels need; vertical: header, titles, x labels and letters closer
-    L = .46
-    PW, G1, CW, G2, HW, G3, CBW = 2.1, .42, 2.1, .42, 2.1, .08, .08
-    W = L + PW + G1 + CW + G2 + HW + G3 + CBW + .42
-    HEAD = .32 if a.metric == "acc" else .54                 # the law (+ n's formula); the key sits in column 1's gap
-    RT, PH, XL, GAPR, LET = .24, 1.5, .4, .04, .2             # row title, panel, x labels, row gap, letters
-    # John 11-15: "add the new schematics as a new first row of the main figure": zscale_tradeoff.py's three panels (d_E sets
-    # Var(z), what transfer costs, what it is worth) in the same columns; titles, x labels + letters, gap to the data rows
-    ST, SXL, SGAP = .26, XL + LET, .06
+    # 12-17 camera-ready: the same layout at the printed width, 5.5 in (gaps and rows sized for 7-9 pt type); the panels
+    # take what the gaps leave
+    if a.submitted:
+        L = .46
+        PW, G1, CW, G2, HW, G3, CBW = 2.1, .42, 2.1, .42, 2.1, .08, .08
+        W = L + PW + G1 + CW + G2 + HW + G3 + CBW + .42
+        HEAD = .32 if a.metric == "acc" else .54             # the law (+ n's formula); the key sits in column 1's gap
+        RT, PH, XL, GAPR, LET = .24, 1.5, .4, .04, .2         # row title, panel, x labels, row gap, letters
+        # John 11-15: "add the new schematics as a new first row of the main figure": zscale_tradeoff.py's three panels (d_E
+        # sets Var(z), what transfer costs, what it is worth) in the same columns; titles, x labels + letters, gap to the
+        # data rows
+        ST, SXL, SGAP = .26, XL + LET, .06
+        KEYX, KEYY, SUPY, LETY, SLETY, RTY, STY = -.04, .19, .06, .05, .05, .45, .45
+    else:
+        L, G1, G2, G3, CBW, R = .44, .40, .40, .05, .07, .34
+        W = 5.5
+        PW = CW = HW = (W - L - G1 - G2 - G3 - CBW - R) / 3
+        HEAD = .24
+        RT, PH, XL, GAPR, LET = .21, 1.0, .32, .04, .19
+        ST, SXL, SGAP = .2, XL + LET, .05
+        KEYX, KEYY, SUPY, LETY, SLETY, RTY, STY = -.04, .13, .04, .03, .03, .45, .45
     SCH = 0 if a.no_schematic else ST + PH + SXL + SGAP
     H = HEAD + SCH + 2 * (RT + PH + XL) + GAPR + LET
     fig = plt.figure(figsize=(W, H), facecolor=SURFACE)
@@ -359,6 +441,8 @@ def main():
     xlim = (lam.min() / 1.4, lam.max() * 1.4)
     ylim = (ys.min() - .08, max(1, ys.max()) + .1) if a.metric == "n" else (0, .85)
     cmap = matplotlib.colormaps["viridis"]
+    # the published figure's placement order in (e) (per row: its runs in the order read), when these are its runs
+    orders = (P["beeswarm_order"] if P is not None and a.min_s == P["min_s"] and len(rows) == len(P["runs"]) else {})
     norm = matplotlib.colors.Normalize(0, 1) if a.metric == "n" else matplotlib.colors.Normalize(.1, .8)
     ylab = r"transfer $n$" if a.metric == "n" else "Accuracy"   # John 11-15: "just go with Accuracy"
     axes = []
@@ -371,43 +455,46 @@ def main():
         ap_, ac, ah = ax_(xp, ytop, PW, PH), ax_(xc, ytop, CW, PH), ax_(xh, ytop, HW, PH)
         world = [r for r in rows if in_world(r, arm)]
         phase(ap_, rows, arm, col, lin=not a.log_de)
-        collapse(ac, world, xlim, ylim, col, a.metric)
+        collapse(ac, world, xlim, ylim, col, a.metric, order=orders.get(arm))
         heat(ah, rows, arm, cols, cmap, norm, table=True)
-        fig.text(.5, (H - ytop + RT * .45) / H, title, ha="center", va="center", fontsize=LABEL + 1, color=col,
-                 fontweight="bold")
-        ap_.set_ylabel(r"embedding dimension $d_E$", fontsize=LABEL, labelpad=2)
-        ac.set_ylabel(ylab, fontsize=LABEL, labelpad=1)
+        fig.text(.5, (H - ytop + RT * RTY) / H, title, ha="center", va="center", fontsize=SZ["rowtitle"],
+                 color=tcol(col), fontweight="bold")
+        ap_.set_ylabel(r"embedding dimension $d_E$", fontsize=SZ["label"], labelpad=2)
+        ac.set_ylabel(ylab, fontsize=SZ["label"], labelpad=1)
         for ax in (ap_, ac):
-            ax.tick_params(labelsize=TICK, length=2.5, colors=INK2)
+            ax.tick_params(labelsize=SZ["tick"], length=SZ["ticklen"], colors=INK2)
             for s in ("top", "right"):
                 ax.spines[s].set_visible(False)
-        ap_.set_xlabel(r"$|\mathcal{S}_{\mathrm{Training}}|$", fontsize=LABEL, labelpad=1.5)
-        ac.set_xlabel(r"$|\mathcal{S}_{\mathrm{Training}}|\,/\,(d_E\,\sinh(x)\,/\,x)$", fontsize=LABEL, labelpad=1.5)
+        ap_.set_xlabel(r"$|\mathcal{S}_{\mathrm{Training}}|$", fontsize=SZ["label"], labelpad=1.5)
+        ac.set_xlabel(r"$|\mathcal{S}_{\mathrm{Training}}|\,/\,(d_E\,\sinh(x)\,/\,x)$", fontsize=SZ["label"], labelpad=1.5)
         if k == 1:                                               # the column letters, under the bottom row only
             for ax, letter in zip((ap_, ac, ah), "abc" if a.no_schematic else "def"):
                 p = ax.get_position()
-                fig.text((p.x0 + p.x1) / 2, .05 / H, f"({letter})", ha="center", va="bottom", fontsize=LETTER,
+                fig.text((p.x0 + p.x1) / 2, LETY / H, f"({letter})", ha="center", va="bottom", fontsize=SZ["letter"],
                          family="DejaVu Sans")
         axes.append((ap_, ac, ah))
     if not a.no_schematic:
         import zscale_tradeoff as zt
-        vs, gs, v_triv, logs = zt.gap_data()
+        zt.SZ.clear()
+        zt.SZ.update(SZ)                                     # the sizes this figure is drawn at (its own copy of SZ)
+        vs, gs, v_triv, logs = zt.gap_data(P)
         ytop = HEAD + ST
         sa = [ax_(x, ytop, w, PH) for x, w in ((xp, PW), (xc, CW), (xh, HW))]
-        runs = zt.runs_data(final_only=a.final_only)               # John 11-15: "all of the data in all 3"
+        runs = zt.runs_data(final_only=a.final_only,               # John 11-15: "all of the data in all 3"
+                            rows=None if P is None else [dict(r) for r in rows])
         zt.panel_var(sa[0], runs)
         zt.panel_cost(sa[1], runs)
         zt.panel_worth(sa[2], vs, gs, runs)
         for ax, title, letter in zip(sa, zt.TITLES, "abc"):
             p = ax.get_position()
-            fig.text((p.x0 + p.x1) / 2, (H - HEAD - ST * .45) / H, title, ha="center", va="center", fontsize=LABEL + 1,
+            fig.text((p.x0 + p.x1) / 2, (H - HEAD - ST * STY) / H, title, ha="center", va="center", fontsize=SZ["title"],
                      color=INK, fontweight="bold")
-            fig.text((p.x0 + p.x1) / 2, (H - (ytop + PH + SXL - .05)) / H, f"({letter})", ha="center", va="bottom",
-                     fontsize=LETTER, family="DejaVu Sans")
+            fig.text((p.x0 + p.x1) / 2, (H - (ytop + PH + SXL - SLETY)) / H, f"({letter})", ha="center", va="bottom",
+                     fontsize=SZ["letter"], family="DejaVu Sans")
     # column 1's key in one line above its top panel, clear of the "law" label at the panel's top edge
     p = axes[0][0].get_position()
-    fig.legend(*marker_key(rows), loc="lower left", bbox_to_anchor=(p.x0 - .04 / W, p.y1 + .19 / H), ncol=5,
-               frameon=False, fontsize=KEY, handletextpad=.25, handlelength=1.0, columnspacing=1.1, borderpad=0,
+    fig.legend(*marker_key(rows), loc="lower left", bbox_to_anchor=(p.x0 + KEYX / W, p.y1 + KEYY / H), ncol=5,
+               frameon=False, fontsize=SZ["key"], handletextpad=.25, handlelength=1.0, columnspacing=1.1, borderpad=0,
                borderaxespad=0)
     # one colour bar for both heat maps
     top, bot = axes[0][2].get_position(), axes[1][2].get_position()
@@ -417,9 +504,9 @@ def main():
         cb.set_ticks([0, .5, 1], labels=["0", "0.5", "1"])
     else:
         cb.set_ticks([.1, .3, .5, .7], labels=["0.1", "0.3", "0.5", "0.7"])
-    cb.ax.tick_params(labelsize=TICK, length=2)
+    cb.ax.tick_params(labelsize=SZ["tick"], length=SZ["cb_ticklen"])
     cb.outline.set_visible(False)
-    cb.set_label(ylab, fontsize=LABEL, labelpad=1)
+    cb.set_label(ylab, fontsize=SZ["label"], labelpad=1)
 
     # header: the law, the transfer score, then one key
     # John 11-15 ("where do the magic 8 and 10 come from?"): 8 pi^2 z0^2 = 2 Var(2 pi z) (2 pi: the likelihood is periodic
@@ -429,10 +516,10 @@ def main():
     # variable per training environment); later: a subscript, and the formula in place of P ("we dont need 'Partners
     # needed' since that is the law")
     # John 11-16: "can you please capitalize "Transfer when" and make this text larger?" (was LABEL + 1)
-    fig.text(.5, 1 - .06 / H, r"Transfer when $|\mathcal{S}_{\mathrm{Training}}| > d_E\,\sinh(x)\,/\,x$,   "
-             r"$x = 2\,\mathrm{Var}(2\pi z)$", ha="center", va="top", fontsize=12)
+    fig.text(.5, 1 - SUPY / H, r"Transfer when $|\mathcal{S}_{\mathrm{Training}}| > d_E\,\sinh(x)\,/\,x$,   "
+             r"$x = 2\,\mathrm{Var}(2\pi z)$", ha="center", va="top", fontsize=SZ["sup"])
     if a.metric == "n":
-        fig.text(.5, 1 - .3 / H, N_FORMULA, ha="center", va="top", fontsize=LABEL)
+        fig.text(.5, 1 - .3 / H, N_FORMULA, ha="center", va="top", fontsize=SZ["label"])
     # (John 11-15: the markers' key goes to the caption: filled = predicted transfer, hollow = predicted failure, red =
     # unpredicted failure; the lines are named in the panels)
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
@@ -448,15 +535,17 @@ def main():
           f"{len({(r['arm'] if r['d'] != 30 else 'both', r['d'], r['S']) for r in rows})} cells; "
           f"{sum(not r['off'] for r in rows)} of {len(rows)} on the law's side")
     lo, hi = [r for r in rows if r["lam"] < 1], [r for r in rows if r["lam"] >= 1]
-    print(f"  {sum(r['n'] >= CUT for r in lo)} of {len(lo)} below the need transfer, {sum(r['n'] >= CUT for r in hi)} of "
-          f"{len(hi)} at or above it; control need = 2.63 d_E: "
-          f"{sum((r['n'] >= CUT) != (r['lam0'] >= 1) for r in rows)} of {len(rows)} on the wrong side")
+    if all(r["n"] is not None for r in rows):                # (the published values carry the accuracy, not n)
+        print(f"  {sum(r['n'] >= CUT for r in lo)} of {len(lo)} below the need transfer, {sum(r['n'] >= CUT for r in hi)} "
+              f"of {len(hi)} at or above it; control need = 2.63 d_E: "
+              f"{sum((r['n'] >= CUT) != (r['lam0'] >= 1) for r in rows)} of {len(rows)} on the wrong side")
     for name, arm in (("z scaled", "env"), ("unscaled", "none")):
         w = [r for r in rows if in_world(r, arm)]
         print(f"  {name} row (with d_E 30): {len(w)} runs, {sum(r['off'] for r in w)} off the law")
     for r in rows:
         if r["off"]:
-            print(f"  off the law: {r['arm']} d_E {r['d']} |S| {r['S']} seed {r['seed']}: lambda {r['lam']:.2f}, n {r['n']:.3f}")
+            print(f"  off the law: {r['arm']} d_E {r['d']} |S| {r['S']} seed {r['seed']}: lambda {r['lam']:.2f}, "
+                  + (f"n {r['n']:.3f}" if r["n"] is not None else f"accuracy {r['acc']:.4f}"))
 
 
 if __name__ == "__main__":

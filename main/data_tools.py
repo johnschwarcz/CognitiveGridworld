@@ -39,7 +39,8 @@ LIGHT_CAP = 5_000_000                                          # bytes per file 
 LIGHT_EXTRA = ("experimental/training_dynamics/through_training/chaos/pairs_ratio.npz",
                "experimental/training_dynamics/through_training/flips/ratio/*.npz",
                "experimental/training_dynamics/through_training/jumps/synthesis.npz",
-               "experimental/training_dynamics/through_training/latent/synthesis.npz")
+               "experimental/training_dynamics/through_training/latent/synthesis.npz",
+               "experimental/bayes_gen_zscale/README.md")     # 12-17: what the Var(z) figure's published values are
 CKPT = (".pth", ".pt")
 
 

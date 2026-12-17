@@ -1,6 +1,8 @@
 cache/calibration_ctx3.npz
 cache/matched_params_bounds.npz
 cache/sanity_default_reps.npz
+experimental/bayes_gen_zscale/README.md
+experimental/bayes_gen_zscale/zscale_theory_published.json
 experimental/clf_scratch/swap/swap_results.json
 experimental/cluster_runs/acc_through_training.npz
 experimental/cluster_runs/final_cut.json

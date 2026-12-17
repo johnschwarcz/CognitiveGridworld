@@ -15,3 +15,4 @@ Every file is a copy of the output of the script that makes it, rendered with ma
 | `fig12_default_rcc_paper_top.pdf` | 31 | `claude_plots/fig12_default_rcc.py --paper --top-only` | `figure_bin/fig12_default_rcc_paper_top.pdf` |
 | `fig_fr_proxy_big3e_final2.pdf` | 35 | `claude_plots/fig_fr_proxy.py --paper` | `figure_bin/fig_fr_proxy_big3e_final.pdf` |
 | `fig_fr_theory_all_4x4.pdf` | 40 | `claude_plots/fr_theory_figure.py 4x4` (`4x4 wide`: the submitted drawing) | `figure_bin/fig_fr_theory_all_4x4.pdf` |
+| `zscale_theory.pdf` | 46 | `claude_plots/zscale_theory_fig.py --pdf --final-only` (`--submitted`: the published drawing) | `figure_bin/zscale_theory.pdf` |
