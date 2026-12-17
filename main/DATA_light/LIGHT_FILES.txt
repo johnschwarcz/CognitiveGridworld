@@ -1,12 +1,15 @@
 cache/calibration_ctx3.npz
 cache/matched_params_bounds.npz
+cache/param_control_paper_values.npz
 cache/sanity_default_reps.npz
+experimental/bayes_gen_fr/bayes_gen_fr_div_band_e30k_values.json
 experimental/bayes_gen_zscale/README.md
 experimental/bayes_gen_zscale/zscale_theory_published.json
 experimental/clf_scratch/swap/swap_results.json
 experimental/cluster_runs/acc_through_training.npz
 experimental/cluster_runs/final_cut.json
 experimental/cluster_runs/jsonl/cluster_status.json
+experimental/esn_convex/esn_convex_paper_values.json
 experimental/esn_convex/paper.json
 experimental/esn_convex/shared_linear/result.json
 experimental/esn_learnability/checks_11-11/per_env.npz
@@ -59,6 +62,7 @@ experimental/fig1/belief_time.npz
 experimental/fig1/fr_corr_implied.npz
 experimental/fig1/scratch_code_2026-10-18_19/joint_esn/A_behaviour/results.json
 experimental/fig1/scratch_code_2026-10-18_19/joint_esn/C_capacity/checks.json
+experimental/fig12_default_rcc/fig12_default_rcc_paper_values.json
 experimental/fig13_embeddings/measures.json
 experimental/fig13_embeddings/z_gen60k_lr4_s0.npz
 experimental/fig1c/distances_fr.npz
@@ -96,6 +100,7 @@ experimental/fr_definition/fr_correct_fresh.npz
 experimental/fr_definition/fr_logged_implied.npz
 experimental/fr_definition/manifold_fr_sym.npz
 experimental/fr_definition/published.npz
+experimental/fr_proxy/fig_fr_proxy_big3_paper_values.npz
 experimental/fr_proxy/fr_proxy_positions.npz
 experimental/fr_proxy/fr_proxy_single20k_acc.npz
 experimental/fr_proxy/fr_proxy_single20k_perstep_acc.npz
@@ -113,6 +118,7 @@ experimental/fr_proxy/fr_proxy_training_single20k_perstep.npz
 experimental/fr_proxy/fr_proxy_training_single20k_shuffle.npz
 experimental/fr_theory/additions/dip_sim.npz
 experimental/fr_theory/additions/horizon_scaling.npz
+experimental/fr_theory/fr_theory_4x4_paper_values.json
 experimental/fr_theory/fr_theory_observer_fixture.npz
 experimental/fr_theory/observables/observables.npz
 experimental/interaction_bounds/analyses/joint_esn_extension/runs/joint_scratch_zero/status.json
