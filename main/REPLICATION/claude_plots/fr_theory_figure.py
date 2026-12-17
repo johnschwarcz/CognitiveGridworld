@@ -10,6 +10,8 @@ of fig_fr_threshold and fig_fr_candidates (fr_theory_additions.py); the panels o
     python fr_theory_figure.py      seconds.  Reads the caches of fr_theory.py and fr_theory_additions.py and never rebuilds one:
                                     a missing or stale cache stops it (run `fr_theory.py all` / `fr_theory_additions.py data` first).
     outputs: figure_bin/fig_fr_theory_all.png + .pdf; the same and 300-dpi crops per row in main/DATA/experimental/fr_theory.
+    python fr_theory_figure.py 4x4  the paper's figure (fig_fr_theory_all_4x4), camera-ready (12-17): drawn at its printed size, 5.5 x 6.19 in
+                                    (PRINT_4x4), for \\includegraphics[width=\\textwidth]; `4x4 wide`: the 8.09 x 7.70 in drawing of 11-16.
     python fr_theory_figure.py numbers   the values behind every statement of the theory text (FR_theory_block_v17.tex, which quotes
                                     none) about a panel; read-only, seconds.
 
@@ -302,6 +304,18 @@ def decimals(ax, d, axis="y"): (ax.yaxis if axis == "y" else ax.xaxis).set_major
 def se_p(p, n): return np.sqrt(np.maximum(p * (1 - p), 1.0 / n) / n)                 # binomial SEM (floored at one count)
 
 
+def pr(a, b):
+    """b in the camera-ready 4 x 4 (PRINT_4x4: drawn at its printed size, every panel 0.91 in wide), a everywhere else"""
+    return b if CTX.get("print") else a
+
+
+def rowwise(h, ncol):
+    """handles in the order that makes a legend of ncol columns (filled column by column) read row by row (print: two-row keys)"""
+    if not CTX.get("print"): return h
+    nrow = -(-len(h) // ncol); cols = [[h[r * ncol + c] for r in range(nrow) if r * ncol + c < len(h)] for c in range(ncol)]
+    return [x for col in cols for x in col]
+
+
 def axsize(ax):
     """Width and height of an axes in inches (rows differ in height: PH_ROW)."""
     f = ax.figure; b = ax.get_position(); return b.width * f.get_figwidth(), b.height * f.get_figheight()
@@ -465,10 +479,10 @@ def p_sw_anatomy_k0(ax, C):
     """The trap-free interaction set (lambda = 2): E[FR_t] = Naive term - Joint term (N~_t - Lambda_t); it peaks at .097 nats at step 220 and is back at
     .072 at step 500, .031 at 1,000, 1e-3 at 3,000 (the return to zero is on the log axes of the third and fourth panels; 500 steps keep
     the two terms, which resolve within 200 steps, legible).  Inset: E[FR_t] magnified, with every second marker."""
-    S, an, sm, mf = _sw_anatomy(ax, C, "a"); ax.set_ylim(-1.15, 0.95); ax.set_yticks([-1.0, -0.5, 0.0, 0.5]); T = len(an["FR"]) - 1
+    S, an, sm, mf = _sw_anatomy(ax, C, "a"); ax.set_ylim(-1.15, pr(0.95, 1.65)); ax.set_yticks([-1.0, -0.5, 0.0, 0.5]); T = len(an["FR"]) - 1
     ax.legend(handles=[h_both(F.INK, r"$\mathbb{E}[\mathrm{FR}_t]$ = sum of"), h_both(F.AQUA, "Joint term"),
-                       Patch(color=pastel(F.ORANGE), lw=0, label="Naive term")], loc="upper right", handlelength=1.7)
-    w, h = axsize(ax); IW, IH = 0.70, 0.50; ins = ax.inset_axes([1 - IW / w - 0.03, 0.045, IW / w, IH / h]); ins.grid(False)       # in the empty lower right
+                       Patch(color=pastel(F.ORANGE), lw=0, label="Naive term")], loc="upper right", handlelength=pr(1.7, 1.3))
+    w, h = axsize(ax); IW, IH = pr((0.70, 0.50), (0.42, 0.24)); ins = ax.inset_axes([1 - IW / w - 0.03, 0.045, IW / w, IH / h]); ins.grid(False)       # in the empty lower right
     theory(ins, np.arange(T + 1), an["FR"], F.INK); m2 = mf & (S["ts"] % (2 * S["t_lin"][0]) == 0); simulated(ins, S["ts"][m2], sm[m2, 0], 2 * sm[m2, 1], F.INK)
     tick = float(f"{an['FR'].max():.1g}"); ins.set_xlim(0, T); ins.set_ylim(0, 1.3 * max(an["FR"].max(), tick)); ins.set_xticks(np.linspace(0, T, 5)); ins.set_xticklabels([]); ins.set_yticks([0, tick])
     ins.yaxis.set_major_formatter(FuncFormatter(lambda v, _: "0" if v == 0 else f"{v:g}".lstrip("0")))
@@ -479,7 +493,7 @@ def p_sw_anatomy_k0(ax, C):
 def p_sw_anatomy_k1(ax, C):
     """The interaction set with one trapped joint realization of nine (lambda = 2): the linear term t E[Delta] (Delta = .0335 at the
     trapped realization: E[Delta] = .0037 nats a step)."""
-    S, an, sm, mf = _sw_anatomy(ax, C, "b"); top = an["FR"].max(); ax.set_ylim(-1.25, 1.22 * top); ax.set_yticks(np.arange(-1, top + 0.5, 1.0)); decimals(ax, 1)
+    S, an, sm, mf = _sw_anatomy(ax, C, "b"); top = an["FR"].max(); ax.set_ylim(-1.25, pr(1.22, 1.5) * top); ax.set_yticks(np.arange(-1, top + 0.5, 1.0)); decimals(ax, 1)
     ax.legend(handles=[Patch(color=pastel(F.BLUE), lw=0, label=r"linear term $t\,\mathbb{E}[\Delta]$")], loc="upper left")
 
 
@@ -495,10 +509,13 @@ def p_sw_time_scale(ax, C):
     for i, (lam, col) in enumerate(zip(S["lams"], F.VIOLETS3)):
         T_ = S["temp"][lam]; theory(ax, S["tl"], np.maximum(T_["efr"], 1e-300), col); sm = S["sims"][("free", lam)]
         m = np.isin(S["ts"], S["t_log"]) & (sm[:, 0] > 2 * sm[:, 1]) & (sm[:, 0] > floor); simulated(ax, S["ts"][m], sm[m, 0], 2 * sm[m, 1], col, clip=True)
-        hnd += [h_both(col, (r"$\lambda=" if i == 0 else "$") + f"{lam:g}$"), Line2D([], [], ls="none", label=(r"$\delta=" if i == 0 else "$") + dl(T_["st"]["delta"]) + "$")]
-    ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(0.8, 1.3 * S["tl"][-1]); ax.set_ylim(floor, 40); ax.set_yticks([1e-4, 1e-3, 1e-2, 1e-1, 1e0])
+        hnd += ([h_both(col, (r"$\lambda=" if i == 0 else "$") + f"{lam:g}$" + (r", $\delta=" if i == 0 else ", $") + dl(T_["st"]["delta"]) + "$")] if CTX.get("print") else
+                [h_both(col, (r"$\lambda=" if i == 0 else "$") + f"{lam:g}$"), Line2D([], [], ls="none", label=(r"$\delta=" if i == 0 else "$") + dl(T_["st"]["delta"]) + "$")])
+    ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(0.8, 1.3 * S["tl"][-1]); ax.set_ylim(floor, pr(40, 3e3)); ax.set_yticks([1e-4, 1e-3, 1e-2, 1e-1, 1e0])
     ax.xaxis.set_major_locator(LogLocator(numticks=6)); ax.xaxis.set_minor_formatter(NullFormatter()); ax.yaxis.set_minor_formatter(NullFormatter())
-    ax.legend(handles=hnd, loc="upper left", ncol=3, handlelength=1.1, columnspacing=1.0, handletextpad=0.3, labelspacing=0.12)   # a table: each lambda over its
+    if CTX.get("print"):                                                                   # a grid line every decade, a label every second (as h)
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: rf"$\mathdefault{{10^{{{int(round(np.log10(v)))}}}}}$" if round(np.log10(v)) % 2 == 0 else ""))
+    ax.legend(handles=hnd, loc="upper left", ncol=pr(3, 1), handlelength=1.1, columnspacing=1.0, handletextpad=0.3, labelspacing=0.12)   # a table: each lambda over its
     ax.set_xlabel("step $t$")                                                              # delta, the pull of the weakest distractor (caption, Details); y as (d)
 
 
@@ -509,6 +526,7 @@ def p_sw_mixture(ax, C):
     S = C["A"]["small"]; tl = S["tl"]; E0, E1 = S["temp"][S["lam"]]["efr"], S["E1l"]; sa, sb = S["sims"][("free", S["lam"])], S["sims"][("one", S["lam"])]
     xmax = 10 ** 4; m = np.isin(S["ts"], S["t_log"]) & (S["ts"] >= 2) & (S["ts"] <= xmax); hnd = []
     labels = {0.0: r"$q=0$: returns to 0", 0.5: r"$q^*\!/2$: dips", 1.0: r"$q^*$", 2.0: r"$2q^*$: never dips"}
+    if CTX.get("print"): labels = {0.0: r"$q=0$", 0.5: r"$q^*\!/2$", 1.0: r"$q^*$", 2.0: r"$2q^*$"}   # (the title: "Dips only if q < q*")
     for r in (0.0, 0.5, 1.0, 2.0):
         w = r * S["w_star"]; kw = dict(DASH) if r == 1.0 else dict(lw=F.LW)
         theory(ax, tl, (1 - w) * E0 + w * E1, QCOL[r], **kw)
@@ -591,13 +609,13 @@ def p_observables(ax, C):
     for R_, col in zip(OBS_RS, GRAYS4):
         theory(ax, xs, [OP[(R_, d)]["ed"][0] for d in xs], col)
         simulated(ax, xm, [OP[(R_, d)]["slope"][0] for d in xm], [2 * OP[(R_, d)]["slope"][1] for d in xm], col)
-    ax.axvline(MAIN["d_o"], ymax=0.84, **MAIN_LINE)                                   # the main text's five observables (ends under the key)
+    ax.axvline(MAIN["d_o"], ymax=pr(0.84, 0.6), **MAIN_LINE)                          # the main text's five observables (ends under the key)
     ax.set_xscale("log"); ax.set_xticks([1, 2, 5, 10, 30]); ax.set_xticklabels(["1", "2", "5", "10", "30"]); ax.set_xlim(0.9, 33)
     ax.xaxis.set_minor_formatter(NullFormatter())
-    ax.set_ylim(0, 1.32 * max(max(v["ed"][0], v["slope"][0]) for v in OP.values()))  # from the curves drawn
-    ax.legend(handles=[h_both(col, (r"$R=" if i == 0 else "$") + f"{R_}$") for i, (R_, col) in enumerate(zip(OBS_RS, GRAYS4))], loc="upper center", ncol=4,
+    ax.set_ylim(0, pr(1.32, 1.6) * max(max(v["ed"][0], v["slope"][0]) for v in OP.values()))  # from the curves drawn
+    ax.legend(handles=rowwise([h_both(col, (r"$R=" if i == 0 else "$") + f"{R_}$") for i, (R_, col) in enumerate(zip(OBS_RS, GRAYS4))], 2), loc=pr("upper center", "upper right"), ncol=pr(4, 2),
               columnspacing=0.7, handlelength=1.2, handletextpad=0.3, borderaxespad=0.1)
-    ax.set_xlabel(r"observables $d_o$"); ax.set_ylabel(r"$\mathbb{E}[\Delta]$ (nats / step)")
+    ax.set_xlabel(r"observables $d_o$"); ax.set_ylabel(pr(r"$\mathbb{E}[\Delta]$ (nats / step)", "nats / step"))   # (print: the title names E[Delta])
 
 
 def p_linear(ax, C):
@@ -659,7 +677,7 @@ def _avg(ax, C, k):
     for e in (mu - sg / np.sqrt(Nf), mu + sg / np.sqrt(Nf)): theory(ax, Nf, e, col, lw=F.LW * 0.8)
     for j in (0, 1): simulated(ax, FN["Ns"], FN["msd"][:, j], 2 * FN["msd_se"][:, j], col)
     log_n_axis(ax, 0.8, 1300); ax.set_ylim(-0.5, 0.72); ax.set_yticks([-0.4, -0.2, 0, 0.2, 0.4, 0.6]); decimals(ax, 1)
-    ax.set_ylabel(r"$\widehat{\mathrm{FR}}_{t+1}-\widehat{\mathrm{FR}}_t$ (nats)" if k == 0 else "")
+    ax.set_ylabel(pr(r"$\widehat{\mathrm{FR}}_{t+1}-\widehat{\mathrm{FR}}_t$ (nats)", "step (nats)") if k == 0 else "")
     if k == 0:                                                                             # band = theory, markers = simulation: the figure's key says so
         ax.legend(handles=[(Patch(facecolor=col, alpha=0.16, edgecolor=col, lw=0.8), h_dot(col, ""))], labels=[r"mean $\pm$ s.d."],
                   handler_map={tuple: HandlerTuple(ndivide=None, pad=0.3)}, loc="lower right", handlelength=2.2, borderaxespad=0.2)
@@ -710,7 +728,7 @@ def p_dips_T(ax, C):
         simulated(ax, S["Ns"][m], S["P"][m, k], 2 * S["se"][m, k], col)
     log_n_axis(ax, 8, 1500); prob_axis(ax, PROB_TOP)
     lab = lambda T_: "1" if T_ == 1 else ("10" if T_ == 10 else rf"10^{{{int(np.log10(T_))}}}")
-    ax.legend(handles=[h_both(col, (r"$T=" if i == 0 else "$") + lab(T_) + "$", lw=THIN) for i, (T_, col) in enumerate(zip(U_TS, GREENS4U))], loc="upper right", ncol=4,
+    ax.legend(handles=rowwise([h_both(col, (r"$T=" if i == 0 else "$") + lab(T_) + "$", lw=THIN) for i, (T_, col) in enumerate(zip(U_TS, GREENS4U))], 2), loc="upper right", ncol=pr(4, 2),
               columnspacing=0.6, handlelength=1.0, handletextpad=0.3, borderaxespad=0.1)
     if CTX["ylab"]: ax.set_ylabel("P(dip)")                                                                   # (the next panel shares it)
 
@@ -729,10 +747,10 @@ def p_dips_q(ax, C):
     hnd = []
     for i, (B, col) in enumerate(zip(C["A"]["qbands"]["bands"], F.BLUES5)):
         theory(ax, B["Nth"], B["theory"], col); simulated(ax, B["Ns"], B["sim"], 2 * B["se"], col)
-        hnd.append(h_both(col, f"${B['center']:g}$"))                                    # q (the title says so)
+        hnd.append(h_both(col, ("$q=" if CTX.get("print") and i == 0 else "$") + f"{B['center']:g}$"))   # q (the title says so; print: the key)
     log_n_axis(ax, 8, 1.3e4); prob_axis(ax, PROB_TOP)                                      # to 10^4: the theory lines end there
-    ax.axvline(MAIN["N"], ymax=0.80, **MAIN_LINE)                                          # the main text's batch (ends under the key): no dips left
-    ax.legend(handles=hnd, loc="upper center", ncol=5, columnspacing=0.4, handlelength=0.7, handletextpad=0.2, borderaxespad=0.1)   # y as (q)
+    ax.axvline(MAIN["N"], ymax=pr(0.80, 0.62), **MAIN_LINE)                               # the main text's batch (ends under the key): no dips left
+    ax.legend(handles=rowwise(hnd, 3), loc="upper center", ncol=pr(5, 3), columnspacing=0.4, handlelength=0.7, handletextpad=0.2, borderaxespad=0.1)   # y as (q)
 
 
 # ---------------------------------------------------------------- 11-11 latest: by third of q (the sets of o-q), accuracy, synergy, horizon
@@ -778,7 +796,7 @@ def _qstep(ax, C, k):
     ax.stairs(ST["dens"], ed, fill=True, color=col, alpha=0.16, lw=0, zorder=2); ax.stairs(ST["dens"], ed, color=col, lw=THIN, zorder=3)
     sh = _thin(mid); simulated(ax, mid[sh], ST["sim"][sh], ST["sim_2se"][sh], col)                  # every third bin: the law stays visible
     ax.axvline(0, color=RED, lw=1.0, zorder=2.6); ax.set_xlim(-ST["xmax"], ST["xmax"])
-    top = max(max(P["step"]["dens"].max(), P["step"]["sim"].max()) for P in C["D"]["by_q"]); ax.set_ylim(0, 1.12 * top)
+    top = max(max(P["step"]["dens"].max(), P["step"]["sim"].max()) for P in C["D"]["by_q"]); ax.set_ylim(0, pr(1.12, 1.6) * top)
     ax.legend(handles=[h_line(col, "", lw=F.LW * 0.8), h_dot(col, "")], labels=[f"{100 * ST['p_pred']:.0f}%", f"{100 * ST['p_sim']:.0f}%"], title="decreases",
               loc="upper right", handlelength=1.1, handletextpad=0.4, borderaxespad=0.2)   # line: the law; marker: simulation (the figure's key)
     ax.set_xlabel(r"$\mathrm{FR}_{t+1}-\mathrm{FR}_t$ (nats)"); ax.set_ylabel("density")
@@ -865,8 +883,8 @@ def p_horizon(ax, C):
         if xs: simulated(ax, xs, ys, np.abs(np.vstack([lo, hi])), col)
         hnd.append(h_both(col, (r"$P=$" if P == max(HORIZON_P) else "") + f"{100 * P:g}%", lw=THIN))
     ax.set_xscale("log"); ax.set_xlim(0.7, 1.5e4); ax.set_xticks([1e0, 1e1, 1e2, 1e3, 1e4]); ax.xaxis.set_minor_formatter(NullFormatter())
-    ax.set_ylim(0, 1150); ax.set_yticks([0, 250, 500, 750, 1000])
-    ax.axvline(MAIN["T"], ymax=np.log(MAIN["T"] / (1 - max(HORIZON_P))) / Ia / 1150, **MAIN_LINE)   # the main text's horizon, up to the guarantee
+    ytop = pr(1150, 1500); ax.set_ylim(0, ytop); ax.set_yticks([0, 250, 500, 750, 1000])
+    ax.axvline(MAIN["T"], ymax=np.log(MAIN["T"] / (1 - max(HORIZON_P))) / Ia / ytop, **MAIN_LINE)   # the main text's horizon, up to the guarantee
     leg = ax.legend(handles=[hnd[3], hnd[1], hnd[2], hnd[0]], loc="upper left", ncol=2, columnspacing=0.7, handlelength=1.2,
                     handletextpad=0.35, borderaxespad=0.15)                                # row-wise: 99, 90 / 50, 10%
     ax.add_artist(leg); fig = ax.figure; fig.draw_without_rendering()                      # the Chernoff key: a third row right under that key, clear of
@@ -943,9 +961,33 @@ def text_checks(fig, rows, heads, merged=None):
     print(f"   text checks: {n} problem(s)")
 
 
-def make(C, layout=LAYOUT, name=NAME, titles=None, gaps=None, ylab_cols=None):
+class _geometry:
+    """Within `with _geometry(g)`: the module's geometry constants (PW, PH, LM, ... as named in g) take g's values, CTX["print"] is
+    g's "print" flag, and LETTER g's letter size; restored on exit.  Empty g: nothing changes (every layout but the camera-ready 4 x 4)."""
+    KEYS = ("PW", "PH", "PH_ROW", "LM", "GX", "RM", "TOP", "HEAD_Y", "BOT", "XLAB_Y", "LETTER_Y", "GAP", "FOOT", "MERGED_PAD", "TITLE_PAD", "PROB_TOP")
+
+    def __init__(self, g):
+        self.g = g or {}
+
+    def __enter__(self):
+        G = globals(); self.saved = {k: G[k] for k in self.KEYS}; self.letter = dict(LETTER)
+        for k in self.KEYS:
+            if k in self.g: G[k] = self.g[k]
+        if "letter" in self.g: LETTER["fontsize"] = self.g["letter"]
+        CTX["print"] = bool(self.g.get("print"))
+
+    def __exit__(self, *exc):
+        globals().update(self.saved); LETTER.clear(); LETTER.update(self.letter); CTX.pop("print", None)
+
+
+def make(C, layout=LAYOUT, name=NAME, titles=None, gaps=None, ylab_cols=None, geom=None):
     """gaps: the gaps between the columns (default GXS for four columns); ylab_cols: the columns with room for a y label (default: with
-    GXS the first and the last, else all)"""
+    GXS the first and the last, else all); geom: a geometry for _geometry (PRINT_4x4: the camera-ready 4 x 4), its own gaps and titles"""
+    with _geometry(geom):
+        return _make(C, layout, name, (geom or {}).get("titles", titles), (geom or {}).get("GXS", gaps), ylab_cols, (geom or {}).get("headers"))
+
+
+def _make(C, layout, name, titles, gaps, ylab_cols, headers=None):
     plt.rcParams.update(F.RC); GRID_DEV.clear()
     ncol = max(len(r[1]) for r in layout); nrow = len(layout); titles = titles or TITLES; CTX["letters"] = letters_of(layout)[0]
     if gaps is None: gaps = GXS if len(GXS) == ncol - 1 else (GX,) * (ncol - 1)
@@ -957,7 +999,7 @@ def make(C, layout=LAYOUT, name=NAME, titles=None, gaps=None, ylab_cols=None):
     for tp, ph in zip(tops, phs): y -= tp + ph; y0s.append(y); y -= BOT + GAP
     fig = plt.figure(figsize=(W, H)); rows = []; heads = []; extra = []; letters = iter("abcdefghijklmnopqrstuvwxyz")
     for i, r in enumerate(layout):
-        header, names = r[0], r[1]; span = spans[i]; xh = 0.5 * (xcol[0] + xcol[span - 1] + PW); y0, ph = y0s[i], phs[i]; row = []   # the title over the panels it names
+        header, names = (headers or {}).get(i, r[0]), r[1]; span = spans[i]; xh = 0.5 * (xcol[0] + xcol[span - 1] + PW); y0, ph = y0s[i], phs[i]; row = []   # the title over the panels it names
         heads.append(fig.text(xh / W, (y0 + ph + (TB if merged[i] else HEAD_Y)) / H, header, fontfamily="cmb10", fontsize=F.FS["header"], ha="center", va="baseline"))
         for j, pname in enumerate(names):
             ax = fig.add_axes([xcol[j] / W, y0 / H, PW / W, ph / H]); CTX["inlabel"] = merged[i] and j < span; CTX["ylab"] = j in ylab_cols
@@ -974,7 +1016,8 @@ def make(C, layout=LAYOUT, name=NAME, titles=None, gaps=None, ylab_cols=None):
         j = len(layout[0][1]); fig.legend(handles=key, loc="center left", bbox_to_anchor=(xcol[j] / W, (y0s[0] + 0.5 * phs[0]) / H), ncol=1,
                                           fontsize=F.FS["label"], handlelength=1.8, labelspacing=0.8, borderpad=0.1, frameon=False)
     else:                                                                                  # else at the right end of a row title's line, on its baseline
-        yb = y0s[KEY_ROW] + phs[KEY_ROW] + HEAD_Y; kw = dict(loc="center right", ncol=2, fontsize=F.FS["label"], handlelength=1.8, columnspacing=1.4, borderpad=0.1, frameon=False)
+        yb = y0s[KEY_ROW] + phs[KEY_ROW] + HEAD_Y; kw = dict(loc="center right", ncol=2, fontsize=pr(F.FS["label"], F.FS["key"]), handlelength=pr(1.8, 1.5), columnspacing=pr(1.4, 0.9),
+                                                         borderpad=0.1, frameon=False)
         lg = fig.legend(handles=key, bbox_to_anchor=(1 - RM / W, yb / H), **kw); fig.draw_without_rendering(); t = lg.get_texts()[0]
         off = yb - t.get_transform().transform(t.get_position())[1] / fig.dpi; lg.remove()                # how far its text sits from the title's baseline
         fig.legend(handles=key, bbox_to_anchor=(1 - RM / W, (yb + off) / H), **kw)
@@ -1108,7 +1151,17 @@ def numbers(C):
 GXS_4x4 = (0.36, 0.53, 0.53)                     # LAYOUT_4x4: columns 3 and 4 stand alone (each its own quantity), so both have room for a y label
 TITLES_4x4 = dict(TITLES, dips_T=r"Dips within $T$ steps", dips_q=r"Dips within 30 steps, by $q$")   # (no "Dips of averages" row title above them)
 
+# CAMERA-READY 4 x 4 (John 12-17: "polish ... for the camera ready version. Particularly the readability"): the paper prints this figure
+# at its 5.5-in text width, and drawn 8.09 in wide it printed at 68%: 7-9 pt type at 4.8-6.1 pt, exponents at 3.3.  PRINT_4x4 draws it
+# at 5.5 in, so F.FS prints as written (ticks and keys 7 pt, labels and titles 8, row titles 9; letters 9 pt DejaVu Sans); the margins
+# and gaps are about the old ones (they hold type, which keeps its size) and the panels take what is left: 0.91 in wide, 0.69 high.
+TITLES_PRINT = dict(TITLES_4x4, sw_time_scale=r"Time scale $\sim 1/\delta$", sw_mixture=r"Dips only if $q<q^*$", synergy="FR vs. synergy",
+                    horizon="Episodes for no dip", dips_q="Dips within 30 steps")   # (their long forms were 1.3-1.8 in wide; the caption says the rest)
+PRINT_4x4 = dict(print=True, PW=0.9125, PH=0.69, PH_ROW={0: 0.79}, LM=0.46, RM=0.11, GXS=(0.32, 0.47, 0.49), letter=9, PROB_TOP=1.55,
+                 titles=TITLES_PRINT, headers={3: r"Step of an average of $E$ episodes ($d_o=5$, $R=10$)"})   # ("over": 2.83 in, into the title of (o))
+
 if __name__ == "__main__":
     if "numbers" in sys.argv[1:]: numbers(load())
-    elif "4x4" in sys.argv[1:]: make(load(), LAYOUT_4x4, NAME + "_4x4", titles=TITLES_4x4, gaps=GXS_4x4, ylab_cols=(0, 2, 3))
+    elif "4x4" in sys.argv[1:]:                    # the paper's figure, camera-ready; "4x4 wide": the 8.09-in drawing of 11-16
+        make(load(), LAYOUT_4x4, NAME + "_4x4", titles=TITLES_4x4, gaps=GXS_4x4, ylab_cols=(0, 2, 3), geom=None if "wide" in sys.argv[1:] else PRINT_4x4)
     else: make(load())
