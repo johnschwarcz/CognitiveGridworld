@@ -17,7 +17,7 @@ shows the 39 environments' grids of cell means: for every true cell (r_g, r_c), 
 that cell's 50 streams, joined to its grid neighbours. Each edge is coloured by the share of its two cells' streams that
 have made any crossing so far (viridis from 0 to 0.64, clipped above). A crossing is a marginal belief moving >= 0.25 of
 its mass between the two ends of its range in one step. Everything else is redrawn:
-- a two-tier title: a kicker naming the paradox, then the hook;
+- a one-line title (the hook);
 - the agents' names, each with one line on what it knows of the latents' interaction;
 - the axis labels, without numbers;
 - behind the data, the true latent space as a dotted 10 x 10 lattice (the integer values 0 - 9 of both latents, placed
@@ -59,10 +59,11 @@ VMAX = 0.64                       # the colour bar's top, as in the input (98th 
 LEVELS = 64                       # the input's viridis palette: cmap(k / 63), k = 0 .. 63
 
 # words
-KICKER = "A paradox of representation learning"
-TITLE = "To tell latent variables apart, learn how they interfere"
-AGENTS = (("Optimal Bayes", "knows how they interfere"), ("Recurrent Neural Network", "learned how they interfere"),
-          ("Naive Bayes", "ignores how they interfere"), ("Echo State Network", "fails to learn how they interfere"))
+KICKER = None                     # a smaller line above the title, if any
+TITLE = "Independence must be learned, not assumed"
+TITLE_WEIGHT = "bold"
+AGENTS = (("Optimal Bayes", "knows how they interact"), ("Recurrent Neural Network", "learned how they interact"),
+          ("Naive Bayes", "assumes they're independent"), ("Echo State Network", "fails to learn how they interact"))
 XLAB, YLAB = "Estimated latent A", "Estimated latent B"
 CLOCK = "Inference step = {}"
 CBAR = "Point estimates that jumped across corners"
@@ -76,15 +77,15 @@ BOX = 285                         # a panel with its frame lines: as wide as its
 SO = BOX - 2                      # the input's S x S data, enlarged to SO x SO
 PX = [X0 + c * (BOX + GAP) for c in range(4)]
 X1 = PX[-1] + BOX                 # right of the last frame
-Y_KICKER, Y_TITLE = 22, 52
-Y_NAME, Y_DESC = 122, 149
-PY = 184                          # the frames' top line
+Y_KICKER, Y_TITLE = 22, 30
+Y_NAME, Y_DESC = 110, 137
+PY = 174                          # the frames' top line
 Y_XLAB = PY + BOX + 9
-Y_CLOCK = 544                     # below the panels: the clock's row, then the colour bar's
-CB_Y, CB_H, CB_W, CB_GAP = 590, 16, 400, 16     # the colour bar; its label ends CB_GAP before it, on the same row
+Y_CLOCK = 538                     # below the panels: the clock's row, then the colour bar's
+CB_Y, CB_H, CB_W, CB_GAP = 586, 16, 400, 16     # the colour bar; its label ends CB_GAP before it, on the same row
 BAR_H = 8
 # font sizes, px (the feed shows the GIF at about 555 px wide: x 0.43)
-SIZE = dict(kicker=22, title=36, clock=20, name=19, desc=17, label=18, cbar=18, cbtick=16)
+SIZE = dict(kicker=22, title=42, clock=20, name=19, desc=17, label=18, cbar=18, cbtick=16)
 
 # the true latent space: values 0 - 9 of both latents inside a panel, from the ticks (in the enlarged panel: input
 # pixel c is centred at (c + 0.5) SO / S - 0.5); dotted, one pixel in DOT
@@ -140,8 +141,9 @@ def text_layers():
     def put(x, y, s, px, **kw):
         return fig.text(x / W, 1 - y / H, s, fontsize=pt(px), **kw)
 
-    put(M, Y_KICKER, KICKER, SIZE["kicker"], color=MID[1], va="top")
-    title = put(M, Y_TITLE, TITLE, SIZE["title"], weight="bold", color=INK[1], va="top")
+    if KICKER:
+        put(M, Y_KICKER, KICKER, SIZE["kicker"], color=MID[1], va="top")
+    title = put(M, Y_TITLE, TITLE, SIZE["title"], weight=TITLE_WEIGHT, color=INK[1], va="top")
     clock = put(M, Y_CLOCK, CLOCK.format(T), SIZE["clock"], color=INK[1], va="center_baseline")
     heads = []
     for c, (name, desc) in enumerate(AGENTS):
@@ -272,7 +274,8 @@ def save_gif(out, dst):
     dur = durations(len(ims))
     ims[0].save(dst, save_all=True, append_images=ims[1:], duration=dur, loop=0, optimize=False, disposal=1,
                 transparency=TR)
-    print(f"saved {dst}: {W} x {H}, {len(ims)} frames, {len(lut)} colours, {os.path.getsize(dst) / 1e6:.1f} MB, "
+    print(f"saved {dst}: {out[0].shape[1]} x {out[0].shape[0]}, {len(ims)} frames, {len(lut)} colours, "
+          f"{os.path.getsize(dst) / 1e6:.1f} MB, "
           f"{sum(dur) / 1000:.1f} s a loop")
     check(dst, out, dur)
     return dst

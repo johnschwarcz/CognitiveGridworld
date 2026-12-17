@@ -1,0 +1,61 @@
+"""The ICLR acceptance post: the paper's OpenReview header and its decision box above the corner-unfolding animation,
+laid out like an OpenReview page (17 Dec 2026; John: "incorporate these screenshots ... into the gif ... This is intended
+to be the ICLR acceptance announcement post").
+
+Layout, top to bottom, on OpenReview's page colour BG:
+- the two screenshots, scaled to the GIF's width less MARGIN on each side;
+- a thin rule;
+- the post GIF of fig1c_movie_post_scan (STYLE "jumps" or "position"). Its white is tinted to BG (each pixel times
+  BG / 255: exact for white, and within a level for the near-black text). Its hook is set as a section heading (regular
+  weight), so it does not compete with the paper's title above it.
+The screenshots are not in the repository: pass them as files (OpenReview's page for the paper, cropped to the header,
+and to the Paper Decision box). The GIF's palette is the animation's (fig1c_movie_post_scan.quantize) plus the
+screenshots' own, median cut to SHOT_COLOURS (no dithering).
+
+    python main/REPLICATION/claude_plots/fig1c_movie_announce.py header.png decision.png out.gif [jumps | position]
+"""
+import os
+import sys
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import fig1c_movie_post as fp                                                    # noqa: E402
+import fig1c_movie_post_scan as ps                                               # noqa: E402
+
+BG = (255, 254, 250)                              # OpenReview's page colour
+MARGIN, GAP, RULE = 20, 10, (226, 224, 220)       # screenshots' side margin; space between the blocks; the rule's colour
+SHOT_COLOURS = 140                                # palette entries for the screenshots
+TITLE_PX = 32                                     # the hook, as a section heading
+
+
+def header(paths, width):
+    """the screenshots stacked on BG, each scaled to `width - 2 MARGIN`, then a rule: (h, width, 3) uint8"""
+    blocks = [np.full((GAP, width, 3), BG, np.uint8)]
+    for p in paths:
+        im = Image.open(p).convert("RGB")
+        w = width - 2 * MARGIN
+        im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+        row = np.full((im.height, width, 3), BG, np.uint8)
+        row[:, MARGIN:MARGIN + w] = np.asarray(im)
+        blocks += [row, np.full((GAP, width, 3), BG, np.uint8)]
+    rule = np.full((1 + GAP, width, 3), BG, np.uint8)
+    rule[0, MARGIN:width - MARGIN] = RULE
+    return np.concatenate(blocks + [rule])
+
+
+def main(header_path, decision_path, dst, style="jumps"):
+    ps.STYLE = style
+    fp.TITLE_WEIGHT, fp.SIZE["title"] = "normal", TITLE_PX
+    frames = ps.quantize(ps.render())                                            # the animation's own palette
+    tint = np.array(BG, np.float64) / 255
+    frames = [np.round(f * tint).astype(np.uint8) for f in frames]
+    top = header([header_path, decision_path], fp.W)
+    q = Image.fromarray(top).quantize(SHOT_COLOURS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    top = np.asarray(q.convert("RGB"))
+    return fp.save_gif([np.concatenate([top, f]) for f in frames], dst)
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:5])
