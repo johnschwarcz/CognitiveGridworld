@@ -3,7 +3,8 @@ know the project (17 Dec 2026; John: "change 't = ...' to 'Inference step = ...'
 labels would be immediately understood to someone who has no idea about the project ... the cbar ... is hard to read
 and unclear what the color means. Maybe a figure title"; then: "a better hook ... remove the numbers from the axes
 labels and ticks ... a backgrid dotted grid of the true latent space"; then: "fit the title on 1 line ... 'Percent of
-point estimates that jumped across corners in latent space' ... the bar and label in 1 row ... fade edges below 10%").
+point estimates that jumped across corners in latent space' ... the bar and label in 1 row ... fade edges below 10%"; then: "sharpen the paradox ... with wording ... put the inference
+step row on the bottom as well ... drop the 'Percent of' and 'in latent space' from the cbar label").
 
 Input:  figure_bin/fig1c_movie_crossings_combined.gif, made by fig1c_crossings.py movie(combined=True): 3 rows x 4
         agents, 1496 x 1098 px, 363 frames (362 at 40 ms, the last held 1240 ms).
@@ -20,18 +21,18 @@ its mass between the two ends of its range in one step. Everything else is redra
 - behind the data, the true latent space as a dotted 10 x 10 lattice (the integer values 0 - 9 of both latents, placed
   from the input's ticks at 0 and 9). It shows where a perfect estimate of each value pair would sit, and is drawn only
   on the panels' white pixels, so the data are drawn over it;
-- edges below FADE (10%) are faded to 45% of their colour on white, so the grids stay visible and the jumps stand out.
-  This is exact from the pixels: the input drew the edges in order of value, highest on top, so recolouring a pixel by
-  its value gives what redrawing the edges would;
-- a horizontal colour bar in %, with its label beside it and its faded range faded too;
-- the clock as "Inference step = N" with its progress bar. Input frame i is step floor(tau + 0.5) + 1, with
-  tau = 29 i / 362, as plot_fig1c_measures_movie._clock draws it.
+- optionally (fade > 0; off by default), edges below the fade drawn at 45% of their colour on white, the colour bar's
+  range below it too. This is exact from the pixels: the input drew the edges in order of value, highest on top, so
+  recolouring a pixel by its value gives what redrawing the edges would;
+- below the panels, the clock as "Inference step = N" with its progress bar, then the colour bar in % with its label
+  beside it. Input frame i is step floor(tau + 0.5) + 1, with tau = 29 i / 362, as plot_fig1c_measures_movie._clock
+  draws it.
 Every other frame is kept, 80 ms each, so the pace is unchanged at 0.5 s per step. The first frame is held 0.6 s and
 the last 3 s. That gives 182 frames, under the 250 that the strictest GIF limits (LinkedIn ads) allow. The colours are
-the input's (64 viridis levels and white), plus their faded versions, greys for the text and lattice, and a few blends
+the input's (64 viridis levels and white), plus (with a fade) their faded versions, greys for the text and lattice, and a few blends
 at the colour bar's tip.
 
-    python main/REPLICATION/claude_plots/fig1c_movie_post.py [in.gif] [out.gif] [fade, default 0.10]
+    python main/REPLICATION/claude_plots/fig1c_movie_post.py [in.gif] [out.gif] [fade, default 0]
 """
 import os
 import sys
@@ -56,12 +57,12 @@ VMAX = 0.64                       # the colour bar's top, as in the input (98th 
 LEVELS = 64                       # the input's viridis palette: cmap(k / 63), k = 0 .. 63
 
 # words
-TITLE = "To disentangle latent variables, learn how they interact"
+TITLE = "To pull latent variables apart, learn how they work together"
 AGENTS = (("Optimal Bayes", "knows how they interact"), ("Recurrent Neural Network", "learned how they interact"),
           ("Naive Bayes", "ignores how they interact"), ("Echo State Network", "fails to learn how they interact"))
 XLAB, YLAB = "Estimated latent A", "Estimated latent B"
 CLOCK = "Inference step = {}"
-CBAR = "Percent of point estimates that jumped across corners in latent space"
+CBAR = "Point estimates that jumped across corners"
 CB_TICKS = (0, .2, .4, .6)
 
 # layout, px from the top left (1.91 : 1, LinkedIn's recommended landscape shape)
@@ -71,21 +72,22 @@ X0, GAP = 58, 40                  # the first panel's left frame line; space bet
 BOX = S + 2                       # a panel with its frame lines
 PX = [X0 + c * (BOX + GAP) for c in range(4)]
 X1 = PX[-1] + BOX                 # right of the last frame
-Y_TITLE, Y_CLOCK = 30, 122
-Y_NAME, Y_DESC = 162, 193
-PY = 234                          # the frames' top line
+Y_TITLE = 30
+Y_NAME, Y_DESC = 112, 143
+PY = 186                          # the frames' top line
 Y_XLAB = PY + BOX + 9
-CB_Y, CB_H, CB_W, CB_GAP = 586, 16, 400, 16     # the colour bar; its label ends CB_GAP before it, on the same row
+Y_CLOCK = 532                     # below the panels: the clock's row, then the colour bar's
+CB_Y, CB_H, CB_W, CB_GAP = 584, 16, 400, 16     # the colour bar; its label ends CB_GAP before it, on the same row
 BAR_H = 8
 # font sizes, px (the feed shows the GIF at about 555 px wide: x 0.43)
-SIZE = dict(title=38, clock=24, name=23, desc=19, label=20, cbar=20, cbtick=18)
+SIZE = dict(title=36, clock=24, name=23, desc=19, label=20, cbar=20, cbtick=18)
 
 # the true latent space: values 0 - 9 of both latents inside a panel, from the ticks; dotted, one pixel in DOT
 LAT_X = np.round(TICK[0] + np.arange(10) * (TICK[9] - TICK[0]) / 9).astype(int)
 LAT_Y = np.round(YTICK[0] + np.arange(10) * (YTICK[9] - YTICK[0]) / 9).astype(int)
 DOT = 3
 
-FADE, TINT = .10, .45             # edges below FADE are drawn faded: TINT of their colour on white
+FADE, TINT = 0., .45              # edges below FADE are drawn faded, TINT of their colour on white (0: none)
 
 RAMP = np.round(np.linspace(0, 255, 96)).astype(int)       # the input's greys
 SNAP = np.array([RAMP[np.abs(RAMP - v).argmin()] for v in range(256)], np.uint8)
