@@ -1,0 +1,231 @@
+"""The grids row of the corner-unfolding movie as a 1 x 4 for posting (e.g. LinkedIn), labelled for readers who do not
+know the project (17 Dec 2026; John: "change 't = ...' to 'Inference step = ...' ... remove the 'grid share of each
+...', let's avoid notes ... the axes labels would be immediately understood to someone who has no idea about the
+project ... the cbar ... is hard to read and unclear what the color means. Maybe a figure title").
+
+Input:  figure_bin/fig1c_movie_crossings_combined.gif, made by fig1c_crossings.py movie(combined=True): 3 rows x 4
+        agents, 1496 x 1098 px, 363 frames (362 at 40 ms, the last held 1240 ms).
+Output: figure_bin/fig1c_movie_grids_post.gif
+
+Kept pixel for pixel from the input: the bottom row's four panels inside their frames, 261 x 261 px each. Each panel
+shows the 39 environments' grids of cell means: for every true cell (r_g, r_c), the agent's posterior mean averaged over
+that cell's 50 streams, joined to its grid neighbours. Each edge is coloured by the share of its two cells' streams that
+have made any crossing so far (viridis from 0 to 0.64, clipped above). A crossing is a marginal belief moving >= 0.25 of
+its mass between the two ends of its range in one step. Everything else is redrawn:
+- a title and a one-line key;
+- the agents' names, each with one line on what it knows of the latents' interaction;
+- the axis labels and ticks;
+- a horizontal colour bar in %;
+- the clock as "Inference step = N" with its progress bar. Input frame i is step floor(tau + 0.5) + 1, with
+  tau = 29 i / 362, as plot_fig1c_measures_movie._clock draws it.
+Every other frame is kept, 80 ms each, so the pace is unchanged at 0.5 s per step. The first frame is held 0.6 s and
+the last 3 s. That gives 182 frames, under the 250 that the strictest GIF limits (LinkedIn ads) allow. The colours are
+the input's (64 viridis levels and white), plus greys for the text and a few blends at the colour bar's tip.
+
+    python main/REPLICATION/claude_plots/fig1c_movie_post.py [in.gif] [out.gif]
+"""
+import os
+import sys
+import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt                                                   # noqa: E402
+from PIL import Image, ImageSequence                                             # noqa: E402
+
+FIG = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "figure_bin")
+SRC = os.path.join(FIG, "fig1c_movie_crossings_combined.gif")
+DST = os.path.join(FIG, "fig1c_movie_grids_post.gif")
+
+# the input's geometry, measured on its frames
+IN_X = (83, 380, 676, 974)        # left frame line of each agent's bottom-row panel: Optimal, Trained RNN, Naive, ESN
+IN_Y = 801                        # their top frame line; the data inside a frame: [x + 2, x + 263) x [y + 2, y + 263)
+S = 261
+TICK = {0: 13, 9: 246}            # data 0 and 9 inside it: the x ticks' columns
+YTICK = {0: 246, 9: 14}           # and the y ticks' rows
+T, N_IN = 30, 363                 # steps; input frames (tau = 29 i / 362)
+VMAX = 0.64                       # the colour bar's top, as in the input (98th percentile, 2 significant digits)
+LEVELS = 64                       # the input's viridis palette: cmap(k / 63), k = 0 .. 63
+
+# words
+TITLE = "How four agents infer two interacting latent variables"
+KEY = ("Each node is an agent's average estimate for one of the 10 \u00d7 10 true value pairs; "
+       "lines join neighboring pairs.")
+AGENTS = (("Optimal Bayes", "knows how they interact"), ("Trained RNN", "learned how they interact"),
+          ("Naive Bayes", "ignores how they interact"), ("Echo state network", "untrained recurrent weights"))
+XLAB, YLAB = "Estimated latent 1", "Estimated latent 2"
+CLOCK = "Inference step = {}"
+CBAR = "Share of runs whose belief has jumped from one extreme to the other"
+CB_TICKS = (0, .2, .4, .6)
+
+# layout, px from the top left (1.91 : 1, LinkedIn's recommended landscape shape)
+W, H = 1280, 670
+M = 24                            # left margin: the title, the key and the clock start here
+X0, GAP = 70, 44                  # the first panel's left frame line; space between frames
+BOX = S + 2                       # a panel with its frame lines
+PX = [X0 + c * (BOX + GAP) for c in range(4)]
+X1 = PX[-1] + BOX                 # right of the last frame
+Y_TITLE, Y_KEY, Y_CLOCK = 22, 74, 128
+Y_NAME, Y_DESC = 160, 192
+PY = 228                          # the frames' top line
+Y_TICKLAB, Y_XLAB = PY + BOX + 7, PY + BOX + 31
+Y_CBLAB, CB_Y, CB_H = 568, 598, 16
+CB_W = 400
+CB_X = (X0 + X1) // 2 - CB_W // 2
+BAR_H = 8
+# font sizes, px (the feed shows the GIF at about 555 px wide: x 0.43)
+SIZE = dict(title=38, key=21, clock=24, name=25, desc=19, tick=18, label=20, cbar=20, cbtick=18)
+
+RAMP = np.round(np.linspace(0, 255, 96)).astype(int)       # the input's greys
+
+
+SNAP = np.array([RAMP[np.abs(RAMP - v).argmin()] for v in range(256)], np.uint8)
+
+
+def grey(v):
+    """the input palette's grey nearest to v (0 - 255), as an RGB tuple and as a matplotlib colour"""
+    g = int(RAMP[np.abs(RAMP - v).argmin()])
+    return (g, g, g), f"#{g:02x}{g:02x}{g:02x}"
+
+
+INK, MID, SOFT, LINE, TRACK, FILL = (grey(v) for v in (30, 95, 110, 150, 232, 150))
+VIRIDIS = np.array([[int(round(255 * v)) for v in matplotlib.colormaps["viridis"](k / (LEVELS - 1))[:3]]
+                    for k in range(LEVELS)], np.uint8)
+
+
+def text_layers():
+    """the static frame for every step (text on white, snapped to the input's greys), the clock's bar span (x0, x1)"""
+    matplotlib.rcdefaults()
+    plt.rcParams.update({"font.family": "DejaVu Sans", "text.antialiased": True})
+    fig = plt.figure(figsize=(W / 100, H / 100), dpi=100, facecolor="white")
+    pt = lambda px: px * .72                                                    # font size: px at 100 dpi -> pt
+
+    def put(x, y, s, px, **kw):
+        return fig.text(x / W, 1 - y / H, s, fontsize=pt(px), **kw)
+
+    put(M, Y_TITLE, TITLE, SIZE["title"], weight="bold", color=INK[1], va="top")
+    put(M, Y_KEY, KEY, SIZE["key"], color=MID[1], va="top")
+    clock = put(M, Y_CLOCK, CLOCK.format(T), SIZE["clock"], color=INK[1], va="center_baseline")
+    for c, (name, desc) in enumerate(AGENTS):
+        cx = PX[c] + BOX / 2
+        put(cx, Y_NAME, name, SIZE["name"], weight="bold", color=INK[1], ha="center", va="top")
+        put(cx, Y_DESC, desc, SIZE["desc"], color=MID[1], ha="center", va="top")
+        for v, col in TICK.items():
+            put(PX[c] + 1 + col + .5, Y_TICKLAB, str(v), SIZE["tick"], color=SOFT[1], ha="center", va="top")
+        for v, row in YTICK.items():
+            put(PX[c] - 8, PY + 1 + row + .5, str(v), SIZE["tick"], color=SOFT[1], ha="right", va="center_baseline")
+        put(cx, Y_XLAB, XLAB, SIZE["label"], color=INK[1], ha="center", va="top")
+    put(X0 - 44, PY + BOX / 2, YLAB, SIZE["label"], color=INK[1], ha="center", va="center", rotation=90)
+    put((X0 + X1) / 2, Y_CBLAB, CBAR, SIZE["cbar"], color=INK[1], ha="center", va="top")
+    for p in CB_TICKS:
+        put(CB_X + p / VMAX * CB_W + .5, CB_Y + CB_H + 6, f"{p:.0%}", SIZE["cbtick"], color=SOFT[1], ha="center", va="top")
+    fig.canvas.draw()
+    bb = clock.get_window_extent()
+    bar = (int(np.ceil(bb.x1)) + 18, X1)
+    out = {}
+    for n in range(1, T + 1):
+        clock.set_text(CLOCK.format(n))
+        fig.canvas.draw()
+        a = np.asarray(fig.canvas.buffer_rgba())[..., :3]
+        assert (a == a[..., :1]).all(), "the text layer should be grey"
+        out[n] = np.repeat(SNAP[a[..., 0]][..., None], 3, -1)                   # snap to the input's greys
+    plt.close(fig)
+    return out, bar
+
+
+def furnish(a, bar):
+    """draw what does not move onto a static frame: panel frames and ticks, the colour bar, the clock's track"""
+    for x in PX:
+        a[PY, x:x + BOX] = a[PY + BOX - 1, x:x + BOX] = LINE[0]
+        a[PY:PY + BOX, x] = a[PY:PY + BOX, x + BOX - 1] = LINE[0]
+        for col in TICK.values():
+            a[PY + BOX:PY + BOX + 5, x + 1 + col] = LINE[0]
+        for row in YTICK.values():
+            a[PY + 1 + row, x - 5:x] = LINE[0]
+    f = (np.arange(CB_W) + .5) / CB_W                                            # the bar: value f * VMAX at x
+    a[CB_Y:CB_Y + CB_H, CB_X:CB_X + CB_W] = VIRIDIS[np.round(f * (LEVELS - 1)).astype(int)][None]
+    tri = triangle(CB_H, 12)                                                     # values above VMAX: the top colour
+    sub = a[CB_Y:CB_Y + CB_H, CB_X + CB_W:CB_X + CB_W + tri.shape[1]].astype(float)
+    a[CB_Y:CB_Y + CB_H, CB_X + CB_W:CB_X + CB_W + tri.shape[1]] = np.round(
+        sub * (1 - tri[..., None]) + VIRIDIS[-1] * tri[..., None]).astype(np.uint8)
+    for p in CB_TICKS:
+        a[CB_Y + CB_H:CB_Y + CB_H + 4, CB_X + int(round(p / VMAX * CB_W))] = LINE[0]
+    yb = Y_CLOCK - BAR_H // 2
+    a[yb:yb + BAR_H, bar[0]:bar[1]] = TRACK[0]
+    return a
+
+
+def triangle(h, w, ss=8):
+    """coverage (h, w) of a triangle pointing right, base the full height at x = 0, apex at x = w (anti-aliased by
+    supersampling, quantized to 8 levels so that it adds few colours)"""
+    y, x = np.mgrid[:h * ss, :w * ss]
+    y, x = (y + .5) / ss, (x + .5) / ss
+    m = (x <= w * (1 - np.abs(y - h / 2) / (h / 2))).reshape(h, ss, w, ss).mean((1, 3))
+    return np.round(m * 8) / 8
+
+
+def frames(src):
+    """the input's frames: the four panels' data (4, S, S, 3) and tau, every other frame"""
+    im = Image.open(src)
+    assert im.n_frames == N_IN and im.size == (1496, 1098), (im.n_frames, im.size)
+    for i, fr in enumerate(ImageSequence.Iterator(im)):
+        if i % 2:
+            continue
+        a = np.asarray(fr.convert("RGB"))
+        yield i, 29 * i / (N_IN - 1), np.stack([a[IN_Y + 2:IN_Y + 2 + S, x + 2:x + 2 + S] for x in IN_X])
+
+
+def compose(static, bar, tau, panels):
+    """one output frame (H, W, 3)"""
+    a = static[int(np.floor(tau + .5)) + 1].copy()
+    for x, p in zip(PX, panels):
+        a[PY + 1:PY + 1 + S, x + 1:x + 1 + S] = p
+    yb = Y_CLOCK - BAR_H // 2
+    a[yb:yb + BAR_H, bar[0]:bar[0] + int(round((tau + 1) / T * (bar[1] - bar[0])))] = FILL[0]
+    return a
+
+
+def pack(a):
+    a = np.asarray(a, np.uint32)
+    return (a[..., 0] << 16) | (a[..., 1] << 8) | a[..., 2]
+
+
+def main(src=SRC, dst=DST):
+    layers, bar = text_layers()
+    static = {n: furnish(a.copy(), bar) for n, a in layers.items()}
+    out = [(i, compose(static, bar, tau, p)) for i, tau, p in frames(src)]
+    lut = np.unique(np.concatenate([np.unique(pack(a)) for _, a in out]))
+    TR = 255                                                                     # transparent: unchanged pixels
+    assert len(lut) < TR, f"{len(lut)} colours"
+    pal = np.stack([(lut >> 16) & 255, (lut >> 8) & 255, lut & 255], -1).astype(np.uint8).ravel().tolist()
+    pal += [0] * (768 - len(pal))
+    ims, prev = [], None
+    for _, a in out:
+        idx = np.searchsorted(lut, pack(a)).astype(np.uint8)
+        d = idx if prev is None else np.where(idx != prev, idx, TR).astype(np.uint8)
+        prev = idx
+        p = Image.fromarray(d, "P")
+        p.putpalette(pal)
+        p.info["transparency"] = TR
+        ims.append(p)
+    dur = [80] * len(ims)
+    dur[0], dur[-1] = 600, 3000
+    ims[0].save(dst, save_all=True, append_images=ims[1:], duration=dur, loop=0, optimize=False, disposal=1,
+                transparency=TR)
+    print(f"saved {dst}: {W} x {H}, {len(ims)} frames, {len(lut)} colours, {os.path.getsize(dst) / 1e6:.1f} MB, "
+          f"{sum(dur) / 1000:.1f} s a loop")
+    check(dst, [a for _, a in out], dur)
+    return dst
+
+
+def check(dst, want, dur):
+    """the written GIF decodes to the composed frames, pixel for pixel, with the intended timing"""
+    im = Image.open(dst)
+    assert im.n_frames == len(want), (im.n_frames, len(want))
+    for k, fr in enumerate(ImageSequence.Iterator(im)):
+        assert (np.asarray(fr.convert("RGB")) == want[k]).all(), f"frame {k} differs"
+        assert fr.info.get("duration") == dur[k], (k, fr.info.get("duration"))
+    print(f"check: all {len(want)} frames decode exactly, timing as set")
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:3])
