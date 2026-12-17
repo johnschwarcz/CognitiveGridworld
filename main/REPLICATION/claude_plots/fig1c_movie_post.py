@@ -59,7 +59,7 @@ VMAX = 0.64                       # the colour bar's top, as in the input (98th 
 LEVELS = 64                       # the input's viridis palette: cmap(k / 63), k = 0 .. 63
 
 # words
-TITLE = "To pull latent variables apart, learn how they work together"
+TITLE = "To tell latent variables apart, learn when they interfere"
 AGENTS = (("Optimal Bayes", "knows how they interact"), ("Recurrent Neural Network", "learned how they interact"),
           ("Naive Bayes", "ignores how they interact"), ("Echo State Network", "fails to learn how they interact"))
 XLAB, YLAB = "Estimated latent A", "Estimated latent B"
