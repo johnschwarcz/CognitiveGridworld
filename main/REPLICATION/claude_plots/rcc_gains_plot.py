@@ -33,7 +33,10 @@ against the stage of training (the Classifier's overall accuracy, bins of .05; e
 runs +- s.e.), one curve per FR group. Until the 60k RCCs (train_cluster_runs.py rcc60k_lr4_s0-5, which log every test
 per FR fifth, FR_EDGES .28 / .65 / 1.5 / 4.5 nats) have data, the two state types of the 9 runs above are drawn.
 
-    python rcc_gains_plot.py [--pull]
+    python rcc_gains_plot.py [--pull] [--width W] [--out NAME] [--logs DIR]
+--width: bin width in the Classifier's overall accuracy (default .05, the committed figure; e.g. .02 for more points);
+--out: a file name in figure_bin, or a path (default rcc_gains.png); --logs: the folder of the runs' .jsonl logs.
+The FR groups are the logs' five fixed fifths: finer FR bins need per-episode data, which these runs did not log.
 """
 import os, sys, json, argparse, subprocess
 import numpy as np
@@ -86,16 +89,23 @@ def plt_cm(x):
 
 
 def main():
+    global LOGS
     ap = argparse.ArgumentParser()
     ap.add_argument("--pull", action="store_true")
-    if ap.parse_args().pull:
+    ap.add_argument("--width", type=float, default=.05, help="bin width in the Classifier's overall accuracy")
+    ap.add_argument("--out", default="rcc_gains.png", help="a file name in figure_bin, or a path")
+    ap.add_argument("--logs", default=LOGS, help="the folder of the runs' .jsonl logs")
+    args = ap.parse_args()
+    LOGS = args.logs
+    if args.pull:
         pull()
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     fs = apply_fig_style()
     runs, grp, src = groups()
-    edges = np.arange(.10, .751, .05)
+    w = args.width
+    edges = np.arange(.10, .75 + w / 2, w)                # .05: the committed figure's 13 bins, .10-.75
     mid = (edges[:-1] + edges[1:]) / 2
     fig, a = plt.subplots(figsize=(5.6, 3.6), constrained_layout=True)
     for lab, col, suf in grp:
@@ -108,7 +118,7 @@ def main():
         n = np.isfinite(P).sum(0)
         m = np.where(n >= 2, np.nanmean(P, 0), np.nan)
         se = np.where(n >= 2, np.nanstd(P, 0) / np.sqrt(np.maximum(n, 1)), np.nan)
-        a.plot(mid, m, color=col, lw=2, marker="o", ms=3, label=lab)
+        a.plot(mid, m, color=col, lw=2, marker="o", ms=3 if len(mid) <= 15 else 2, label=lab)
         a.fill_between(mid, m - se, m + se, color=col, alpha=.2, lw=0)
     a.axhline(0, color="k", lw=.9, ls="--")
     a.set(xlabel="stage of training: the Classifier's overall accuracy", xlim=(.1, .72),
@@ -117,9 +127,10 @@ def main():
     a.legend(frameon=False, fontsize=fs["legend"] - 2, loc="upper right")
     a.spines["top"].set_visible(False)
     a.spines["right"].set_visible(False)
-    fig.suptitle(f"Novel environments, {src}\nmean over runs $\\pm$ s.e.; 10,000-20,000 episodes per test",
+    note = "" if w == .05 else f"; stage bins of {w:g}"
+    fig.suptitle(f"Novel environments, {src}\nmean over runs $\\pm$ s.e.; 10,000-20,000 episodes per test{note}",
                  fontsize=fs["legend"] - 3)
-    out = fig_path("rcc_gains.png")
+    out = args.out if os.sep in args.out else fig_path(args.out)
     fig.savefig(out, dpi=200)
     print(out)
 
