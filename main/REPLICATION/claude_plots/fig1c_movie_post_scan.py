@@ -49,7 +49,10 @@ STYLE = "jumps"                                   # the edges' colour: "jumps" (
                                                   # factorization regret now), "position" (where they belong),
                                                   # "position_fr" (that, opacity by FR at the last step),
                                                   # "position_frsplit" (opacity by FR above the diagonal, by its
-                                                  # inverse below), "position_frsplit_nodes" (that, with dots)
+                                                  # inverse below), "position_frsplit_nodes" (that, with dots),
+                                                  # "runs_frsplit" (single runs as dots: below the diagonal those
+                                                  # with low FR now, above it those with high FR), "runs_frsplit_rel"
+                                                  # (low / high relative to the other runs at the same step)
 COLOURS, GREYS, CB_LEVELS = 96, 16, 32           # the GIF's palette (one more index: transparency): greys for the
                                                   # text, the colour bar's even viridis steps, the rest the panels'
 FPS, STEP_S = 25, .5                              # the movie's timing: frames per second, seconds per step
@@ -136,6 +139,11 @@ LEG_COLOR, LEG_FR = "Color: where each estimate belongs", "Opacity: factorizatio
 FR_BAR = "Factorization regret (nats)"            # STYLE "fr": the colour bar's label; viridis over log10 FR_RANGE
 LEG_SPLIT = "Opacity: factorization regret above the diagonal, its inverse below"
 DOT_PX = 3.5                                      # "..._nodes": a cell mean's dot (diameter, px)
+RUN_LOW, RUN_HIGH = (.1, .2), (1.5, 3.)           # "runs_frsplit": a run shows fully at FR <= .1 nats (below the
+RUN_ALPHA, RUN_PX = .5, 2.                        # diagonal) or >= 3 (above), fading out by .2 / 1.5 (log scale)
+LEG_RUNS = "Shown: runs with low factorization regret below the diagonal, high above"
+RUN_PCT_LOW, RUN_PCT_HIGH = (.10, .15), (.85, .90)   # "runs_frsplit_rel": by FR's rank among the runs at the same step
+LEG_RUNS_REL = "Shown: each step's lowest-regret runs below the diagonal, highest above"
 RAMP_W, RAMP_H, RAMP_INK = 120, 14, 60            # its legend's ramp: size (px), the grey it runs to
 
 
@@ -154,6 +162,49 @@ def key_swatches():
     g = np.linspace(0, R - 1, KEY_N)
     sw = (255 * position_rgb(np.stack(np.meshgrid(g, g[::-1]), -1))).round().astype(np.uint8)
     return sw, np.kron(sw, np.ones((KEY_PX // KEY_N, KEY_PX // KEY_N, 1), np.uint8))
+
+
+def fr_runs():
+    """each run's factorization regret at every step, (E, 5000, T) float32, nats ([FR_g + FR_c] / 2, exact, as
+    fr_cells but without averaging over a cell's runs); cached in SCAN/fr_streams.npz"""
+    path = os.path.join(SCAN, "fr_streams.npz")
+    if not os.path.exists(path):
+        sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION")]
+        import plot_fig1c_all as fa
+        meta = np.load(os.path.join(SCAN, "scan_meta.npz"))
+        np.savez(path, fr=np.stack([fa.fr_streams(meta["obs"][e], meta["L"][e]).mean(-1)
+                                    for e in range(len(meta["L"]))]).astype(np.float32))
+    return np.load(path)["fr"]
+
+
+def load_runs():
+    """per agent: every run's posterior means of the two latents, (E, 5000, T, 2) float32 (no averaging)"""
+    r = np.arange(R, dtype=np.float32)
+    out = {}
+    for a in AGENTS:
+        B = np.load(os.path.join(SCAN, f"scan_{a}.npz"))["beliefs"][:N_ENVS].astype(np.float32)
+        out[a] = np.stack([B[..., :R] @ r / B[..., :R].sum(-1), B[..., R:] @ r / B[..., R:].sum(-1)], -1)
+    return out
+
+
+def run_alpha(f, up, below):
+    """STYLE "runs_frsplit": a run's opacity for its FR f (nats) now: RUN_ALPHA below the diagonal at FR <= RUN_LOW[0],
+    above it at FR >= RUN_HIGH[1], fading out (log scale) by RUN_LOW[1] / RUN_HIGH[0]; 0 elsewhere and on it"""
+    lf = np.log10(np.maximum(f, 1e-12))
+    w_low = np.clip((np.log10(RUN_LOW[1]) - lf) / np.log10(RUN_LOW[1] / RUN_LOW[0]), 0, 1)
+    w_high = np.clip((lf - np.log10(RUN_HIGH[0])) / np.log10(RUN_HIGH[1] / RUN_HIGH[0]), 0, 1)
+    return RUN_ALPHA * np.where(below, w_low, np.where(up, w_high, 0.))
+
+
+def run_alpha_rel(f, up, below):
+    """STYLE "runs_frsplit_rel": as run_alpha, but by the run's FR rank among all runs at this time (FR grows with
+    the steps): RUN_ALPHA below the diagonal for the lowest RUN_PCT_LOW[0] (fading out by RUN_PCT_LOW[1]), above it
+    for the highest 1 - RUN_PCT_HIGH[1] (fading in from RUN_PCT_HIGH[0])"""
+    u = np.empty(len(f))
+    u[np.argsort(f, kind="stable")] = (np.arange(len(f)) + .5) / len(f)
+    w_low = np.clip((RUN_PCT_LOW[1] - u) / (RUN_PCT_LOW[1] - RUN_PCT_LOW[0]), 0, 1)
+    w_high = np.clip((u - RUN_PCT_HIGH[0]) / (RUN_PCT_HIGH[1] - RUN_PCT_HIGH[0]), 0, 1)
+    return RUN_ALPHA * np.where(below, w_low, np.where(up, w_high, 0.))
 
 
 def fr_cells():
@@ -187,10 +238,12 @@ def fr_split_alpha(fr, x, y):
 
 
 def split_legend(put, fig):
-    """fp.LEGEND for the "_frsplit" styles: one row centred under the panels, LEG_COLOR [key square]  LEG_SPLIT"""
+    """fp.LEGEND for the "_frsplit" styles: one row centred under the panels, LEG_COLOR [key square]  LEG_SPLIT (or
+    LEG_RUNS)"""
     y = fp.CB_Y + fp.CB_H / 2
     t = [put(0, y, LEG_COLOR, fp.SIZE["cbar"], color=fp.INK[1], va="center"),
-         put(0, y, LEG_SPLIT, fp.SIZE["cbar"], color=fp.INK[1], va="center")]
+         put(0, y, (LEG_RUNS_REL if STYLE.endswith("_rel") else LEG_RUNS) if STYLE.startswith("runs") else LEG_SPLIT,
+             fp.SIZE["cbar"], color=fp.INK[1], va="center")]
     fig.canvas.draw()
     w = [a.get_window_extent().width for a in t]
     x = (fp.X0 + fp.X1) / 2 - (w[0] + 10 + KEY_PX + 48 + w[1]) / 2
@@ -236,6 +289,12 @@ def panels(data, vmax, fr=None):
         mid = np.tile(truth[ed].mean(1), (E, 1))
         pos[:, 3] = fr_split_alpha(fr[:E, :, -1][:, ed].mean(-1).ravel(), mid[:, 0], mid[:, 1])
         shuffle = np.argsort(pos[:, 3], kind="stable")                           # the most opaque on top
+    runs = STYLE.startswith("runs")
+    if runs:                                                                      # every run, its cell's truth
+        cell = np.arange(R * R * M) // M
+        tr = np.tile(np.stack([cell // R, cell % R], -1).astype(float), (E, 1))
+        rcol = position_rgb(tr)
+        r_up, r_below = tr[:, 1] > tr[:, 0], tr[:, 1] < tr[:, 0]
     nodes = STYLE.endswith("_nodes")
     if nodes:                                                                     # each cell mean, a dot
         cell = np.tile(truth, (E, 1))
@@ -251,6 +310,9 @@ def panels(data, vmax, fr=None):
         sc = ax.scatter(np.zeros(len(dots)), np.zeros(len(dots)), s=(DOT_PX * .72) ** 2, c=dots[dorder], lw=0,
                         antialiased=AA)
         lc.set_visible(False)
+    if runs:
+        sc = ax.scatter([], [], s=(RUN_PX * .72) ** 2, lw=0, antialiased=AA)
+        lc.set_visible(False)
     lat = lattice()
     out = []
     for i, tau in enumerate(taus()):
@@ -258,7 +320,12 @@ def panels(data, vmax, fr=None):
         for a in AGENTS:
             d = data[a]
             seg = blend(d["Xc"], tau, 2)[:, ed].reshape(-1, 2, 2)                 # (E * 180, 2, 2)
-            if nodes:
+            if runs:
+                al = (run_alpha_rel if STYLE.endswith("_rel") else run_alpha)(lin(fr[:E], tau).ravel(), r_up, r_below)
+                show = np.nonzero(al > .01)[0]
+                sc.set_offsets(blend(d["X"], tau, 2).reshape(-1, 2)[show])
+                sc.set_facecolors(np.concatenate([rcol[show], al[show, None]], 1))
+            elif nodes:
                 sc.set_offsets(blend(d["Xc"], tau, 2).reshape(-1, 2)[dorder])
             elif STYLE.startswith("position"):
                 lc.set_segments(seg[shuffle])
@@ -320,6 +387,10 @@ def render():
     data = load()
     vmax = float(f"{max(np.percentile(d['cum'][..., -1], 98) for d in data.values()):.2g}")
     fr = fr_cells() if STYLE in ("fr", "position_fr") or "_frsplit" in STYLE else None
+    if STYLE.startswith("runs"):                                                  # single runs: their own FR
+        fr = fr_runs()
+        for a, X in load_runs().items():
+            data[a]["X"] = X
     if STYLE == "fr":                                                             # the colour bar: log FR
         vmax, fp.VMAX, fp.CBAR = 1., 1., FR_BAR
         fp.CB_TICKS, fp.CB_LABELS = (0, .5, 1), ("0.1", "1", "10")
