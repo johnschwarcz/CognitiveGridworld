@@ -60,6 +60,13 @@ stream is reseeded, so the resumed part sees new episodes.
 z_hat, none = unscaled), named in the run; every test of a Generator on a two-variable label (not truth1 / joint1 / naive1
 or the --learner readers) also logs <set>_zblind, Bayes with the z-averaged likelihood (the floor of the normalized
 transfer score; claude_plots/zscale_table.py reads these runs).
+--target exact (11-15, John: "maybe ground truth would learn faster? we also dont need to create the likelihood or sample
+observation"): the Generator's target is the true probability of each channel at the episode's own realization instead of
+the frequency over its T = 30 sampled observations (SSL_loss compares the prediction with obs_flat.mean(1)); tests unchanged.
+--stop-converged (11-15): a transferring run stops once converged (past episode 3,000, novel plug-in >= .3 and changed by
+< .02 over the last 2,000 episodes) and its last log line gets "stopped": "converged"; joint_border_local.py passes it.
+--fast-truth: truth-label training episodes skip Joint / Naive Bayes and the FR split (tests unchanged). The Var(z) worktree
+applied this to every truth run; here it is opt-in so the default behaviour of truth runs is unchanged.
 --arch (11-10 12:30, John: the Generator now transfers at |S| 100-125, the paper's Fig 12 needed ~500 -- task change or the
 Generator fix?): old = the paper's Generator (gen_zflow False: no stream LayerNorms, no skip, default downscale init), new =
 the fix, named _old / _new; bayes_gen_arch.sbatch runs joint answers at |S| 100 / 125 / 250 / 500 x seeds 0-2 x both.
@@ -154,6 +161,20 @@ ZTASKS += [("joint", S, 30, s, "env", 20.) for s in (0, 1) for S in (125, 250, 5
 ZTASKS += [("joint", S, 60, 0, arm) for arm in ("env", "none") for S in ZS_S]                         # 325-338
 TASKS += ZTASKS
 assert len(TASKS) == 339 and TASKS[155] == ("joint", 50, 10, 0, "env") and TASKS[338] == ("joint", 1000, 60, 0, "none")
+# 11-15 11:00 ET (John: "how long would it take to get 4 seeds for only the cells on the boundary?" ... "yes please start
+# it now"): 4 seeds in the 16 cells on either side of the law's threshold (the last tested |S| with |S_train| < P and the
+# first with |S_train| >= P, per world; |S| >= 50); the two cells the law misses first, then the other one-seed cells,
+# then the three-seed cells. These ran as tasks 307-338 in the Var(z) worktree, whose task list lacked 123-154 above
+# (there ZTASKS began at 123: worktree task t = task t + 32 here for t = 123-306); here they are 339-370.
+BORDER_TASKS = [("joint", 250, 60, s, "env") for s in (1, 2, 3)] + [("joint", 100, 60, s, "none") for s in (1, 2, 3)]  # 339-344
+BORDER_TASKS += [("joint", S, d, s, arm) for S, d, arm in ((125, 60, "env"), (1000, 10, "none"), (125, 20, "none"),
+                                                           (250, 20, "none"), (75, 60, "none"), (100, 90, "none"))
+                 for s in (1, 2, 3)]                                                                        # 345-362
+BORDER_TASKS += [("joint", S, d, 3, arm) for S, d, arm in ((75, 30, "none"), (100, 30, "none"), (50, 10, "env"),
+                                                           (50, 20, "env"), (75, 20, "env"), (250, 90, "env"),
+                                                           (500, 90, "env"), (125, 90, "none"))]            # 363-370
+TASKS += BORDER_TASKS
+assert len(TASKS) == 371 and TASKS[339] == ("joint", 250, 60, 1, "env") and TASKS[370] == ("joint", 125, 90, 3, "none")
 EPISODES_FROM_20 = 8000
 EPISODES, TEST_EVERY, BATCH, LR = 6000, 500, 10000, 1e-3
 TEST_AT = (0, 25, 50, 100, 150, 250, 350, 500, 750, 1000)
@@ -184,6 +205,14 @@ def main():
                     help="z x sqrt(d_E / z-ref-dim), named in the run (_z<arm>): env = the environment's true z, both = also "
                          "the Generator's z_hat, none = unscaled (the same-code baseline)")
     ap.add_argument("--z-ref-dim", type=float, default=30., help="Var(z) = 1 / z-ref-dim under --zscale env / both")
+    ap.add_argument("--stop-converged", action="store_true",
+                    help="stop a transferring run once converged: past episode 3,000, novel plug-in >= .3 and changed by "
+                         "< .02 over the last 2,000 episodes (the rule applied by hand to zscale_progress.STOPPED)")
+    ap.add_argument("--target", choices=("sampled", "exact"), default=None,
+                    help="the Generator's target: the episode's observed frequencies (sampled, the default) or the true "
+                         "probabilities at its own realization (exact); named _tsampled / _texact when given")
+    ap.add_argument("--fast-truth", action="store_true",
+                    help="truth labels: training episodes skip Joint / Naive Bayes and the FR split (tests unchanged)")
     a = ap.parse_args()
     # the array index picks a TASKS row only when the run is not named explicitly (11-10 16:05: the arch test's array passed
     # --label/--S/--seed and the index overrode them, so its tasks 0-1 ran TASKS[0-1] = joint/naive |S| 25 instead)
@@ -202,7 +231,8 @@ def main():
     zname = "" if a.zscale is None else f"_z{a.zscale}" + ("" if a.z_ref_dim == 30 else f"{a.z_ref_dim:g}")
     name = (f"{a.label}_S{a.S}_d{a.d}_s{a.seed}" + ("" if a.lr == LR else f"_lr{-int(round(np.log10(a.lr)))}") +
             (f"_{a.arch}" if a.arch else "") + (f"_{a.zin}" if a.zin else "") +
-            (f"_{a.learner}" if a.learner != "generator" else "") + (f"_reuse{a.reuse}" if a.reuse > 1 else "") + zname)
+            (f"_{a.learner}" if a.learner != "generator" else "") + (f"_reuse{a.reuse}" if a.reuse > 1 else "") + zname +
+            (f"_t{a.target}" if a.target else ""))
     if a.arch == "old":
         assert not a.label.endswith("1"), "predict() hard-codes the new Generator; single-variable labels need it"
     sub = "smoke" if a.smoke else "bayes_gen"
@@ -282,9 +312,13 @@ def main():
     amp = dict(device_type="cuda", enabled=env.device_type != "cpu")
     print(f"=== {name}: device {dev}, threads {torch.get_num_threads()}, batch {B}, {episodes} episodes", flush=True)
 
-    def episode(test_set):
+    def episode(test_set, observers=True):
         env.test_set = test_set
         env.run_generators()
+        if not observers:                                # training on true answers needs neither observer nor the FR split
+            env.joint_goal_belief = np.ones((B, 1))
+            env.prep_model()
+            return None, None, None
         with torch.no_grad():
             jb = env.gpu_belief(env.joint_likelihood)[:, -1].float()                     # (B, C, R) marginals at T
             nb = env.gpu_belief(env.naive_likelihood, naive=True)[:, -1].float()
@@ -342,6 +376,12 @@ def main():
         acc = (sample[BR, g] == m.goal_value).float()
         conf[BR, g] = acc
         return sample, conf, acc
+
+    def own_likelihood():
+        """(B, O) the true probability of each channel at the episode's own realization (--target exact)"""
+        L = torch.as_tensor(env.joint_likelihood, device=dev, dtype=torch.float32).reshape(B, env.obs_num, -1)
+        cell = torch.as_tensor(np.ravel_multi_index(tuple(env.ctx_vals.T), (R,) * C), device=dev)
+        return L[BR, :, cell]
 
     def learned_marginal():
         """(B, O, R) single-variable Generator's predictions at every goal value (confidence 1, the other slot empty)"""
@@ -458,7 +498,7 @@ def main():
 
     run_test = test if reader is None else test_reader
     acc_key = "plugin" if reader is None else "reader"
-    t0, lab_ok, ctx_ok, losses = time.time(), [], [], []
+    t0, lab_ok, ctx_ok, losses, hist = time.time(), [], [], [], {}
     test_at = set(range(0, episodes + 1, test_every)) | (set() if a.smoke else {t for t in TEST_AT if t <= episodes})
     for e in range(start, episodes + 1):
         if (e in test_at and not (start and e == start)) or e == episodes:      # a resumed run's first test is logged
@@ -468,22 +508,31 @@ def main():
                 rec.update(label_acc=float(acc_.mean()), label_acc_low=float(acc_[low_].mean()),
                            label_acc_high=float(acc_[~low_].mean()), gen_loss=float(np.mean(losses)),
                            label_ctx_acc=float(np.mean(ctx_ok)))
+            elif losses:                                 # --fast-truth: no label accuracy, the loss still logged
+                rec["gen_loss"] = float(np.mean(losses))
             lab_ok, losses, ctx_ok = [], [], []
             run_test(True, rec, "novel")
             if a.zin or reader is not None:              # this novel batch's codes, for the frame analysis
                 np.savez(log_path[:-6] + "_codes.npz", z=m.active_Z.detach().float().cpu().numpy(),
                          ztrue=np.asarray(env.joint_Z), ep=e)
             run_test(False, rec, "train")
+            hist[e] = rec.get(f"novel_{acc_key}")
+            stop = (a.stop_converged and e >= 3000 and hist[e] is not None and hist[e] >= .3
+                    and hist.get(e - 2000) is not None and abs(hist[e] - hist[e - 2000]) < .02)
+            if stop:
+                rec["stopped"] = "converged"
             with open(log_path, "a") as fh:
                 fh.write(json.dumps(rec) + "\n")
             print(f"ep {e:5d} {rec['t']:7.0f}s | novel {acc_key} {rec[f'novel_{acc_key}']:.3f} (low "
                   f"{rec[f'novel_{acc_key}_low']:.3f} high {rec[f'novel_{acc_key}_high']:.3f}) kl_env "
                   f"{rec.get('novel_kl_env', float('nan')):.4f} | train {acc_key} {rec[f'train_{acc_key}']:.3f} | joint "
                   f"{rec['novel_joint']:.3f} naive {rec['novel_naive']:.3f}", flush=True)
-            if e == episodes:
+            if e == episodes or stop:
                 break
-        jb, nb, low = episode(False)
+        jb, nb, low = episode(False, observers=not (a.fast_truth and base == "truth"))
         sample, conf, acc = answers(jb, nb)
+        if a.target == "exact":                          # SSL_loss reads obs_flat.mean(1): the true probabilities instead
+            m.obs_flat = own_likelihood()[:, None, :]
         for _ in range(a.reuse):                         # the same batch, a.reuse optimizer steps
             if reader is not None:
                 o = torch.as_tensor(env.obs_flat, device=dev, dtype=torch.float32)
@@ -505,7 +554,8 @@ def main():
                 m.SSL_loss()
                 m.generator_loss = m.generator_loss + m.reg_loss()
             m.update(m.generator_loss, m.generator_optim)
-        lab_ok.append((acc.detach(), low))
+        if low is not None:
+            lab_ok.append((acc.detach(), low))
         losses.append(float(m.generator_loss))
         ctx_ok.append(float((sample == m.ctx_vals.long()).float().sum(1).sub(acc).mean()) / (C - 1))
     env.save_env = f"{sub}/{name}"

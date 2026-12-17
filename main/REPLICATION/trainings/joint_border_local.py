@@ -1,10 +1,9 @@
 # Rebuilt 2026-12-17 from the transcripts of the Claude Code session that wrote it ("cluster training", 2026-11-15/16):
 # every Write and Edit replayed in order. The original is on the local branch zscale-exp of the worktree
 # ~/Desktop/cgw_zscale, never pushed and now unreachable. Below this header is the rebuilt file. It is the local GPU queue
-# that trained the Var(z) figure's local runs (runs/bayes_gen/joint_S*_d*_s*_z*.jsonl), kept so the code is not lost: it
-# does NOT run against this repository as is. It passes --stop-converged to train_bayes_generator.py, an option of the
-# worktree's version of that script (with its other worktree-only changes: --target exact, its task map) that was not
-# recovered.
+# that trained the Var(z) figure's local runs (runs/bayes_gen/joint_S*_d*_s*_z*.jsonl). It passes --stop-converged to
+# train_bayes_generator.py, which has it again since 12-17 (the worktree's options, rebuilt from the same transcripts and
+# added off by default), so it runs against this repository; the docstring's ZTASKS 307-338 are tasks 339-370 here.
 """More seeds on the law's border, Generator on Joint Bayes' answers (John 11-15: "it seems like it's just a matter of
 stochasticity, nothing else. Let's just put our compute onto filling out more seeds onto the border of the law (with joint
 Bayes)"). The 16 border cells of ZTASKS 307-338 (per world, the last tested |S| below the law's threshold and the first at

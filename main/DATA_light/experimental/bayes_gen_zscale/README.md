@@ -49,14 +49,23 @@ Edit replayed in order); the originals are on the unreachable branch `zscale-exp
 - `claude_plots/zscale_progress.py`: `STOPPED`, the cluster runs cancelled once converged (18 of its 20 entries are runs
   of the figure; their last test counts as final).
 - `trainings/joint_border_local.py`: the local queue that trained the local runs (seeds 4-9 on the law's border, then
-  `--ring`: the neighbouring cells filled to seeds 0-9). It does **not** run against this repository as is: it passes
-  `--stop-converged` to `train_bayes_generator.py`, an option of the worktree's version of that script (with its other
-  worktree-only changes, `--target exact` and its task map) that was not recovered.
+  `--ring`: the neighbouring cells filled to seeds 0-9). It passes `--stop-converged` to `train_bayes_generator.py`.
+- `trainings/train_bayes_generator.py`: the worktree's additions, rebuilt from the same transcripts (12-17) and added
+  off by default: `--stop-converged`, `--target {sampled,exact}`, `--fast-truth` (opt-in here; the worktree applied it
+  to every truth run), and the 32 border-seed tasks as 339-370. Tasks 0-338 and the defaults are unchanged.
+- `trainings/zscale.sbatch`: the cluster job, reconstructed (the original was never committed).
 
 ## Retraining
 
-The cluster runs' logs may still be on the ELSC cluster, under `~/cgw_zscale/runs/bayes_gen/`
-(`python main/REPLICATION/claude_plots/zscale_progress.py --pull` fetches them into `main/DATA/experimental/bayes_gen_zscale`).
-The local runs are lost. Retraining them needs the worktree's `train_bayes_generator.py` options (`--stop-converged`,
-`--target exact`, its task map) re-implemented in this repository, then `joint_border_local.py` (border seeds, then
-`--ring`). Retrained runs need not reproduce these numbers exactly; the published figure is drawn from this file.
+Retrained runs need not reproduce these numbers exactly (new seeds, new hardware); the published figure is drawn from
+`zscale_theory_published.json` above.
+
+- **Cluster runs** (131: tasks 155-203, 225-242, 267, 274-279, 282, 285-294, 325-370 of `train_bayes_generator.py`;
+  the other tasks of 155-370 were cancelled or never run): `sbatch main/REPLICATION/trainings/zscale.sbatch` on the ELSC
+  cluster, which runs `python main/REPLICATION/trainings/train_bayes_generator.py --task <t>` per array task. Their
+  original logs may still be on the cluster, under `~/cgw_zscale/runs/bayes_gen/`
+  (`python main/REPLICATION/claude_plots/zscale_progress.py --pull` fetches them into `main/DATA/experimental/bayes_gen_zscale`).
+- **Local runs** (seeds 4-9 on the law's border, then the neighbouring cells to seeds 0-9; their logs are lost):
+  `python main/REPLICATION/trainings/joint_border_local.py`, then the same with `--ring`. Each queued run is
+  `train_bayes_generator.py --label joint --S <S> --d <d_E> --seed <s> --zscale <env|none> --episodes 8000 --stop-converged`.
+- **Drawing from raw logs** instead of the published values: `zscale_theory_fig.py --logs` (with `zscale_progress.STOPPED`).
