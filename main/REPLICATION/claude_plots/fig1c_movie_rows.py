@@ -31,6 +31,10 @@ LEGEND_BOLD = True                                                              
 SUPTITLE = "Belief-state representation"         # above the panels (John, 18 Dec: 'add a suptitle "Belief-state
                                                   # representation"', and the legend without "Representation")
 SUPTITLE_PX, SUPTITLE_H = 24, 48                  # its size, its strip's height
+LEGEND_IN_TITLE = True                            # the legend in the title instead ("Belief-state representation under
+                                                  # high [icon] and low [icon] Factorization Regret"; John, 18 Dec:
+                                                  # "let's try putting this into the title"), the clock's bar whole
+TITLE_LEGEND_PX = 22
 LEGEND_DIST = "Representation under high (top row) and low (bottom row) factorization regret"   # its own line; the
                                                                                  # ramp and its words (ps) in the
                                                                                  # clock's row
@@ -62,10 +66,10 @@ def icon(colourful):
     return im
 
 
-def legend_image(parts, height, y, bold=False):
+def legend_image(parts, height, y, bold=False, px=18):
     """a legend's words and images side by side on the page colour, (height, w, 3), their middles at row y"""
     font = ImageFont.truetype(matplotlib.get_data_path() + ("/fonts/ttf/DejaVuSans-Bold.ttf" if bold else
-                                                            "/fonts/ttf/DejaVuSans.ttf"), 18)
+                                                            "/fonts/ttf/DejaVuSans.ttf"), px)
     d = ImageDraw.Draw(Image.new("RGB", (1, 1)))
     gap = 9
     w = sum(d.textlength(p, font=font) if isinstance(p, str) else p.width for p in parts) + gap * (len(parts) - 1)
@@ -169,7 +173,14 @@ def save(frames, dst, keep):
 
 
 def suptitle_strip(width):
-    """the suptitle, bold, centred on the panels"""
+    """the suptitle, bold, centred on the panels (with the legend in it: LEGEND_IN_TITLE)"""
+    if LEGEND_IN_TITLE:
+        parts = [SUPTITLE + " " + LEGEND[0].lower(), icon(True), LEGEND[1], icon(False), LEGEND[2]]
+        leg = legend_image(parts, SUPTITLE_H, SUPTITLE_H / 2 + 6, bold=True, px=TITLE_LEGEND_PX)
+        out = np.full((SUPTITLE_H, width, 3), BG, np.uint8)
+        x = int(round(CX - leg.shape[1] / 2))
+        out[:, x:x + leg.shape[1]] = leg
+        return out
     im = Image.new("RGB", (width, SUPTITLE_H), BG)
     d = ImageDraw.Draw(im)
     font = ImageFont.truetype(matplotlib.get_data_path() + "/fonts/ttf/DejaVuSans-Bold.ttf", SUPTITLE_PX)
@@ -207,7 +218,8 @@ def main(a, b, dst, how=""):
             [B[row2[0]:row2[1]]]
         if how in ("distance", "place"):
             rows_.append(legend_strip_distance(A.shape[1]))
-        frames.append(Image.fromarray(np.concatenate(rows_ + [with_legend(C, legend, bar0, bg)])))
+        frames.append(Image.fromarray(np.concatenate(rows_ + [C if LEGEND_IN_TITLE and how not in ("distance", "place")
+                                                               else with_legend(C, legend, bar0, bg)])))
     keep = (ps.dist_levels() if how == "distance" else ps.key_swatches()[0].reshape(-1, 3).astype(np.int32)
             if how == "place" else np.zeros((0, 3), np.int32))
     return save(frames, dst, keep)
