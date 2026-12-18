@@ -102,6 +102,13 @@ POOL_LW=1.6 and D = runs_pooled_dots POOL_Q=0.1 DOT_COLOR='"distance"' DIST_CMAP
         WEIGHT_LOW_POW=20 (the 10k ESN's few runs so far)
     iclr_announcement_two_rows_distance.gif         rows D DOT_RUN_PX=5.0 DOT_RUN_ALPHA=0.15 GRAY_LOW=True
         DOT_SHOW='"high"' and '"low"', composed with "distance"
+Parameter-matched (the Supplement's pair: the N = 10,000 ESN on the runs fig1c_esn10k_runs.py has replayed it on, 450
+per location on 18 Dec, and the 200-unit LSTM on all 18,000; with each: runs_pooled_weighted ESN_10K=True
+LSTM_200=True WEIGHT_LOW_POW=60 FR_WINDOW=3):
+    iclr_announcement_matched_split.gif          LATTICE=False POOL_NODE=0.0 POOL_LW=1.6
+    iclr_announcement_matched_gray.gif           GRAY_LOW=True
+    iclr_announcement_matched_black_dashes.gif   GRAY_LOW=True LATTICE=False GRAY_DASH='"dashed"' GRAY_WIDE=0.55
+        "GRAY_INK=(0.0, 0.0, 0.0)" GRAY_ON_TOP=True COLOR_AS='"edges+faces"' FACE_ALPHA=0.2
 An MP4 for LinkedIn from any of them (2x, nearest neighbour; 25 fps, keeping the GIF's timing):
     ffmpeg -i in.gif -vf "scale=iw*2:ih*2:flags=neighbor" -fps_mode cfr -r 25 -c:v libx264 -preset slow -crf 16 \
         -tune animation -pix_fmt yuv420p -movflags +faststart out.mp4

@@ -683,6 +683,9 @@ def pooled_legend(put, fig):
                                               "runs_pooled_weighted_env": LEG_POOLED_W_ENV}[STYLE]
     if GRAY_LOW and GRAY_AS == COLOR_AS == "nodes" and (LOW_COLORED or HIGH_NODE_INK is not None):
         words = node_words()                                                    # the classes' own inks
+    elif GRAY_LOW and words.startswith("Gray:") and (max(GRAY_INK) < .2 or GRAY_DASH != "solid"):
+        ink = "Black" if max(GRAY_INK) < .2 else "Gray"                          # the low class as drawn
+        words = (f"{ink} dashes" if GRAY_DASH != "solid" else ink) + words[4:]
     if GRAY_LOW and STYLE == "runs_pooled_dots" and DOT_COLOR == "distance":                # one ink for both
         words = {"both": "Dots, one per run: each location's {q} lowest- and {q} highest-regret runs",
                  "low": "Dots, one per run: each location's {q} lowest-regret runs",
