@@ -5,7 +5,11 @@ seperate rows", "get rid of the middle row of x-labels", "Point estimate under h
 grid* Factorization Regret", 'make the note "representation under high..." and fit it in the same row as the inference
 step row'). The frames' timing is fig1c_movie_post.durations'; one palette for the result, median cut.
 
-    python main/REPLICATION/claude_plots/fig1c_movie_rows.py top.gif bottom.gif out.gif [distance]
+    python main/REPLICATION/claude_plots/fig1c_movie_rows.py top.gif bottom.gif out.gif [distance] [NAME=VALUE ...]
+    python main/REPLICATION/claude_plots/fig1c_movie_rows.py one in.gif out.gif [NAME=VALUE ...]
+"one": a single particles-by-distance GIF (runs_pooled_dots DOT_COLOR="distance", split at the diagonal) relaid the
+same way: its panels, one caption line (CAPTION_ONE), and the distance ramp in the clock's row. NAME=VALUE sets one of
+fig1c_movie_post_scan's settings (a Python literal) as the GIFs were rendered with, so that the ramp matches.
 e.g. iclr_announcement_two_rows_anti_plain_low.gif: the clean split along the anti-diagonal (fig1c_movie_announce.py
 runs_pooled_weighted WEIGHT_LOW_POW=60 FR_WINDOW=3 LATTICE=False POOL_NODE=0.0 POOL_LW=1.6 SPLIT_FACES=0.2
 LOW_PLAIN=True "fp.XLAB='Latent Variable A'" "fp.YLAB='Latent Variable B'"), "SPLIT=('anti', 1)" on top and
@@ -27,6 +31,7 @@ LEGEND_DIST = "Representation under high (top row) and low (bottom row) factoriz
                                                                                  # ramp and its words (ps) in the
                                                                                  # clock's row
 LEG_GAP = 28                                                                     # bar's end to the legend (px)
+CAPTION_ONE = "Each dot is one run: the lowest-regret {q} below the diagonal, the highest-regret {q} above"
 BG, INK, CX = (255, 254, 250), (30, 30, 30), 654                                 # page colour, text, panels' centre
 FIG_H = fp.H + 26                                                                # a pooled GIF's figure part (px)
 ICON, CELLS = 34, 3                                                              # a grid icon's size (px), squares
@@ -113,6 +118,51 @@ def legend_strip_distance(width, height=40):
     return np.asarray(im)
 
 
+def ramp_parts():
+    """the distance ramp with its words, for the clock's row"""
+    t0, t1 = ps.dist_words()
+    return [t0.replace("Color: distance", "Distance"), Image.fromarray(ps.dist_key()), t1]
+
+
+def one_row(a, dst):
+    """one particles-by-distance GIF: header, titles, panels and axis labels, the caption, the clock's row with the
+    ramp"""
+    top = Image.open(a).height - FIG_H
+    clock = (top + 512, top + FIG_H)
+    frames, legend = [], None
+    for fa in ImageSequence.Iterator(Image.open(a)):
+        A = np.asarray(fa.convert("RGB"))
+        C = A[clock[0]:clock[1]]
+        if legend is None:
+            bg = C[0, 0].copy()
+            on = (C != bg).any(-1)
+            y_bar = int(round(np.nonzero(on[:, fp.X1 - 2])[0].mean()))
+            bar0 = fp.X1 - 2
+            while on[y_bar, bar0 - 1]:
+                bar0 -= 1
+            legend = legend_image(ramp_parts(), len(C), y_bar + .5)
+            cap = Image.new("RGB", (A.shape[1], 40), BG)
+            d = ImageDraw.Draw(cap)
+            font = ImageFont.truetype(matplotlib.get_data_path() + "/fonts/ttf/DejaVuSans.ttf", 18)
+            d.text((CX, 20), CAPTION_ONE.format(q=f"{ps.POOL_Q:.0%}"), fill=INK, font=font, anchor="mm")
+            cap = np.asarray(cap)
+        frames.append(Image.fromarray(np.concatenate([A[:top + 418], cap, with_legend(C, legend, bar0, bg)])))
+    return save(frames, dst, ps.dist_levels())
+
+
+def save(frames, dst, keep):
+    """one palette for all frames, median cut, with the colours in keep exactly"""
+    rng = np.random.default_rng(0)
+    sample = np.concatenate([np.asarray(f).reshape(-1, 3)[rng.integers(0, f.width * f.height, 6000)] for f in frames])
+    med = Image.fromarray(sample[None]).quantize(250 - len(keep), method=Image.Quantize.MEDIANCUT,
+                                                dither=Image.Dither.NONE)
+    P = np.concatenate([np.asarray(med.getpalette()[:3 * (250 - len(keep))]).reshape(-1, 3), keep]).astype(np.uint8)
+    pal = Image.new("P", (1, 1))
+    pal.putpalette(P.ravel().tolist() + [0] * (768 - P.size))
+    return fp.save_gif([np.asarray(f.quantize(palette=pal, dither=Image.Dither.NONE).convert("RGB")) for f in frames],
+                       dst)
+
+
 def main(a, b, dst, how=""):
     top = Image.open(a).height - FIG_H                                           # the screenshots' height
     row1 = (top, top + fp.PY + fp.BOX + 4)                                       # titles, panels
@@ -133,8 +183,7 @@ def main(a, b, dst, how=""):
                 x -= 1
             bar0 = x
             if how == "distance":
-                t0, t1 = ps.dist_words()
-                parts = [t0, Image.fromarray(ps.dist_key()), t1]
+                parts = ramp_parts()
             else:
                 parts = [LEGEND[0], icon(True), LEGEND[1], icon(False), LEGEND[2]]
             legend = legend_image(parts, len(C), y_bar + .5)
@@ -142,17 +191,13 @@ def main(a, b, dst, how=""):
         if how == "distance":
             rows_.append(legend_strip_distance(A.shape[1]))
         frames.append(Image.fromarray(np.concatenate(rows_ + [with_legend(C, legend, bar0, bg)])))
-    rng = np.random.default_rng(0)
-    sample = np.concatenate([np.asarray(f).reshape(-1, 3)[rng.integers(0, f.width * f.height, 6000)] for f in frames])
-    keep = ps.dist_levels() if how == "distance" else np.zeros((0, 3), np.int32)  # the ramp's colours, exactly
-    med = Image.fromarray(sample[None]).quantize(250 - len(keep), method=Image.Quantize.MEDIANCUT,
-                                                dither=Image.Dither.NONE)
-    P = np.concatenate([np.asarray(med.getpalette()[:3 * (250 - len(keep))]).reshape(-1, 3), keep]).astype(np.uint8)
-    pal = Image.new("P", (1, 1))
-    pal.putpalette(P.ravel().tolist() + [0] * (768 - P.size))
-    return fp.save_gif([np.asarray(f.quantize(palette=pal, dither=Image.Dither.NONE).convert("RGB")) for f in frames],
-                       dst)
+    return save(frames, dst, ps.dist_levels() if how == "distance" else np.zeros((0, 3), np.int32))
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:5])
+    import ast
+    args = [v for v in sys.argv[1:] if "=" not in v]
+    for kv in (v for v in sys.argv[1:] if "=" in v):                             # the GIFs' settings
+        k, v = kv.split("=", 1)
+        setattr(ps, k, ast.literal_eval(v))
+    one_row(*args[1:3]) if args[0] == "one" else main(*args[:4])

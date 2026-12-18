@@ -247,6 +247,20 @@ DIST_CMAP, DIST_SPAN = "cividis", (0., 1.)        # a matplotlib colormap (or he
                                                   # for on target
 DIST_KEY_W, DIST_KEY_H = 120, 14                  # the distance legend's ramp (px)
 DOT_SHOW = "both"                                 # GRAY_LOW dots: both classes, or only the "low" or the "high" one
+DOT_SORT = False                                  # DOT_COLOR "distance": draw the far dots first, the on-target ones on
+                                                  # top (else in run order)
+SPLIT_LINE = True                                 # the split's thin grey line (the particles show the split anyway)
+DOT_RENDER = "scatter"                            # "runs_pooled_dots": dots (matplotlib), or "glow" (John, 18 Dec:
+                                                  # "experiment much more with the esthetics for the single run
+                                                  # options"): every run splatted onto a dark panel, blurred, its
+                                                  # brightness 1 - exp(-GLOW_GAIN density), its colour the mean of
+                                                  # the runs' colours there
+GLOW_BG, GLOW_SIGMA, GLOW_WHITE = (12, 14, 28), 1.3, .2   # the panel's colour, the blur (px), how white the densest
+                                                  # spots run
+GLOW_GAIN = None                                  # one gain for every panel and frame (None: from Optimal Bayes's
+                                                  # last frame, its 99th percentile of density at 92% brightness)
+PLACE_GREY = .42                                  # DOT_COLOR "place": where the run belongs (position_rgb), toward this
+                                                  # grey on the distance's scale (DIST_SCALE, DIST_RANGE)
 DOT_RUN_PX, DOT_RUN_ALPHA = 2., .12               # "runs_pooled_dots": a run's dot (px), opacity (for all 10,000 runs
                                                   # per location: ~48,000 dots a panel; .25 suited 3,800)
 WEIGHT_B = 1.                                     # "runs_pooled_weighted": every run counts, weighted by exp(-b z)
@@ -340,14 +354,42 @@ def dist_rgb(d):
     from matplotlib.colors import LinearSegmentedColormap
     cm = (matplotlib.colormaps[DIST_CMAP] if isinstance(DIST_CMAP, str) else
           LinearSegmentedColormap.from_list("dist", DIST_CMAP))
+    t = dist_t(d)
+    return cm(DIST_SPAN[1] + (DIST_SPAN[0] - DIST_SPAN[1]) * t)[..., :3]
+
+
+def dist_t(d):
+    """a distance on the ramp's scale, 0 (on target) - 1 (far)"""
     d = np.asarray(d, float)
     lo, hi = DIST_RANGE
     if DIST_SCALE == "log":
         t = np.log(np.maximum(d, lo) / lo) / np.log(hi / lo)
     else:
         t = d ** 2 / hi ** 2 if DIST_SCALE == "squared" else d / hi
-    t = np.clip(t, 0, 1)
-    return cm(DIST_SPAN[1] + (DIST_SPAN[0] - DIST_SPAN[1]) * t)[..., :3]
+    return np.clip(t, 0, 1)
+
+
+def glow_density(xy):
+    """the runs' blurred count per pixel, and the flat pixel of each run inside the panel"""
+    from scipy.ndimage import gaussian_filter
+    s = fp.SO / (LIM[1] - LIM[0])
+    x, y = (xy[:, 0] - LIM[0]) * s, (LIM[1] - xy[:, 1]) * s
+    ok = (x >= 0) & (x < fp.SO) & (y >= 0) & (y < fp.SO)
+    f = y[ok].astype(int) * fp.SO + x[ok].astype(int)
+    cnt = gaussian_filter(np.bincount(f, minlength=fp.SO ** 2).reshape(fp.SO, fp.SO).astype(float), GLOW_SIGMA)
+    return cnt, f, ok
+
+
+def glow(xy, col, gain):
+    """DOT_RENDER "glow": the panel (SO, SO, 3) uint8"""
+    from scipy.ndimage import gaussian_filter
+    cnt, f, ok = glow_density(xy)
+    acc = np.stack([gaussian_filter(np.bincount(f, col[ok, c], fp.SO ** 2).reshape(fp.SO, fp.SO), GLOW_SIGMA)
+                    for c in range(3)], -1)
+    mean = acc / np.maximum(cnt, 1e-9)[..., None]
+    I = (1 - np.exp(-gain * cnt))[..., None]
+    mean = np.clip(mean * (1 - GLOW_WHITE * I ** 3) + GLOW_WHITE * I ** 3, 0, 1)
+    return np.round(np.clip(np.array(GLOW_BG) * (1 - I) + 255 * mean * I, 0, 255)).astype(np.uint8)
 
 
 def dist_steps(n):
@@ -690,6 +732,10 @@ def pooled_legend(put, fig):
         words = {"both": "Dots, one per run: each location's {q} lowest- and {q} highest-regret runs",
                  "low": "Dots, one per run: each location's {q} lowest-regret runs",
                  "high": "Dots, one per run: each location's {q} highest-regret runs"}[DOT_SHOW]
+    if STYLE == "runs_pooled_dots" and DOT_RENDER == "glow":                    # light, not dots
+        words = words.replace("Dots, one per run: each location's", "Glow: every run, each location's")
+    if STYLE == "runs_pooled_dots" and DOT_COLOR == "place":
+        t.set_text(LEG_COLOR + ", grey as it misses")
     if SPLIT_STACK and not GRAY_LOW:
         words = LEG_GRAY["runs_pooled_weighted" if "weighted" in STYLE else "runs_pooled"]
     elif LOW_PLAIN and not GRAY_LOW:
@@ -850,9 +896,10 @@ def panels(data, vmax, fr=None):
                 lc_g.set_color([LINK_INK + ((ENV_ALPHA,) if env_ else (1.,))])
         else:                                                                   # the split's line
             c_ = (R - 1) / 2
-            ax.plot(*{"diag": (LIM, LIM), "anti": (LIM, (R - 1 - LIM[0], R - 1 - LIM[1])),
-                      "vertical": ((c_, c_), LIM), "horizontal": (LIM, (c_, c_))}[SPLIT[0]], color=".82", lw=.6,
-                    zorder=0)
+            if SPLIT_LINE:
+                ax.plot(*{"diag": (LIM, LIM), "anti": (LIM, (R - 1 - LIM[0], R - 1 - LIM[1])),
+                          "vertical": ((c_, c_), LIM), "horizontal": (LIM, (c_, c_))}[SPLIT[0]], color=".82", lw=.6,
+                        zorder=0)
             pc_s = PolyCollection([], edgecolors="none", antialiased=True, zorder=1.8)   # the grids' faces
             ax.add_collection(pc_s)
             f_col = np.concatenate([np.concatenate([sq_col[sq_lo], sq_col[sq_hi]]),
@@ -922,6 +969,20 @@ def panels(data, vmax, fr=None):
             w_[:, FR_WINDOW:] -= c[:, :-FR_WINDOW]
             fr_pool = (w_ / np.minimum(np.arange(1, T + 1), FR_WINDOW)).astype(np.float32)
             del c, w_
+    glow_gain = [None]
+
+    def calibrate_glow():
+        """the gain: Optimal Bayes's last frame, its 99th percentile of density at 92% brightness"""
+        t_ = taus()[-1]
+        u_ = pct_grouped(lin(fr_pool, t_), POOL[2])
+        lo_, hi_ = u_ <= pool_q(), u_ >= 1 - pool_q()
+        Xj = blend(POOL[0]["Joint"], t_, 1)
+        sd_ = side(Xj)
+        cnt = glow_density(Xj[(lo_ & (sd_ > 0) & p_lo) | (hi_ & (sd_ < 0) & p_up)])[0]
+        g = -np.log(.08) / np.percentile(cnt[cnt > 0], 99)
+        print(f"glow gain {g:.4f}", flush=True)
+        return g
+
     lat = lattice()
     pool_tau = [None, None, None]                                               # the frame's shared FR classes
     out = []
@@ -961,8 +1022,21 @@ def panels(data, vmax, fr=None):
                             sd = side(Xa)
                             show = np.nonzero((lo_w & ((sd > 0) | on) & p_lo) | (hi_w & ((sd < 0) | on) & p_up))[0]
                         lc.set_segments([])
+                        if far or DOT_COLOR == "place":                         # by distance (far first)
+                            dd = np.linalg.norm(Xa[show] - p_tr[show], axis=-1)
+                            if DOT_SORT:
+                                o = np.argsort(-dd, kind="stable")
+                                show, dd = show[o], dd[o]
+                            col = (dist_rgb(dd) if far else
+                                   p_col[show] * (1 - dist_t(dd))[:, None] + PLACE_GREY * dist_t(dd)[:, None])
+                        else:
+                            col = p_col[show]
+                        if DOT_RENDER == "glow":                                # splatted, not drawn
+                            if glow_gain[0] is None:
+                                glow_gain[0] = GLOW_GAIN or calibrate_glow()
+                            row.append(glow(Xa[show], col, glow_gain[0]))
+                            continue
                         sc.set_offsets(Xa[show])
-                        col = dist_rgb(np.linalg.norm(Xa[show] - p_tr[show], axis=-1)) if far else p_col[show]
                         sc.set_facecolors(np.concatenate([col, np.full((len(show), 1), DOT_RUN_ALPHA)], 1))
                         fig.canvas.draw()
                         p = np.asarray(fig.canvas.buffer_rgba())[..., :3].copy()
