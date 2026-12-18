@@ -56,10 +56,10 @@ FONT = matplotlib.get_data_path() + "/fonts/ttf/DejaVuSans.ttf"
 BOLD = matplotlib.get_data_path() + "/fonts/ttf/DejaVuSans-Bold.ttf"
 WORDS = ("Height: how many runs land there.   Color: distance from the correct location, log scale",
          "{d0:g}", "{d1:g}+ steps",
-         "Left of each line: each location's {q} highest-regret runs.   Right: its {q} lowest-regret runs")
+         "Left of each line: high Factorization Regret.   Right: low Factorization Regret")
 
 
-LEGEND_BY_MODE = {"closeness": "Height and color: how close the estimates landing there are to the correct location",
+LEGEND_BY_MODE = {"closeness": "Height and color: closeness to the truth",
                   "on_target": "Height: how many runs land there on target.   Color: their distance from the correct location",
                   "closeness_true": "Height and color: how close each location's estimates land to it"}
 
@@ -283,7 +283,8 @@ if __name__ == "__main__":
     import ast
     for kv in sys.argv[4:]:
         k, v = kv.split("=", 1)
-        mod, k = (ps, k[3:]) if k.startswith("ps.") else (sys.modules[__name__], k)
+        mod, k = ((ps, k[3:]) if k.startswith("ps.") else (fp, k[3:]) if k.startswith("fp.") else
+                  (sys.modules[__name__], k))
         assert hasattr(mod, k), k
         setattr(mod, k, ast.literal_eval(v))
     main(*sys.argv[1:4])
