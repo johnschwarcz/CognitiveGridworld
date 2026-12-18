@@ -184,14 +184,18 @@ def main(a, b, dst, how=""):
             bar0 = x
             if how == "distance":
                 parts = ramp_parts()
+            elif how == "place":                                                 # where each belongs, greying
+                parts = [ps.LEG_COLOR + ", grey as it misses", Image.fromarray(ps.key_swatches()[1])]
             else:
                 parts = [LEGEND[0], icon(True), LEGEND[1], icon(False), LEGEND[2]]
             legend = legend_image(parts, len(C), y_bar + .5)
         rows_ = [A[:row1[1]], B[row2[0]:row2[1]]]
-        if how == "distance":
+        if how in ("distance", "place"):
             rows_.append(legend_strip_distance(A.shape[1]))
         frames.append(Image.fromarray(np.concatenate(rows_ + [with_legend(C, legend, bar0, bg)])))
-    return save(frames, dst, ps.dist_levels() if how == "distance" else np.zeros((0, 3), np.int32))
+    keep = (ps.dist_levels() if how == "distance" else ps.key_swatches()[0].reshape(-1, 3).astype(np.int32)
+            if how == "place" else np.zeros((0, 3), np.int32))
+    return save(frames, dst, keep)
 
 
 if __name__ == "__main__":

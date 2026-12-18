@@ -259,6 +259,8 @@ GLOW_BG, GLOW_SIGMA, GLOW_WHITE = (12, 14, 28), 1.3, .2   # the panel's colour, 
                                                   # spots run
 GLOW_GAIN = None                                  # one gain for every panel and frame (None: from Optimal Bayes's
                                                   # last frame, its 99th percentile of density at 92% brightness)
+GLOW_TRAIL = 0.                                   # "glow": each frame keeps this share of the last one's light (motion
+                                                  # trails; 0: none)
 PLACE_GREY = .42                                  # DOT_COLOR "place": where the run belongs (position_rgb), toward this
                                                   # grey on the distance's scale (DIST_SCALE, DIST_RANGE)
 DOT_RUN_PX, DOT_RUN_ALPHA = 2., .12               # "runs_pooled_dots": a run's dot (px), opacity (for all 10,000 runs
@@ -380,12 +382,16 @@ def glow_density(xy):
     return cnt, f, ok
 
 
-def glow(xy, col, gain):
-    """DOT_RENDER "glow": the panel (SO, SO, 3) uint8"""
+def glow(xy, col, gain, trail=None):
+    """DOT_RENDER "glow": the panel (SO, SO, 3) uint8; trail: a dict keeping the last frame's light (GLOW_TRAIL)"""
     from scipy.ndimage import gaussian_filter
     cnt, f, ok = glow_density(xy)
     acc = np.stack([gaussian_filter(np.bincount(f, col[ok, c], fp.SO ** 2).reshape(fp.SO, fp.SO), GLOW_SIGMA)
                     for c in range(3)], -1)
+    if GLOW_TRAIL and trail is not None:                                        # the last frame's light, fading
+        if "cnt" in trail:
+            cnt, acc = cnt + GLOW_TRAIL * trail["cnt"], acc + GLOW_TRAIL * trail["acc"]
+        trail["cnt"], trail["acc"] = cnt, acc
     mean = acc / np.maximum(cnt, 1e-9)[..., None]
     I = (1 - np.exp(-gain * cnt))[..., None]
     mean = np.clip(mean * (1 - GLOW_WHITE * I ** 3) + GLOW_WHITE * I ** 3, 0, 1)
@@ -969,7 +975,7 @@ def panels(data, vmax, fr=None):
             w_[:, FR_WINDOW:] -= c[:, :-FR_WINDOW]
             fr_pool = (w_ / np.minimum(np.arange(1, T + 1), FR_WINDOW)).astype(np.float32)
             del c, w_
-    glow_gain = [None]
+    glow_gain, trails = [None], {}
 
     def calibrate_glow():
         """the gain: Optimal Bayes's last frame, its 99th percentile of density at 92% brightness"""
@@ -1022,6 +1028,8 @@ def panels(data, vmax, fr=None):
                             sd = side(Xa)
                             show = np.nonzero((lo_w & ((sd > 0) | on) & p_lo) | (hi_w & ((sd < 0) | on) & p_up))[0]
                         lc.set_segments([])
+                        if DOT_RENDER == "glow" and GRAY_LOW:                   # both classes, as light
+                            show = np.concatenate([low_, show])
                         if far or DOT_COLOR == "place":                         # by distance (far first)
                             dd = np.linalg.norm(Xa[show] - p_tr[show], axis=-1)
                             if DOT_SORT:
@@ -1034,7 +1042,7 @@ def panels(data, vmax, fr=None):
                         if DOT_RENDER == "glow":                                # splatted, not drawn
                             if glow_gain[0] is None:
                                 glow_gain[0] = GLOW_GAIN or calibrate_glow()
-                            row.append(glow(Xa[show], col, glow_gain[0]))
+                            row.append(glow(Xa[show], col, glow_gain[0], trails.setdefault(a, {})))
                             continue
                         sc.set_offsets(Xa[show])
                         sc.set_facecolors(np.concatenate([col, np.full((len(show), 1), DOT_RUN_ALPHA)], 1))
