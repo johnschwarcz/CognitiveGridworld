@@ -26,7 +26,8 @@ from PIL import Image, ImageSequence, ImageDraw, ImageFont                      
 import fig1c_movie_post as fp                                                    # noqa: E402
 import fig1c_movie_post_scan as ps                                               # noqa: E402
 
-LEGEND = ("Under high", "and low", "factorization regret")                       # text, icon, text, icon, text
+LEGEND = ("Under high", "and low", "Factorization Regret")                       # text, icon, text, icon, text;
+LEGEND_BOLD = True                                                               # bold (John, 18 Dec)
 SUPTITLE = "Belief-state representation"         # above the panels (John, 18 Dec: 'add a suptitle "Belief-state
                                                   # representation"', and the legend without "Representation")
 SUPTITLE_PX, SUPTITLE_H = 24, 48                  # its size, its strip's height
@@ -61,9 +62,10 @@ def icon(colourful):
     return im
 
 
-def legend_image(parts, height, y):
+def legend_image(parts, height, y, bold=False):
     """a legend's words and images side by side on the page colour, (height, w, 3), their middles at row y"""
-    font = ImageFont.truetype(matplotlib.get_data_path() + "/fonts/ttf/DejaVuSans.ttf", 18)
+    font = ImageFont.truetype(matplotlib.get_data_path() + ("/fonts/ttf/DejaVuSans-Bold.ttf" if bold else
+                                                            "/fonts/ttf/DejaVuSans.ttf"), 18)
     d = ImageDraw.Draw(Image.new("RGB", (1, 1)))
     gap = 9
     w = sum(d.textlength(p, font=font) if isinstance(p, str) else p.width for p in parts) + gap * (len(parts) - 1)
@@ -200,7 +202,7 @@ def main(a, b, dst, how=""):
                 parts = [ps.LEG_COLOR + ", grey as it misses", Image.fromarray(ps.key_swatches()[1])]
             else:
                 parts = [LEGEND[0], icon(True), LEGEND[1], icon(False), LEGEND[2]]
-            legend = legend_image(parts, len(C), y_bar + .5)
+            legend = legend_image(parts, len(C), y_bar + .5, bold=LEGEND_BOLD and how not in ("distance", "place"))
         rows_ = ([A[:top], suptitle_strip(A.shape[1]), A[top:row1[1]]] if SUPTITLE else [A[:row1[1]]]) + \
             [B[row2[0]:row2[1]]]
         if how in ("distance", "place"):
