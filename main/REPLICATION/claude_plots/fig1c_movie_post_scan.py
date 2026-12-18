@@ -214,6 +214,15 @@ SPLIT = ("diag", 1)                               # the pooled styles' split: th
 SPLIT_FACES = 0.                                  # the split's grids with their lattice squares filled at this
                                                   # opacity (0: not; John, 18 Dec: "with semi-transparent faces"); a
                                                   # square across the line belongs to neither
+SPLIT_STACK = False                               # both ways round at once: in each half, its low-regret grid without
+                                                  # colour (STACK_INK) and its high-regret grid in colour, each from the
+                                                  # runs that land in that half (John, 18 Dec: "stack these last 2 on top
+                                                  # of eachother and have the low FR be colorless, to make the high FR
+                                                  # region of each stand out")
+STACK_INK, STACK_LW = (.5, .5, .5), 1.            # the colourless low-regret grid's grey and line width (px)
+LOW_PLAIN = False                                 # the split's low-regret grid colourless (STACK_INK, STACK_LW, no
+                                                  # faces), so the high-regret half stands out (John, 18 Dec: "have the
+                                                  # low FR be colorless, to make the high FR region of each stand out")
 MIDLINE_BOTH = False                              # a location on the split line counts for both halves, wherever its
                                                   # runs land (John, 18 Dec: tried, "the midline inclusion looks bad")
 ENV_Q, ENV_LW, ENV_ALPHA = .20, .9, .3             # "runs_pooled_env": the share of each location's runs (an
@@ -244,6 +253,10 @@ GRAY_AS, COLOR_AS = "edges", "edges"             # GRAY_LOW: how each class is d
                                                   # the grid faces", "have the high FR points be vertices", "the high
                                                   # FR has semitransparent faces")
 GRAY_ON_TOP = False                               # GRAY_LOW: the low-FR (grey) class over the high-FR one
+HIGH_NODE_INK = None                              # vertices: the high class in one colour (e.g. the dotted line's
+                                                  # grey, or black) instead of the position colours (John, 18 Dec: "high
+                                                  # FR outlines have the same color as the dotted line", "high FR
+                                                  # estimates are filled black dots")
 LOW_COLORED, LOW_RING, HIGH_RING, RING_LW = False, False, False, 1.5   # vertices: the low class in the position
                                                   # colours too (not GRAY_INK); either class as rings (a coloured
                                                   # outline, no fill; John, 18 Dec: "both circles ... colored, but
@@ -502,13 +515,14 @@ def wmedian(v, w, g, n_g):
     return np.where(end > start, vs[at], np.nan)
 
 
-def pool_from(X, low, high, loc, n_loc=R * R):
+def pool_from(X, low, high, loc, n_loc=R * R, flip=1):
     """the two grids' nodes (n_loc, 2) each from runs X (n, 2) at one moment, the FR classes low / high (n,) bool (or
-    the runs' weights, float) and the runs' groups loc (0 .. n_loc - 1: the location, or environment and location)"""
+    the runs' weights, float) and the runs' groups loc (0 .. n_loc - 1: the location, or environment and location);
+    flip = -1 swaps the halves the two grids come from"""
     out = []
     k_ = loc % (R * R)
     on = (side(np.stack([k_ // R, k_ % R], -1).astype(float)) == 0) & MIDLINE_BOTH   # a location on the line
-    sd = side(X)
+    sd = side(X) * flip
     for stat, sel, half in ((LOW_STAT, low, (sd > 0) | on), (HIGH_STAT, high, (sd < 0) | on)):
         if sel.dtype != bool:                                                   # weights: their weighted mean
             w = sel * half if POOL_WHERE and not GRAY_LOW else sel
@@ -589,6 +603,11 @@ def pooled_legend(put, fig):
                                               "runs_pooled_dots": LEG_POOLED_DOTS,
                                               "runs_pooled_weighted": LEG_POOLED_W,
                                               "runs_pooled_weighted_env": LEG_POOLED_W_ENV}[STYLE]
+    if SPLIT_STACK and not GRAY_LOW:
+        words = LEG_GRAY["runs_pooled_weighted" if "weighted" in STYLE else "runs_pooled"]
+    elif LOW_PLAIN and not GRAY_LOW:
+        words = ("Gray: each location's mean estimate, weighted toward low regret, {lo}. Color: toward high regret, "
+                 "{hi}")
     lo, hi = split_words()
     put((fp.X0 + fp.X1) / 2, y + 36, words.format(q=f"{pool_q():.0%}", lo=lo, hi=hi), fp.SIZE["cbar"],
         color=fp.INK[1], ha="center", va="center")
@@ -742,6 +761,10 @@ def panels(data, vmax, fr=None):
             ax.add_collection(pc_s)
             f_col = np.concatenate([np.concatenate([sq_col[sq_lo], sq_col[sq_hi]]),
                                     np.full((sq_lo.sum() + sq_hi.sum(), 1), SPLIT_FACES)], 1)
+            if SPLIT_STACK:                                                     # the low-regret grids, colourless
+                lc_s = LineCollection([], linewidths=STACK_LW * .72, colors=[STACK_INK + (1.,)], antialiased=True,
+                                      zorder=1.9)
+                ax.add_collection(lc_s)
         if POOL is not None and (env_ or dots_):
             p_tr = np.stack([POOL[2] // R, POOL[2] % R], -1).astype(float)      # each run's true location
             p_side = side(p_tr)
@@ -784,6 +807,7 @@ def panels(data, vmax, fr=None):
                 ok = ~np.isnan(pt).any(1)
                 s_.set_offsets(pt[ok])
                 col = (np.tile([GRAY_INK + (alpha,)], (len(pt), 1)) if grey and not LOW_COLORED else
+                       np.tile([tuple(HIGH_NODE_INK) + (alpha,)], (len(pt), 1)) if not grey and HIGH_NODE_INK else
                        np.concatenate([np.tile(position_rgb(truth), (n, 1)), np.full((n * R * R, 1), alpha)], 1))[ok]
                 if (LOW_RING if grey else HIGH_RING):                           # a coloured outline, no fill
                     s_.set_facecolors("none")
@@ -866,16 +890,35 @@ def panels(data, vmax, fr=None):
                     low, high = pool_nodes(blend(d["X"], tau, 2).reshape(-1, 2), f, loc)    # (100, 2) each
                 if GRAY_LOW:                                                    # both grids whole, low grey
                     layers(low[None], high[None], 1., FACE_ALPHA)
-                else:
-                    lc.set_segments(np.where(e_up[:, None, None], high[ed], low[ed])[~e_on])   # not across the
-                    sc.set_offsets(np.concatenate([low[c_lo_p], high[c_up_p]]))                  # line
-                    if SPLIT_FACES:                                             # each grid's own squares, filled
-                        q = np.concatenate([low[sq[sq_lo]], high[sq[sq_hi]]])
+                elif SPLIT_STACK and POOL is not None:                          # each half: low grey, high colour
+                    low_b, high_a = pool_from(Xa, lo_w, hi_w, POOL[2], flip=-1)
+                    lc_s.set_segments(np.where(e_up[:, None, None], low_b[ed], low[ed])[~e_on])
+                    lc.set_segments(np.where(e_up[:, None, None], high[ed], high_a[ed])[~e_on])
+                    lc.set_color(pcol[~e_on])
+                    sc.set_offsets(np.concatenate([high_a[c_lo_p], high[c_up_p]]))
+                    sc.set_facecolors(position_rgb(np.concatenate([truth[c_lo_p], truth[c_up_p]])))
+                    if SPLIT_FACES:
+                        q = np.concatenate([high_a[sq[sq_lo]], high[sq[sq_hi]]])
                         ok = ~np.isnan(q).any((1, 2))
                         pc_s.set_verts(q[ok])
                         pc_s.set_facecolor(f_col[ok])
-                    sc.set_facecolors(position_rgb(np.concatenate([truth[c_lo_p], truth[c_up_p]])))
-                    lc.set_color(pcol[~e_on])
+                else:
+                    lc.set_segments(np.where(e_up[:, None, None], high[ed], low[ed])[~e_on])   # not across the
+                    if LOW_PLAIN:                                               # line; low grey, thin, no nodes
+                        sc.set_offsets(high[c_up_p])
+                        sc.set_facecolors(position_rgb(truth[c_up_p]))
+                        lc.set_color(np.where(e_up[:, None], pcol, np.array(STACK_INK))[~e_on])
+                        lc.set_linewidth(np.where(e_up, POOL_LW, STACK_LW)[~e_on] * .72)
+                    else:
+                        sc.set_offsets(np.concatenate([low[c_lo_p], high[c_up_p]]))
+                        sc.set_facecolors(position_rgb(np.concatenate([truth[c_lo_p], truth[c_up_p]])))
+                        lc.set_color(pcol[~e_on])
+                    if SPLIT_FACES:                                             # each grid's own squares, filled
+                        q = np.concatenate([low[sq[sq_lo]][:0 if LOW_PLAIN else None], high[sq[sq_hi]]])
+                        fc = f_col[sq_lo.sum():] if LOW_PLAIN else f_col
+                        ok = ~np.isnan(q).any((1, 2))
+                        pc_s.set_verts(q[ok])
+                        pc_s.set_facecolor(fc[ok])
             elif runs:
                 f = lin(fr[:E], tau).ravel()
                 if FR_BINARY:                                                   # lowest quarter below, highest above
