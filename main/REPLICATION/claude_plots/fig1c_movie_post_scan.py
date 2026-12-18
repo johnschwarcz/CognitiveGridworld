@@ -202,10 +202,20 @@ POOL_STAT, POOL_WHERE = "mean", True             # "runs_pooled": a node is the 
                                                   # at equal noise (17 Dec tests at step 30)
 POOL_Q, POOL_LW, POOL_NODE = .05, 2.2, 5.         # "runs_pooled": the share of each location's runs pooled (by FR now,
                                                   # over all the scan's environments); grid line width, node size (px)
-LEG_POOLED = "Grid: the mean estimate of each location's {q} lowest-regret runs below the diagonal, {q} highest above"
-LEG_POOLED_ENV = ("One grid per environment: its mean estimate of each location's {q} lowest-regret runs below the "
-                  "diagonal, {q} highest above")
-LEG_POOLED_DOTS = "Dots, one per run: each location's {q} lowest-regret runs below the diagonal, {q} highest above"
+LEG_POOLED = "Grid: the mean estimate of each location's {q} lowest-regret runs {lo}, {q} highest {hi}"
+LEG_POOLED_ENV = ("One grid per environment: its mean estimate of each location's {q} lowest-regret runs {lo}, "
+                  "{q} highest {hi}")
+LEG_POOLED_DOTS = "Dots, one per run: each location's {q} lowest-regret runs {lo}, {q} highest {hi}"
+SPLIT = ("diag", 1)                               # the pooled styles' split: the line ("diag" y = x, "anti" x + y = 9,
+                                                  # "vertical" x = 4.5, "horizontal" y = 4.5) and the low-regret grid's
+                                                  # side, +1: below the diagonal / lower left / left / bottom, -1: the
+                                                  # other (John, 18 Dec: "all 4 ways of splitting into triangles and
+                                                  # all 4 ways of splitting into half squares")
+SPLIT_FACES = 0.                                  # the split's grids with their lattice squares filled at this
+                                                  # opacity (0: not; John, 18 Dec: "with semi-transparent faces"); a
+                                                  # square across the line belongs to neither
+MIDLINE_BOTH = False                              # a location on the split line counts for both halves, wherever its
+                                                  # runs land (John, 18 Dec: tried, "the midline inclusion looks bad")
 ENV_Q, ENV_LW, ENV_ALPHA = .20, .9, .3             # "runs_pooled_env": the share of each location's runs (an
                                                   # environment's node is the mean of its few among them: 20% of
                                                   # 10,000 runs is ~50 per node; 5% of 3,800 was ~5, too noisy to
@@ -218,10 +228,9 @@ WEIGHT_B = 1.                                     # "runs_pooled_weighted": ever
                                                   # weight each point by FR?", "standardize FR properly before the
                                                   # weighting"); at b = 1 the high grids contract instead of turning
                                                   # to mush ("i really like how the weighting ... came out")
-LEG_POOLED_W = ("Grid: the mean estimate of every run at each location, weighted toward low regret below the "
-                "diagonal, high regret above")
+LEG_POOLED_W = "Grid: the mean estimate of every run at each location, weighted toward low regret {lo}, high regret {hi}"
 LEG_POOLED_W_ENV = ("One grid per environment: its mean estimate of every run at each location, weighted toward low "
-                    "regret below the diagonal, high above")
+                    "regret {lo}, high {hi}")
 GRAY_LOW = False                                  # the pooled styles without the diagonal split: both FR classes
                                                   # everywhere, every run in its location's class wherever it lands,
                                                   # the low-FR grid (or runs) in GRAY_INK, the high-FR one in colour
@@ -498,10 +507,9 @@ def pool_from(X, low, high, loc, n_loc=R * R):
     the runs' weights, float) and the runs' groups loc (0 .. n_loc - 1: the location, or environment and location)"""
     out = []
     k_ = loc % (R * R)
-    diag = k_ // R == k_ % R                                                    # runs of a midline location count
-    for stat, sel, half in ((LOW_STAT, low, (X[:, 1] <= X[:, 0]) | diag),     # for both halves, wherever they
-                            (HIGH_STAT, high, (X[:, 1] >= X[:, 0]) | diag)):   # land (John, 18 Dec: "include the
-                                                                                # midline in both groups")
+    on = (side(np.stack([k_ // R, k_ % R], -1).astype(float)) == 0) & MIDLINE_BOTH   # a location on the line
+    sd = side(X)
+    for stat, sel, half in ((LOW_STAT, low, (sd > 0) | on), (HIGH_STAT, high, (sd < 0) | on)):
         if sel.dtype != bool:                                                   # weights: their weighted mean
             w = sel * half if POOL_WHERE and not GRAY_LOW else sel
             if stat == "median":                                                # or median, each coordinate
@@ -548,6 +556,25 @@ def more_cells(Xc, fr):
             (F / n[:, None, None]).astype(np.float32))
 
 
+def side(p):
+    """the side of SPLIT's line of points p (..., 2) = (latent A, latent B): > 0 on the low-regret grid's side, < 0 on
+    the high's, 0 on the line"""
+    x, y = p[..., 0], p[..., 1]
+    line, sign = SPLIT
+    return sign * {"diag": x - y, "anti": (R - 1) - x - y, "vertical": (R - 1) / 2 - x,
+                   "horizontal": (R - 1) / 2 - y}[line]
+
+
+def split_words():
+    """where the low and the high grid are, for the legends"""
+    line, sign = SPLIT
+    w = {"diag": ("below the diagonal", "above", "above the diagonal", "below"),
+         "anti": ("in the lower-left triangle", "upper right", "in the upper-right triangle", "lower left"),
+         "vertical": ("on the left", "right", "on the right", "left"),
+         "horizontal": ("in the bottom half", "top", "in the top half", "bottom")}[line]
+    return w[:2] if sign > 0 else w[2:]
+
+
 def pool_q():
     """the share of each location's runs at each end of FR for STYLE"""
     return ENV_Q if STYLE == "runs_pooled_env" else POOL_Q
@@ -562,8 +589,9 @@ def pooled_legend(put, fig):
                                               "runs_pooled_dots": LEG_POOLED_DOTS,
                                               "runs_pooled_weighted": LEG_POOLED_W,
                                               "runs_pooled_weighted_env": LEG_POOLED_W_ENV}[STYLE]
-    put((fp.X0 + fp.X1) / 2, y + 36, words.format(q=f"{pool_q():.0%}"), fp.SIZE["cbar"], color=fp.INK[1], ha="center",
-        va="center")
+    lo, hi = split_words()
+    put((fp.X0 + fp.X1) / 2, y + 36, words.format(q=f"{pool_q():.0%}", lo=lo, hi=hi), fp.SIZE["cbar"],
+        color=fp.INK[1], ha="center", va="center")
     fig.canvas.draw()
     w = t.get_window_extent().width
     x = (fp.X0 + fp.X1) / 2 - (w + 10 + KEY_PX) / 2
@@ -639,8 +667,16 @@ def panels(data, vmax, fr=None):
     if pooled:                                                                    # one grid per agent from the pool
         loc = np.tile(np.arange(R * R * M) // M, E)
         e_mid = truth[ed].mean(1)                                                # each edge's true midpoint (180)
-        e_up = e_mid[:, 1] > e_mid[:, 0]
-        c_up_p, c_lo_p = truth[:, 1] >= truth[:, 0], truth[:, 1] <= truth[:, 0]   # the midline's nodes in both
+        e_side = side(e_mid)
+        e_up, e_on = e_side < 0, e_side == 0                                    # the high grid's; on the line
+        n_side = side(truth)
+        c_up_p = (n_side < 0) | ((n_side == 0) & MIDLINE_BOTH)                 # each grid's nodes (the line's:
+        c_lo_p = (n_side > 0) | ((n_side == 0) & MIDLINE_BOTH)                 # neither, or both)
+        sq = np.array([[R * i + j, R * (i + 1) + j, R * (i + 1) + j + 1, R * i + j + 1]
+                       for i in range(R - 1) for j in range(R - 1)])                    # the lattice's squares
+        sq_col = position_rgb(truth[sq].mean(1))
+        sq_side = side(truth[sq].mean(1))
+        sq_lo, sq_hi = sq_side > 0, sq_side < 0                                 # each grid's (across the line: no)
         pcol = position_rgb(truth[ed].mean(1))
     if runs:                                                                      # every run, its cell's truth
         cell = np.arange(R * R * M) // M
@@ -697,18 +733,24 @@ def panels(data, vmax, fr=None):
                 lc_g.set_linestyle(LOW_LINK)
                 lc_g.set_linewidth(LINK_LW * .72)
                 lc_g.set_color([LINK_INK + ((ENV_ALPHA,) if env_ else (1.,))])
-            sq = np.array([[R * i + j, R * (i + 1) + j, R * (i + 1) + j + 1, R * i + j + 1]
-                           for i in range(R - 1) for j in range(R - 1)])                # the lattice's squares
-            sq_col = position_rgb(truth[sq].mean(1))
-        else:                                                                   # the split's diagonal
-            ax.plot(LIM, LIM, color=".82", lw=.6, zorder=0)
+        else:                                                                   # the split's line
+            c_ = (R - 1) / 2
+            ax.plot(*{"diag": (LIM, LIM), "anti": (LIM, (R - 1 - LIM[0], R - 1 - LIM[1])),
+                      "vertical": ((c_, c_), LIM), "horizontal": (LIM, (c_, c_))}[SPLIT[0]], color=".82", lw=.6,
+                    zorder=0)
+            pc_s = PolyCollection([], edgecolors="none", antialiased=True, zorder=1.8)   # the grids' faces
+            ax.add_collection(pc_s)
+            f_col = np.concatenate([np.concatenate([sq_col[sq_lo], sq_col[sq_hi]]),
+                                    np.full((sq_lo.sum() + sq_hi.sum(), 1), SPLIT_FACES)], 1)
         if POOL is not None and (env_ or dots_):
             p_tr = np.stack([POOL[2] // R, POOL[2] % R], -1).astype(float)      # each run's true location
-            p_lo, p_up = p_tr[:, 1] <= p_tr[:, 0], p_tr[:, 1] >= p_tr[:, 0]     # its grid's side (the diagonal: both)
+            p_side = side(p_tr)
+            p_lo, p_up = p_side >= 0, p_side <= 0                               # its grid's side (the line: both)
             p_col = position_rgb(p_tr)
             n_env = int(POOL[3].max()) + 1
             g_env = POOL[3] * R * R + POOL[2]                                   # environment and location
             env_col = np.concatenate([np.tile(pcol, (n_env, 1)), np.full((n_env * len(ed), 1), ENV_ALPHA)], 1)
+            env_on = np.tile(e_on, n_env)
     def layers(low, high, alpha, face_alpha):
         """GRAY_LOW: the grids low (grey) and high (colour), (n, 100, 2) nodes each (n = 1, or one per environment),
         each drawn as GRAY_AS / COLOR_AS on its own artists"""
@@ -791,9 +833,9 @@ def panels(data, vmax, fr=None):
                             sc_g.set_facecolors([GRAY_INK + (DOT_RUN_ALPHA,)])
                             show = np.nonzero(hi_w)[0]
                         else:
-                            on = p_lo & p_up                                    # a midline location's runs:
-                            show = np.nonzero((lo_w & ((Xa[:, 1] <= Xa[:, 0]) | on) & p_lo)   # both halves
-                                              | (hi_w & ((Xa[:, 1] >= Xa[:, 0]) | on) & p_up))[0]
+                            on = p_lo & p_up & MIDLINE_BOTH                     # a line location's runs: both
+                            sd = side(Xa)
+                            show = np.nonzero((lo_w & ((sd > 0) | on) & p_lo) | (hi_w & ((sd < 0) | on) & p_up))[0]
                         lc.set_segments([])
                         sc.set_offsets(Xa[show])
                         sc.set_facecolors(np.concatenate([p_col[show], np.full((len(show), 1), DOT_RUN_ALPHA)], 1))
@@ -809,7 +851,7 @@ def panels(data, vmax, fr=None):
                             layers(low, high, ENV_ALPHA, ENV_FACE_ALPHA)
                         else:
                             seg_e = np.where(e_up[None, :, None, None], high[:, ed], low[:, ed]).reshape(-1, 2, 2)
-                            ok = ~np.isnan(seg_e).any((1, 2))
+                            ok = ~np.isnan(seg_e).any((1, 2)) & ~env_on                 # not across the line
                             lc.set_segments(seg_e[ok])
                             lc.set_color(env_col[ok])
                             sc.set_offsets(np.empty((0, 2)))
@@ -825,10 +867,15 @@ def panels(data, vmax, fr=None):
                 if GRAY_LOW:                                                    # both grids whole, low grey
                     layers(low[None], high[None], 1., FACE_ALPHA)
                 else:
-                    lc.set_segments(np.where(e_up[:, None, None], high[ed], low[ed]))
-                    sc.set_offsets(np.concatenate([low[c_lo_p], high[c_up_p]]))
+                    lc.set_segments(np.where(e_up[:, None, None], high[ed], low[ed])[~e_on])   # not across the
+                    sc.set_offsets(np.concatenate([low[c_lo_p], high[c_up_p]]))                  # line
+                    if SPLIT_FACES:                                             # each grid's own squares, filled
+                        q = np.concatenate([low[sq[sq_lo]], high[sq[sq_hi]]])
+                        ok = ~np.isnan(q).any((1, 2))
+                        pc_s.set_verts(q[ok])
+                        pc_s.set_facecolor(f_col[ok])
                     sc.set_facecolors(position_rgb(np.concatenate([truth[c_lo_p], truth[c_up_p]])))
-                    lc.set_color(pcol)
+                    lc.set_color(pcol[~e_on])
             elif runs:
                 f = lin(fr[:E], tau).ravel()
                 if FR_BINARY:                                                   # lowest quarter below, highest above
