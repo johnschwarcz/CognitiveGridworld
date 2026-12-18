@@ -144,7 +144,12 @@ def main(a, b, dst, how=""):
         frames.append(Image.fromarray(np.concatenate(rows_ + [with_legend(C, legend, bar0, bg)])))
     rng = np.random.default_rng(0)
     sample = np.concatenate([np.asarray(f).reshape(-1, 3)[rng.integers(0, f.width * f.height, 6000)] for f in frames])
-    pal = Image.fromarray(sample[None]).quantize(250, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    keep = ps.dist_levels() if how == "distance" else np.zeros((0, 3), np.int32)  # the ramp's colours, exactly
+    med = Image.fromarray(sample[None]).quantize(250 - len(keep), method=Image.Quantize.MEDIANCUT,
+                                                dither=Image.Dither.NONE)
+    P = np.concatenate([np.asarray(med.getpalette()[:3 * (250 - len(keep))]).reshape(-1, 3), keep]).astype(np.uint8)
+    pal = Image.new("P", (1, 1))
+    pal.putpalette(P.ravel().tolist() + [0] * (768 - P.size))
     return fp.save_gif([np.asarray(f.quantize(palette=pal, dither=Image.Dither.NONE).convert("RGB")) for f in frames],
                        dst)
 

@@ -350,13 +350,23 @@ def dist_rgb(d):
     return cm(DIST_SPAN[1] + (DIST_SPAN[0] - DIST_SPAN[1]) * t)[..., :3]
 
 
+def dist_steps(n):
+    """n distances evenly spaced in the ramp's scale, its near end to its far end"""
+    lo, hi = DIST_RANGE
+    return (np.geomspace(lo, hi, n) if DIST_SCALE == "log" else
+            np.sqrt(np.linspace(0, hi ** 2, n)) if DIST_SCALE == "squared" else np.linspace(0, hi, n))
+
+
 def dist_key():
     """the distance legend's ramp, (DIST_KEY_H, DIST_KEY_W, 3) uint8, even in the scale's own terms"""
-    lo, hi = DIST_RANGE
-    d = (np.geomspace(lo, hi, DIST_KEY_W) if DIST_SCALE == "log" else
-         np.sqrt(np.linspace(0, hi ** 2, DIST_KEY_W)) if DIST_SCALE == "squared" else np.linspace(0, hi, DIST_KEY_W))
-    c = (255 * dist_rgb(d)).round().astype(np.uint8)
+    c = (255 * dist_rgb(dist_steps(DIST_KEY_W))).round().astype(np.uint8)
     return np.repeat(c[None], DIST_KEY_H, 0)
+
+
+def dist_levels(n=24):
+    """the ramp at n even steps, (n, 3) int32: kept exactly in the GIF's palette (else its yellow end, rare among the
+    pixels, snaps to whatever is nearest)"""
+    return (255 * dist_rgb(dist_steps(n))).round().astype(np.int32)
 
 
 def dist_words():
@@ -1096,6 +1106,7 @@ def quantize(frames):
     G = np.round(np.linspace(0, 255, GREYS)).astype(np.int32)
     keep = (np.array([FR_HIGH, FR_LOW, FR_REST], np.int32) if STYLE == "fr" and FR_BINARY and not A_RATIO else
             fp.VIRIDIS.astype(np.int32) if STYLE in ("jumps", "fr") else                              # colour bar
+            dist_levels() if STYLE == "runs_pooled_dots" and DOT_COLOR == "distance" else             # the ramp
             key_swatches()[0].reshape(-1, 3).astype(np.int32))                                          # or key
     k = COLOURS - GREYS - len(keep)
     rng = np.random.default_rng(0)
