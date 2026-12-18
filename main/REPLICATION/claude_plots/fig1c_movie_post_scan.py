@@ -118,9 +118,13 @@ def lin(V, tau):
     return (1 - f) * V[..., s] + f * V[..., s + 1]
 
 
+FRAME_EVERY = 4                                   # every this many of the movie's frames (2 until 18 Dec: John, "we
+                                                  # want gifs to be faster, right now they take too long to loop")
+
+
 def taus():
-    """the movie's clock (plot_fig1c_measures_movie._taus without the final hold), every other frame"""
-    return np.linspace(0, T - 1, int((T - 1) * STEP_S * FPS) + 1)[::2]
+    """the movie's clock (plot_fig1c_measures_movie._taus without the final hold), every FRAME_EVERY-th frame"""
+    return np.linspace(0, T - 1, int((T - 1) * STEP_S * FPS) + 1)[::FRAME_EVERY]
 
 
 def lattice():
@@ -229,6 +233,17 @@ ENV_Q, ENV_LW, ENV_ALPHA = .20, .9, .3             # "runs_pooled_env": the shar
                                                   # environment's node is the mean of its few among them: 20% of
                                                   # 10,000 runs is ~50 per node; 5% of 3,800 was ~5, too noisy to
                                                   # read as a grid); the 40 grids' line width (px), opacity
+DOT_COLOR = "position"                            # "runs_pooled_dots": a run's dot coloured by where it belongs, or
+                                                  # ("distance"; John, 18 Dec: "we could also try coloring by distance
+                                                  # to correct") by how far from there it landed: DIST_CMAP from blue
+                                                  # DIST_MAX or more steps off to yellow on target ("I would do the
+                                                  # blue (far) to yellow (close) ramp")
+DIST_MAX = 2.
+DIST_CMAP, DIST_SPAN = "cividis", (0., 1.)        # a matplotlib colormap (or hex stops), and its positions for far and
+                                                  # for on target
+DIST_KEY_W, DIST_KEY_H = 120, 14                  # the distance legend's ramp (px)
+LEG_DIST = ("Color: distance from the correct location   0", "{m:g}+ steps")
+DOT_SHOW = "both"                                 # GRAY_LOW dots: both classes, or only the "low" or the "high" one
 DOT_RUN_PX, DOT_RUN_ALPHA = 2., .12               # "runs_pooled_dots": a run's dot (px), opacity (for all 10,000 runs
                                                   # per location: ~48,000 dots a panel; .25 suited 3,800)
 WEIGHT_B = 1.                                     # "runs_pooled_weighted": every run counts, weighted by exp(-b z)
@@ -257,6 +272,9 @@ HIGH_NODE_INK = None                              # vertices: the high class in 
                                                   # grey, or black) instead of the position colours (John, 18 Dec: "high
                                                   # FR outlines have the same color as the dotted line", "high FR
                                                   # estimates are filled black dots")
+RING_FILL = 0.                                    # vertices: rings filled in their own colour at this opacity (0:
+                                                  # hollow; John, 18 Dec: "the low FR markers also having a
+                                                  # semi-transparent fill")
 LOW_COLORED, LOW_RING, HIGH_RING, RING_LW = False, False, False, 1.5   # vertices: the low class in the position
                                                   # colours too (not GRAY_INK); either class as rings (a coloured
                                                   # outline, no fill; John, 18 Dec: "both circles ... colored, but
@@ -311,6 +329,22 @@ def position_rgb(p):
     u, v = p[..., :1] / (R - 1), p[..., 1:2] / (R - 1)
     c = {k: np.array(to_rgb(h)) for k, h in CORNERS.items()}
     return (1 - u) * (1 - v) * c[0, 0] + u * (1 - v) * c[9, 0] + (1 - u) * v * c[0, 9] + u * v * c[9, 9]
+
+
+def dist_rgb(d):
+    """DOT_COLOR "distance": the colour of an estimate d steps from where it belongs, (..., 3): DIST_CMAP at
+    DIST_SPAN[1] on target, DIST_SPAN[0] DIST_MAX or more steps off"""
+    from matplotlib.colors import LinearSegmentedColormap
+    cm = (matplotlib.colormaps[DIST_CMAP] if isinstance(DIST_CMAP, str) else
+          LinearSegmentedColormap.from_list("dist", DIST_CMAP))
+    t = np.clip(np.asarray(d, float) / DIST_MAX, 0, 1)
+    return cm(DIST_SPAN[1] + (DIST_SPAN[0] - DIST_SPAN[1]) * t)[..., :3]
+
+
+def dist_key():
+    """the distance legend's ramp, (DIST_KEY_H, DIST_KEY_W, 3) uint8"""
+    c = (255 * dist_rgb(np.linspace(0, DIST_MAX, DIST_KEY_W))).round().astype(np.uint8)
+    return np.repeat(c[None], DIST_KEY_H, 0)
 
 
 def key_swatches():
@@ -594,6 +628,18 @@ def pool_q():
     return ENV_Q if STYLE == "runs_pooled_env" else POOL_Q
 
 
+def node_words():
+    """GRAY_LOW with both classes as vertices, inked otherwise than grey low and colour high (LOW_COLORED,
+    HIGH_NODE_INK): the legend's words, naming each class by its look ("Colored rings", "Black dots", ...)"""
+    def name(ring, coloured, ink):
+        return ("Colored " if coloured else "Black " if max(ink) < .2 else "Gray ") + ("rings" if ring else "dots")
+    lo = name(LOW_RING, LOW_COLORED, GRAY_INK)
+    hi = name(HIGH_RING, HIGH_NODE_INK is None, HIGH_NODE_INK or (0., 0., 0.))
+    if "weighted" in STYLE:
+        return f"{lo}: each location's mean estimate, weighted toward low regret. {hi}: weighted toward high regret"
+    return f"{lo}: the mean estimate of each location's {{q}} lowest-regret runs. {hi}: its {{q}} highest"
+
+
 def pooled_legend(put, fig):
     """fp.LEGEND for STYLE "runs_pooled": two lines centred under the panels, LEG_COLOR [key square], then LEG_POOLED
     -> the key's left edge (px)"""
@@ -603,6 +649,12 @@ def pooled_legend(put, fig):
                                               "runs_pooled_dots": LEG_POOLED_DOTS,
                                               "runs_pooled_weighted": LEG_POOLED_W,
                                               "runs_pooled_weighted_env": LEG_POOLED_W_ENV}[STYLE]
+    if GRAY_LOW and GRAY_AS == COLOR_AS == "nodes" and (LOW_COLORED or HIGH_NODE_INK is not None):
+        words = node_words()                                                    # the classes' own inks
+    if GRAY_LOW and STYLE == "runs_pooled_dots" and DOT_COLOR == "distance":                # one ink for both
+        words = {"both": "Dots, one per run: each location's {q} lowest- and {q} highest-regret runs",
+                 "low": "Dots, one per run: each location's {q} lowest-regret runs",
+                 "high": "Dots, one per run: each location's {q} highest-regret runs"}[DOT_SHOW]
     if SPLIT_STACK and not GRAY_LOW:
         words = LEG_GRAY["runs_pooled_weighted" if "weighted" in STYLE else "runs_pooled"]
     elif LOW_PLAIN and not GRAY_LOW:
@@ -611,6 +663,15 @@ def pooled_legend(put, fig):
     lo, hi = split_words()
     put((fp.X0 + fp.X1) / 2, y + 36, words.format(q=f"{pool_q():.0%}", lo=lo, hi=hi), fp.SIZE["cbar"],
         color=fp.INK[1], ha="center", va="center")
+    if STYLE == "runs_pooled_dots" and DOT_COLOR == "distance":                 # words, ramp, its far end
+        t.set_text(LEG_DIST[0])
+        t2 = put(0, y, LEG_DIST[1].format(m=DIST_MAX), fp.SIZE["cbar"], color=fp.INK[1], va="center")
+        fig.canvas.draw()
+        w, w2 = t.get_window_extent().width, t2.get_window_extent().width
+        x = (fp.X0 + fp.X1) / 2 - (w + 8 + DIST_KEY_W + 8 + w2) / 2
+        t.set_x(x / fp.W)
+        t2.set_x((x + w + 8 + DIST_KEY_W + 8) / fp.W)
+        return {"key": int(round(x + w + 8))}
     fig.canvas.draw()
     w = t.get_window_extent().width
     x = (fp.X0 + fp.X1) / 2 - (w + 10 + KEY_PX) / 2
@@ -810,7 +871,8 @@ def panels(data, vmax, fr=None):
                        np.tile([tuple(HIGH_NODE_INK) + (alpha,)], (len(pt), 1)) if not grey and HIGH_NODE_INK else
                        np.concatenate([np.tile(position_rgb(truth), (n, 1)), np.full((n * R * R, 1), alpha)], 1))[ok]
                 if (LOW_RING if grey else HIGH_RING):                           # a coloured outline, no fill
-                    s_.set_facecolors("none")
+                    s_.set_facecolors(np.concatenate([col[:, :3], np.full((len(col), 1), RING_FILL)], 1)
+                                      if RING_FILL else "none")
                     s_.set_edgecolors(col)
                     s_.set_linewidths(RING_LW * .72)
                 else:
@@ -851,18 +913,22 @@ def panels(data, vmax, fr=None):
                         lo_w = lo_w & m_ if lo_w.dtype == bool else lo_w * m_
                         hi_w = hi_w & m_ if hi_w.dtype == bool else hi_w * m_
                     if STYLE == "runs_pooled_dots":                             # the runs the grid averages
+                        far = DOT_COLOR == "distance"
                         if GRAY_LOW:                                            # low grey, high in colour: all
-                            low_ = np.nonzero(lo_w)[0]
+                            low_ = np.nonzero(lo_w)[0] if DOT_SHOW != "high" else np.zeros(0, int)
                             sc_g.set_offsets(Xa[low_])
-                            sc_g.set_facecolors([GRAY_INK + (DOT_RUN_ALPHA,)])
-                            show = np.nonzero(hi_w)[0]
+                            sc_g.set_facecolors(np.concatenate([dist_rgb(np.linalg.norm(Xa[low_] - p_tr[low_], axis=-1)),
+                                                                np.full((len(low_), 1), DOT_RUN_ALPHA)], 1) if far else
+                                                [GRAY_INK + (DOT_RUN_ALPHA,)])
+                            show = np.nonzero(hi_w)[0] if DOT_SHOW != "low" else np.zeros(0, int)
                         else:
                             on = p_lo & p_up & MIDLINE_BOTH                     # a line location's runs: both
                             sd = side(Xa)
                             show = np.nonzero((lo_w & ((sd > 0) | on) & p_lo) | (hi_w & ((sd < 0) | on) & p_up))[0]
                         lc.set_segments([])
                         sc.set_offsets(Xa[show])
-                        sc.set_facecolors(np.concatenate([p_col[show], np.full((len(show), 1), DOT_RUN_ALPHA)], 1))
+                        col = dist_rgb(np.linalg.norm(Xa[show] - p_tr[show], axis=-1)) if far else p_col[show]
+                        sc.set_facecolors(np.concatenate([col, np.full((len(show), 1), DOT_RUN_ALPHA)], 1))
                         fig.canvas.draw()
                         p = np.asarray(fig.canvas.buffer_rgba())[..., :3].copy()
                         p[lat & LATTICE & (p == 255).all(-1)] = fp.GRID[0]
@@ -1081,10 +1147,12 @@ def render():
         for a in static.values():
             for x, c in zip(cb_x["swatches"], (FR_HIGH, FR_LOW, FR_REST)):
                 a[y0:y0 + n, x:x + n] = c
+    if STYLE == "runs_pooled_dots" and DOT_COLOR == "distance":                  # the distance ramp
+        key = dist_key()
     if "_frsplit" in STYLE or (STYLE == "position_fr" and FR_BINARY) or STYLE.startswith("runs_pooled"):
-        y0 = fp.CB_Y + fp.CB_H // 2 - KEY_PX // 2
+        y0 = fp.CB_Y + fp.CB_H // 2 - len(key) // 2
         for a in static.values():
-            a[y0:y0 + KEY_PX, cb_x["key"]:cb_x["key"] + KEY_PX] = key
+            a[y0:y0 + len(key), cb_x["key"]:cb_x["key"] + key.shape[1]] = key
     if STYLE == "position_fr" and not FR_BINARY:
         y0, yr = fp.CB_Y + fp.CB_H // 2 - KEY_PX // 2, fp.CB_Y + fp.CB_H // 2 - RAMP_H // 2
         al = fr_alpha(np.geomspace(*FR_RANGE, RAMP_W))

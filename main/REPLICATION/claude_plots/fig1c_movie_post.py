@@ -67,7 +67,7 @@ LEGEND = None                     # if set, legend(put, fig) draws the bottom ro
                                   # and returns what the caller paints (furnish then draws no colour bar)
 AGENTS = (("Optimal Bayes", "knows how they interact"), ("Recurrent Neural Network", "learned how they interact"),
           ("Naive Bayes", "assumes they're independent"), ("Echo State Network", "fails to learn how they interact"))
-XLAB, YLAB = "Latent Variable A", "Latent Variable B"   # 18 Dec 2026, John: instead of "Estimated Latent A"
+XLAB, YLAB = "Latent variable A", "Latent variable B"   # 18 Dec 2026, John: instead of "Estimated Latent A"
 CLOCK = "Inference step = {}"
 CBAR = "Point estimates that jumped across corners"
 CB_TICKS = (0, .2, .4, .6)
@@ -256,9 +256,10 @@ def main(src=SRC, dst=DST, fade=FADE):
     return save_gif([compose(static, bar, tau, p, fade) for _, tau, p in frames(src)], dst)
 
 
-FRAME_MS, FIRST_MS, LAST_MS = 50, 400, 2000      # a frame, the first's hold, the last's (18 Dec 2026, John: "make the
-                                                  # gifs a bit faster so they loop quicker": 11.4 s a loop, was 18.0 s
-                                                  # at 80, 600, 3000)
+FRAME_MS, FIRST_MS, LAST_MS = 60, 300, 1500      # a frame, the first's hold, the last's (18 Dec 2026, John: "make the
+                                                  # gifs a bit faster so they loop quicker", then "they take too long to
+                                                  # loop": with fig1c_movie_post_scan.FRAME_EVERY = 4, 91 frames, 7.2 s
+                                                  # a loop; was 18.0 s, 182 frames at 80 ms, 0.6 s and 3 s holds)
 
 
 def durations(n):
