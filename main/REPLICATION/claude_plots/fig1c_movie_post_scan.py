@@ -177,6 +177,8 @@ FR_BY_LOCATION = True                             # the other FR styles: high / 
                                                   # not just seeing the corner, the edges versus the center effect")
 LEG_ON_LOC = "Shown: the highest-regret quarter at each location and step"
 LEG_SPLIT_LOC = "Shown: each location's lowest-regret quarter below the diagonal, highest above"
+POOL_MAX_ROUND = None                             # "runs_pooled...": only fig1c_more_runs.py's rounds up to this one
+                                                  # (4: the first collection, 10,000 runs per location)
 POOL_MORE = True                                  # "runs_pooled": also pool the runs fig1c_more_runs.py has collected
                                                   # so far (SCAN/more/r*_e*.npz)
 POOL_STAT, POOL_WHERE = "mean", True             # "runs_pooled": a node is the plain mean (or median) of its runs
@@ -227,6 +229,8 @@ LOW_COLORED, LOW_RING, HIGH_RING, RING_LW = False, False, False, 1.5   # vertice
                                                   # outline, no fill; John, 18 Dec: "both circles ... colored, but
                                                   # low / high FR be a colored outline and the other be a colored
                                                   # fill"); the rings' line width (px)
+LOW_LINK = None                                   # vertices: the low class's points joined the same way (John, 18 Dec:
+                                                  # "explore ... which set of vertices are connected by the dotted line")
 HIGH_LINK, LINK_INK, LINK_LW = None, (175 / 255,) * 3, 1.   # vertices: the high class's points joined by its grid's
                                                   # edges in this line style (None: not joined), grey, width (px):
                                                   # the true lattice's dotted look (John, 18 Dec: "use that dotted line
@@ -421,6 +425,8 @@ def pool_runs():
         del B
     F, loc, env = [fr_runs().reshape(-1, T)], [np.tile(cell, meta_E)], [np.repeat(np.arange(meta_E), R * R * M)]
     chunks = sorted(glob.glob(os.path.join(SCAN, "more", "r*_e*.npz"))) if POOL_MORE else []
+    if POOL_MAX_ROUND:                                                          # only the first rounds' chunks
+        chunks = [c for c in chunks if int(os.path.basename(c)[1:3]) <= POOL_MAX_ROUND]
     for c in chunks:
         if c.endswith(".tmp.npz"):
             continue
@@ -627,6 +633,10 @@ def panels(data, vmax, fr=None):
             if COLOR_AS == "nodes" and HIGH_LINK:                               # the high points, joined
                 lc.set_linestyle(HIGH_LINK)
                 lc.set_linewidth(LINK_LW * .72)
+            if GRAY_AS == "nodes" and LOW_LINK:                                 # the low points, joined
+                lc_g.set_linestyle(LOW_LINK)
+                lc_g.set_linewidth(LINK_LW * .72)
+                lc_g.set_color([LINK_INK + ((ENV_ALPHA,) if env_ else (1.,))])
             sq = np.array([[R * i + j, R * (i + 1) + j, R * (i + 1) + j + 1, R * i + j + 1]
                            for i in range(R - 1) for j in range(R - 1)])                # the lattice's squares
             sq_col = position_rgb(truth[sq].mean(1))
@@ -664,7 +674,7 @@ def panels(data, vmax, fr=None):
                         s_.set_offsets(nd[0])
                         s_.set_facecolors(position_rgb(truth))
             elif how == "nodes":
-                if not grey and HIGH_LINK:                                      # joined by the grid's edges
+                if (LOW_LINK if grey else HIGH_LINK):                           # joined by the grid's edges
                     sg = nd[:, ed].reshape(-1, 2, 2)
                     l_.set_segments(sg[~np.isnan(sg).any((1, 2))])
                     l_.set_color([LINK_INK + (alpha,)])
