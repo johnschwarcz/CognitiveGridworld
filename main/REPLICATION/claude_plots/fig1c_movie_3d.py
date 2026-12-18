@@ -68,6 +68,7 @@ SCALE = [0., 1.]                                  # "closeness", "accuracy": the
                                                   # "maybe we should standardize them (together)?")
 AXIS_WORDS, AXIS_PT = ("Latent variable A", "Latent variable B"), 15   # on the floor along the front edges
 FAST = True                                       # the renderer's own projection (False: plot_surface)
+FIELDS = None                                     # fig1c_fields.py's sums: the landscapes from them
 AX_RECT = [-.06, -.08, 1.12, 1.12]                # the 3D axes in its panel (was [-.12, -.12, 1.24, 1.24]: room for
                                                   # the axis words)
 STAGE, INK, SOFT = (10, 10, 16), (236, 236, 242), (150, 150, 168)
@@ -286,6 +287,28 @@ def clock(a, y, step, frac, xs=(), y_pan=0):
 
 
 def frames_():
+    if FIELDS:                                                                  # summed landscapes (fig1c_fields)
+        return frames_from(FIELDS)
+    return frames_pooled()
+
+
+def frames_from(path):
+    """frames_pooled's frames from fig1c_fields.py's sums (the runs of many machines): its fields, made from the
+    unblurred sums as field() makes them"""
+    with np.load(path) as z:
+        qi = int(np.argmin(np.abs(z["q"] - Q)))
+        assert abs(z["q"][qi] - Q) < 1e-9, f"{path} has no sums for Q = {Q}"
+        H_all, T_all = z["H"][qi], z["Tacc" if MODE == "accuracy" else "Tcls"][qi]
+        print(f"{path}: {int(z['n_runs'])} runs, Q = {Q}", flush=True)
+
+    def fields_at(k):
+        return {(a, cls): (H := gaussian_filter(H_all[k, ai, ci].astype(np.float64), SIGMA),
+                           gaussian_filter(T_all[k, ai, ci].astype(np.float64), SIGMA) / np.maximum(H, 1e-9))
+                for ai, a in enumerate(ps.AGENTS) for ci, cls in enumerate(("high", "low"))}
+    return _frames(fields_at, fields_at(N_INF - 1))
+
+
+def frames_pooled():
     ps.N_ENVS = 40
     X, F, loc, _ = ps.pool_runs()
     avail = {a: m.copy() for a, m in ps.POOL_AVAIL.items()}
@@ -297,12 +320,6 @@ def frames_():
     del c, w, F
     tr = np.stack([loc // R, loc % R], -1).astype(np.float32)
     taus = np.linspace(0, T - 1, N_INF)
-    n = N_INF + N_TURN
-    azims = AZ0 + 360 * np.arange(n) / n
-    bg, xs, y_pan, y_clock, ramp = stage_layout()
-    line = line_layer()
-    ren = Renderer(int(round(P * RENDER)))
-    fields, hmax = {}, None
 
     def make_fields(tau):
         u = ps.pct_grouped(ps.lin(fr, tau), loc)
@@ -322,7 +339,18 @@ def frames_():
                     out[a, cls] = (H / frac, tm)
         return out
 
-    last = make_fields(T - 1)
+    return _frames(lambda k: make_fields(taus[k]), make_fields(T - 1))
+
+
+def _frames(fields_at, last):
+    """the frames, fields_at(k) the landscapes at frame k of the inference steps, last those of the last step"""
+    T = ps.T
+    taus = np.linspace(0, T - 1, N_INF)
+    n = N_INF + N_TURN
+    azims = AZ0 + 360 * np.arange(n) / n
+    bg, xs, y_pan, y_clock, ramp = stage_layout()
+    line = line_layer()
+    ren = Renderer(int(round(P * RENDER)))
     ref = reference(last["Joint", "low"])
     if MODE in ("closeness", "accuracy"):                                       # one scale for all panels
         inside = (MID >= -.5) & (MID <= 9.5)
@@ -332,7 +360,7 @@ def frames_():
     for k in range(n):
         if FRAMES is not None and not FRAMES[0] <= k < FRAMES[1]:              # another process's
             continue
-        fields = make_fields(taus[k]) if k < N_INF - 1 else last
+        fields = fields_at(k) if k < N_INF - 1 else last
         a_img = bg.copy()
         for x, a in zip(xs, ps.AGENTS):
             L = ren(*surface(fields[a, "high"], ref), azims[k])
