@@ -31,6 +31,16 @@ and without the diagonal split (18 Dec: low regret gray, high regret in colour, 
     iclr_announcement_gray_weighted_grid.gif   STYLE runs_pooled_weighted GRAY_LOW=True
     iclr_announcement_gray_grids_per_env.gif   STYLE runs_pooled_env GRAY_LOW=True
     iclr_announcement_gray_particles.gif       STYLE runs_pooled_dots GRAY_LOW=True
+and their 18 Dec variants (GRAY_LOW=True with each):
+    iclr_announcement_gray_weighted_faces.gif      runs_pooled_weighted "WEIGHT_B=(2.0, 1.0)" GRAY_ON_TOP=True
+                                                   COLOR_AS='"faces"'
+    iclr_announcement_gray_weighted_vertices.gif   runs_pooled_weighted "WEIGHT_B=(2.0, 1.0)" COLOR_AS='"nodes"'
+                                                   POOL_NODE=6.0
+    iclr_announcement_gray_weighted_behind.gif     runs_pooled_weighted "WEIGHT_B=(2.0, 1.0)" GRAY_ON_TOP=True
+    iclr_announcement_gray_weighted_b2.gif         runs_pooled_weighted "WEIGHT_B=(2.0, 1.0)"
+    iclr_announcement_gray_single_vertices_<q>pct.gif   runs_pooled POOL_Q=<q / 100> GRAY_AS='"nodes"'
+                                                   COLOR_AS='"nodes"' POOL_NODE=6.0 GRAY_NODE=9.0
+    iclr_announcement_gray_grids_per_env_ontop_<q>pct.gif   runs_pooled_env ENV_Q=<q / 100> GRAY_ON_TOP=True
 with every run fig1c_more_runs.py collected (its default 4 rounds).
 """
 import os

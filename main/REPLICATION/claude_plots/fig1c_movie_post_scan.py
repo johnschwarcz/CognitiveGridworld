@@ -28,7 +28,7 @@ from scipy.special import ndtri
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt                                                   # noqa: E402
-from matplotlib.collections import LineCollection                                # noqa: E402
+from matplotlib.collections import LineCollection, PolyCollection                # noqa: E402
 from PIL import Image                                                            # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -217,6 +217,13 @@ GRAY_LOW = False                                  # the pooled styles without th
 GRAY_INK, GRAY_WIDE = (.7, .7, .7), 1.6           # its grey; its lines this much wider than the colour grid's, so
                                                   # a grey rim shows wherever the two agree (no grey nodes: the
                                                   # colour grid's are the only dots)
+GRAY_AS, COLOR_AS = "edges", "edges"             # GRAY_LOW: how each class is drawn: "edges", "nodes" (vertices)
+                                                  # or "faces" (each lattice square filled; John, 18 Dec: "filling
+                                                  # the grid faces", "have the high FR points be vertices", "the high
+                                                  # FR has semitransparent faces")
+GRAY_ON_TOP = False                               # GRAY_LOW: the low-FR (grey) class over the high-FR one
+GRAY_NODE, FACE_ALPHA, GRAY_FACE_ALPHA = 7., .35, .35   # grey vertices (px); the faces' opacity (colour, grey)
+ENV_NODE_PX, ENV_FACE_ALPHA = 2.5, .06            # one grid per environment: vertices (px), faces' opacity
 LEG_GRAY = {"runs_pooled": "Gray: the mean estimate of each location's {q} lowest-regret runs. Color: its {q} highest",
             "runs_pooled_weighted": ("Gray: each location's mean estimate, weighted toward low regret. Color: weighted "
                                      "toward high regret"),
@@ -580,12 +587,25 @@ def panels(data, vmax, fr=None):
         dots_ = STYLE == "runs_pooled_dots"
         node_pt = (DOT_RUN_PX if dots_ else POOL_NODE) * .72
         sc = ax.scatter([], [], s=node_pt ** 2, lw=0, zorder=3, antialiased=not dots_)
-        if GRAY_LOW:                                                            # the low-FR class beneath, grey
+        if GRAY_LOW:                                                            # the low-FR class in grey
             wide = 1. if dots_ else GRAY_WIDE
+            z_g, z_c = (2.5, 1.5) if GRAY_ON_TOP and not dots_ else (1.5, 2.5)
             lc_g = LineCollection([], linewidths=lw_c * wide, colors=[GRAY_INK + ((ENV_ALPHA,) if env_ else (1.,))],
-                                  antialiased=True, zorder=1.5)
+                                  antialiased=True, zorder=z_g)
             ax.add_collection(lc_g)
-            sc_g = ax.scatter([], [], s=(node_pt * wide) ** 2, lw=0, zorder=1.6, antialiased=not dots_)
+            sc_g = ax.scatter([], [], s=((ENV_NODE_PX if env_ else GRAY_NODE) * .72 if not dots_ else node_pt * wide) ** 2,
+                              lw=0, zorder=z_g + .1, antialiased=not dots_)
+            pc_g = PolyCollection([], edgecolors="none", antialiased=True, zorder=z_g - .2)
+            pc = PolyCollection([], edgecolors="none", antialiased=True, zorder=z_c - .2)
+            ax.add_collection(pc_g)
+            ax.add_collection(pc)
+            lc.set_zorder(z_c)
+            sc.set_zorder(z_c + .1)
+            if env_ and COLOR_AS == "nodes":
+                sc.set_sizes([(ENV_NODE_PX * .72) ** 2])
+            sq = np.array([[R * i + j, R * (i + 1) + j, R * (i + 1) + j + 1, R * i + j + 1]
+                           for i in range(R - 1) for j in range(R - 1)])                # the lattice's squares
+            sq_col = position_rgb(truth[sq].mean(1))
         else:                                                                   # the split's diagonal
             ax.plot(LIM, LIM, color=".82", lw=.6, zorder=0)
         if POOL is not None and (env_ or dots_):
@@ -595,6 +615,38 @@ def panels(data, vmax, fr=None):
             n_env = int(POOL[3].max()) + 1
             g_env = POOL[3] * R * R + POOL[2]                                   # environment and location
             env_col = np.concatenate([np.tile(pcol, (n_env, 1)), np.full((n_env * len(ed), 1), ENV_ALPHA)], 1)
+    def layers(low, high, alpha, face_alpha):
+        """GRAY_LOW: the grids low (grey) and high (colour), (n, 100, 2) nodes each (n = 1, or one per environment),
+        each drawn as GRAY_AS / COLOR_AS on its own artists"""
+        n = len(low)
+        for nd, how, grey in ((low, GRAY_AS, True), (high, COLOR_AS, False)):
+            l_, s_, p_ = (lc_g, sc_g, pc_g) if grey else (lc, sc, pc)
+            l_.set_segments([])
+            s_.set_offsets(np.empty((0, 2)))
+            p_.set_verts([])
+            if how == "edges":
+                sg = nd[:, ed].reshape(-1, 2, 2)
+                ok = ~np.isnan(sg).any((1, 2))
+                l_.set_segments(sg[ok])
+                if not grey:
+                    l_.set_color(np.concatenate([np.tile(pcol, (n, 1)), np.full((n * len(ed), 1), alpha)], 1)[ok])
+                    if n == 1:                                                  # the single grid's own nodes
+                        s_.set_offsets(nd[0])
+                        s_.set_facecolors(position_rgb(truth))
+            elif how == "nodes":
+                pt = nd.reshape(-1, 2)
+                ok = ~np.isnan(pt).any(1)
+                s_.set_offsets(pt[ok])
+                s_.set_facecolors([GRAY_INK + (alpha,)] if grey else
+                                  np.concatenate([np.tile(position_rgb(truth), (n, 1)), np.full((n * R * R, 1), alpha)],
+                                                 1)[ok])
+            else:                                                               # the lattice's squares, filled
+                q = nd[:, sq].reshape(-1, 4, 2)
+                ok = ~np.isnan(q).any((1, 2))
+                p_.set_verts(q[ok])
+                p_.set_facecolor([GRAY_INK + (GRAY_FACE_ALPHA if n == 1 else face_alpha,)] if grey else
+                                 np.concatenate([np.tile(sq_col, (n, 1)), np.full((n * len(sq), 1), face_alpha)], 1)[ok])
+
     lat = lattice()
     pool_tau = [None, None, None]                                               # the frame's shared FR classes
     out = []
@@ -609,7 +661,8 @@ def panels(data, vmax, fr=None):
                         u = pct_grouped(lin(POOL[1], tau), POOL[2])
                         if STYLE.startswith("runs_pooled_weighted"):            # every run, weighted by its rank
                             z = ndtri(u)
-                            pool_tau[:] = [tau, np.exp(-WEIGHT_B * z), np.exp(WEIGHT_B * z)]
+                            b_lo, b_hi = np.broadcast_to(WEIGHT_B, 2)
+                            pool_tau[:] = [tau, np.exp(-b_lo * z), np.exp(b_hi * z)]
                         else:
                             pool_tau[:] = [tau, u <= pool_q(), u >= 1 - pool_q()]
                     Xa = blend(POOL[0][a], tau, 1)
@@ -633,16 +686,14 @@ def panels(data, vmax, fr=None):
                     if env_:                                                    # the same runs, by environment
                         low, high = pool_from(Xa, pool_tau[1], pool_tau[2], g_env, n_env * R * R)
                         low, high = low.reshape(n_env, R * R, 2), high.reshape(n_env, R * R, 2)
-                        if GRAY_LOW:                                            # every edge of both, low grey
-                            seg_g = low[:, ed].reshape(-1, 2, 2)
-                            lc_g.set_segments(seg_g[~np.isnan(seg_g).any((1, 2))])
-                            seg_e = high[:, ed].reshape(-1, 2, 2)
+                        if GRAY_LOW:                                            # both, whole: low grey
+                            layers(low, high, ENV_ALPHA, ENV_FACE_ALPHA)
                         else:
                             seg_e = np.where(e_up[None, :, None, None], high[:, ed], low[:, ed]).reshape(-1, 2, 2)
-                        ok = ~np.isnan(seg_e).any((1, 2))
-                        lc.set_segments(seg_e[ok])
-                        lc.set_color(env_col[ok])
-                        sc.set_offsets(np.empty((0, 2)))
+                            ok = ~np.isnan(seg_e).any((1, 2))
+                            lc.set_segments(seg_e[ok])
+                            lc.set_color(env_col[ok])
+                            sc.set_offsets(np.empty((0, 2)))
                         fig.canvas.draw()
                         p = np.asarray(fig.canvas.buffer_rgba())[..., :3].copy()
                         p[lat & (p == 255).all(-1)] = fp.GRID[0]
@@ -653,15 +704,12 @@ def panels(data, vmax, fr=None):
                     f = lin(fr[:E], tau).ravel()
                     low, high = pool_nodes(blend(d["X"], tau, 2).reshape(-1, 2), f, loc)    # (100, 2) each
                 if GRAY_LOW:                                                    # both grids whole, low grey
-                    lc_g.set_segments(low[ed])
-                    lc.set_segments(high[ed])
-                    sc.set_offsets(high)
-                    sc.set_facecolors(position_rgb(truth))
+                    layers(low[None], high[None], 1., FACE_ALPHA)
                 else:
                     lc.set_segments(np.where(e_up[:, None, None], high[ed], low[ed]))
                     sc.set_offsets(np.concatenate([low[c_lo_p], high[c_up_p]]))
                     sc.set_facecolors(position_rgb(np.concatenate([truth[c_lo_p], truth[c_up_p]])))
-                lc.set_color(pcol)
+                    lc.set_color(pcol)
             elif runs:
                 f = lin(fr[:E], tau).ravel()
                 if FR_BINARY:                                                   # lowest quarter below, highest above
