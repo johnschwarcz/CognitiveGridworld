@@ -177,6 +177,11 @@ FR_BY_LOCATION = True                             # the other FR styles: high / 
                                                   # not just seeing the corner, the edges versus the center effect")
 LEG_ON_LOC = "Shown: the highest-regret quarter at each location and step"
 LEG_SPLIT_LOC = "Shown: each location's lowest-regret quarter below the diagonal, highest above"
+ESN_10K = False                                   # "runs_pooled...": the ESN panel shows the N = 10,000 ESN
+                                                  # (fig1c_esn10k_runs.py; John, 18 Dec: "our best performing marginal
+                                                  # output ESN should be much closer to Naive"), on the runs it has
+                                                  # been replayed on so far; the other agents keep every run
+POOL_AVAIL = {}                                   # pool_runs' {agent: (N,) bool}: the runs an agent's panel may use
 POOL_MAX_ROUND = None                             # "runs_pooled...": only fig1c_more_runs.py's rounds up to this one
                                                   # (4: the first collection, 10,000 runs per location)
 POOL_MORE = True                                  # "runs_pooled": also pool the runs fig1c_more_runs.py has collected
@@ -432,6 +437,7 @@ def pool_runs():
     chunks = sorted(glob.glob(os.path.join(SCAN, "more", "r*_e*.npz"))) if POOL_MORE else []
     if POOL_MAX_ROUND:                                                          # only the first rounds' chunks
         chunks = [c for c in chunks if int(os.path.basename(c)[1:3]) <= POOL_MAX_ROUND]
+    segs = [(0, e) for e in range(meta_E)]                                      # each 5000 runs' round, environment
     for c in chunks:
         if c.endswith(".tmp.npz"):
             continue
@@ -441,9 +447,24 @@ def pool_runs():
             F.append(z["fr"])
             loc.append(cell)
             env.append(np.full(len(cell), int(z["env"])))
+            segs.append((int(os.path.basename(c)[1:3]), int(z["env"])))
     print(f"pooled runs: {sum(len(v) for v in F)} ({len(chunks)} extra chunks), "
           f"{sum(len(v) for v in F) // (R * R)} per location", flush=True)
-    return {a: np.concatenate(v) for a, v in X.items()}, np.concatenate(F), np.concatenate(loc), np.concatenate(env)
+    X = {a: np.concatenate(v) for a, v in X.items()}
+    POOL_AVAIL.clear()
+    if ESN_10K:                                                                 # the N = 10,000 ESN where replayed
+        n = R * R * M
+        avail = np.zeros(len(segs) * n, bool)
+        X["Echo"][:] = 0
+        for i, (rd, e) in enumerate(segs):
+            path = os.path.join(SCAN, "esn10k", f"r{rd:02d}_e{e:02d}.npz")
+            if os.path.exists(path):
+                with np.load(path) as z:
+                    X["Echo"][i * n:(i + 1) * n] = z["X_Echo10k"]
+                avail[i * n:(i + 1) * n] = True
+        POOL_AVAIL["Echo"] = avail
+        print(f"ESN panel: the N = 10,000 ESN on {avail.sum() // (R * R)} runs per location", flush=True)
+    return X, np.concatenate(F), np.concatenate(loc), np.concatenate(env)
 
 
 def wmedian(v, w, g, n_g):
@@ -744,16 +765,21 @@ def panels(data, vmax, fr=None):
                         else:
                             pool_tau[:] = [tau, u <= pool_q(), u >= 1 - pool_q()]
                     Xa = blend(POOL[0][a], tau, 1)
+                    lo_w, hi_w = pool_tau[1], pool_tau[2]
+                    if a in POOL_AVAIL:                                         # only the runs this agent has
+                        m_ = POOL_AVAIL[a]
+                        lo_w = lo_w & m_ if lo_w.dtype == bool else lo_w * m_
+                        hi_w = hi_w & m_ if hi_w.dtype == bool else hi_w * m_
                     if STYLE == "runs_pooled_dots":                             # the runs the grid averages
                         if GRAY_LOW:                                            # low grey, high in colour: all
-                            low_ = np.nonzero(pool_tau[1])[0]
+                            low_ = np.nonzero(lo_w)[0]
                             sc_g.set_offsets(Xa[low_])
                             sc_g.set_facecolors([GRAY_INK + (DOT_RUN_ALPHA,)])
-                            show = np.nonzero(pool_tau[2])[0]
+                            show = np.nonzero(hi_w)[0]
                         else:
                             on = p_lo & p_up                                    # a midline location's runs:
-                            show = np.nonzero((pool_tau[1] & ((Xa[:, 1] <= Xa[:, 0]) | on) & p_lo)   # both halves
-                                              | (pool_tau[2] & ((Xa[:, 1] >= Xa[:, 0]) | on) & p_up))[0]
+                            show = np.nonzero((lo_w & ((Xa[:, 1] <= Xa[:, 0]) | on) & p_lo)   # both halves
+                                              | (hi_w & ((Xa[:, 1] >= Xa[:, 0]) | on) & p_up))[0]
                         lc.set_segments([])
                         sc.set_offsets(Xa[show])
                         sc.set_facecolors(np.concatenate([p_col[show], np.full((len(show), 1), DOT_RUN_ALPHA)], 1))
@@ -763,7 +789,7 @@ def panels(data, vmax, fr=None):
                         row.append(p)
                         continue
                     if env_:                                                    # the same runs, by environment
-                        low, high = pool_from(Xa, pool_tau[1], pool_tau[2], g_env, n_env * R * R)
+                        low, high = pool_from(Xa, lo_w, hi_w, g_env, n_env * R * R)
                         low, high = low.reshape(n_env, R * R, 2), high.reshape(n_env, R * R, 2)
                         if GRAY_LOW:                                            # both, whole: low grey
                             layers(low, high, ENV_ALPHA, ENV_FACE_ALPHA)
@@ -778,7 +804,7 @@ def panels(data, vmax, fr=None):
                         p[lat & LATTICE & (p == 255).all(-1)] = fp.GRID[0]
                         row.append(p)
                         continue
-                    low, high = pool_from(Xa, pool_tau[1], pool_tau[2], POOL[2])
+                    low, high = pool_from(Xa, lo_w, hi_w, POOL[2])
                 else:
                     f = lin(fr[:E], tau).ravel()
                     low, high = pool_nodes(blend(d["X"], tau, 2).reshape(-1, 2), f, loc)    # (100, 2) each
