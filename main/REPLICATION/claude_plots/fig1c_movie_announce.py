@@ -79,6 +79,17 @@ Split versions count a midline location's runs in both halves, wherever they lan
 The clean split cut any of 8 ways (18 Dec): the clean split's settings (runs_pooled_weighted WEIGHT_LOW_POW=60
 FR_WINDOW=3 LATTICE=False POOL_NODE=0.0 POOL_LW=1.6) with "SPLIT=('<line>', <side>)" [SPLIT_FACES=0.2], e.g.
     iclr_announcement_split_low_top_faces.gif   "SPLIT=('horizontal', -1)" SPLIT_FACES=0.2
+More from 18 Dec (each with the steadier weighting unless noted; GIFs rendered before the timing and axis-label
+change re-saved with the faster timing):
+    iclr_announcement_gray_weighted_rings_grey.gif        GRAY_LOW=True LATTICE=False GRAY_AS='"nodes"' COLOR_AS='"nodes"'
+        LOW_COLORED=True HIGH_RING=True GRAY_NODE=5.0 POOL_NODE=10.0 "HIGH_LINK=(0, (1, 2))" "LINK_INK=(0.45, 0.45, 0.45)"
+        "HIGH_NODE_INK=(0.45, 0.45, 0.45)"
+    iclr_announcement_gray_weighted_black_dots_rings.gif  as above but LOW_RING=True HIGH_RING=False GRAY_NODE=10.0
+        POOL_NODE=5.0 "HIGH_NODE_INK=(0.0, 0.0, 0.0)"
+    iclr_announcement_particles_18k.gif                   STYLE runs_pooled_dots DOT_RUN_ALPHA=0.06 (all 18,000 runs)
+    iclr_announcement_nosplit_plain_low.gif               GRAY_LOW=True LATTICE=False POOL_NODE=0.0 POOL_LW=1.6
+        COLOR_AS='"edges+faces"' FACE_ALPHA=0.2 "GRAY_INK=(0.5, 0.5, 0.5)" GRAY_WIDE=0.625
+    iclr_announcement_two_rows_*.gif                      fig1c_movie_rows.py of two of these
 An MP4 for LinkedIn from any of them (2x, nearest neighbour; 25 fps, keeping the GIF's timing):
     ffmpeg -i in.gif -vf "scale=iw*2:ih*2:flags=neighbor" -fps_mode cfr -r 25 -c:v libx264 -preset slow -crf 16 \
         -tune animation -pix_fmt yuv420p -movflags +faststart out.mp4
@@ -131,7 +142,8 @@ def main(header_path, decision_path, dst, style="jumps"):
 if __name__ == "__main__":
     import ast
     for kv in sys.argv[5:]:                                                     # NAME=VALUE: a renderer setting
-        k, v = kv.split("=", 1)
-        assert hasattr(ps, k), k
-        setattr(ps, k, ast.literal_eval(v))
+        k, v = kv.split("=", 1)                                                 # (fp.NAME: fig1c_movie_post's)
+        mod, k = (fp, k[3:]) if k.startswith("fp.") else (ps, k)
+        assert hasattr(mod, k), k
+        setattr(mod, k, ast.literal_eval(v))
     main(*sys.argv[1:5])
