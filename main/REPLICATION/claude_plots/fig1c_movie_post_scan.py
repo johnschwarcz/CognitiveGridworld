@@ -227,6 +227,10 @@ LOW_COLORED, LOW_RING, HIGH_RING, RING_LW = False, False, False, 1.5   # vertice
                                                   # outline, no fill; John, 18 Dec: "both circles ... colored, but
                                                   # low / high FR be a colored outline and the other be a colored
                                                   # fill"); the rings' line width (px)
+HIGH_LINK, LINK_INK, LINK_LW = None, (175 / 255,) * 3, 1.   # vertices: the high class's points joined by its grid's
+                                                  # edges in this line style (None: not joined), grey, width (px):
+                                                  # the true lattice's dotted look (John, 18 Dec: "use that dotted line
+                                                  # style to connect the high FR points")
 GRAY_DASH = "solid"                               # GRAY_LOW: the low class's line style ("solid", "dashed",
                                                   # "dotted" or a matplotlib dash tuple; John, 18 Dec: "thin dashed or
                                                   # dotted lines as the style for the low FR grids")
@@ -620,6 +624,9 @@ def panels(data, vmax, fr=None):
             sc.set_zorder(z_c + .1)
             if env_ and COLOR_AS == "nodes":
                 sc.set_sizes([(ENV_NODE_PX * .72) ** 2])
+            if COLOR_AS == "nodes" and HIGH_LINK:                               # the high points, joined
+                lc.set_linestyle(HIGH_LINK)
+                lc.set_linewidth(LINK_LW * .72)
             sq = np.array([[R * i + j, R * (i + 1) + j, R * (i + 1) + j + 1, R * i + j + 1]
                            for i in range(R - 1) for j in range(R - 1)])                # the lattice's squares
             sq_col = position_rgb(truth[sq].mean(1))
@@ -657,6 +664,10 @@ def panels(data, vmax, fr=None):
                         s_.set_offsets(nd[0])
                         s_.set_facecolors(position_rgb(truth))
             elif how == "nodes":
+                if not grey and HIGH_LINK:                                      # joined by the grid's edges
+                    sg = nd[:, ed].reshape(-1, 2, 2)
+                    l_.set_segments(sg[~np.isnan(sg).any((1, 2))])
+                    l_.set_color([LINK_INK + (alpha,)])
                 pt = nd.reshape(-1, 2)
                 ok = ~np.isnan(pt).any(1)
                 s_.set_offsets(pt[ok])

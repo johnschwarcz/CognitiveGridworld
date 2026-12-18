@@ -58,6 +58,15 @@ GRAY_LOW=True WEIGHT_LOW_POW=60 FR_WINDOW=3):
                                                          COLOR_AS='"edges+faces"' FACE_ALPHA=0.2
     iclr_announcement_gray_weighted_dashed_black_faces.gif   "GRAY_INK=(0.0, 0.0, 0.0)" GRAY_ON_TOP=True
                                                          COLOR_AS='"faces"' FACE_ALPHA=0.25
+    iclr_announcement_gray_weighted_dashed_black_edges_faces.gif   "GRAY_INK=(0.0, 0.0, 0.0)" GRAY_ON_TOP=True
+                                                         COLOR_AS='"edges+faces"' FACE_ALPHA=0.2
+    rings joined by dotted lines, no lattice (with each: LATTICE=False GRAY_AS='"nodes"' COLOR_AS='"nodes"'
+    LOW_COLORED=True HIGH_RING=True GRAY_NODE=5.0 POOL_NODE=10.0 "HIGH_LINK=(0, (1, 2))"):
+    iclr_announcement_gray_weighted_rings_dotted.gif        (the lattice's grey)
+    iclr_announcement_gray_weighted_rings_dotted_dark.gif   "LINK_INK=(0.45, 0.45, 0.45)"
+An MP4 for LinkedIn from any of them (2x, nearest neighbour; 25 fps, keeping the GIF's timing):
+    ffmpeg -i in.gif -vf "scale=iw*2:ih*2:flags=neighbor" -fps_mode cfr -r 25 -c:v libx264 -preset slow -crf 16 \
+        -tune animation -pix_fmt yuv420p -movflags +faststart out.mp4
 with every run fig1c_more_runs.py had collected when each was rendered (4 rounds, then a second collection of 4 more
 rounds running from 18 Dec).
 """
