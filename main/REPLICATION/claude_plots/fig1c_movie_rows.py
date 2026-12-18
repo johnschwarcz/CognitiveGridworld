@@ -26,7 +26,10 @@ from PIL import Image, ImageSequence, ImageDraw, ImageFont                      
 import fig1c_movie_post as fp                                                    # noqa: E402
 import fig1c_movie_post_scan as ps                                               # noqa: E402
 
-LEGEND = ("Representation under high", "and low", "factorization regret")      # text, icon, text, icon, text
+LEGEND = ("Under high", "and low", "factorization regret")                       # text, icon, text, icon, text
+SUPTITLE = "Belief-state representation"         # above the panels (John, 18 Dec: 'add a suptitle "Belief-state
+                                                  # representation"', and the legend without "Representation")
+SUPTITLE_PX, SUPTITLE_H = 24, 48                  # its size, its strip's height
 LEGEND_DIST = "Representation under high (top row) and low (bottom row) factorization regret"   # its own line; the
                                                                                  # ramp and its words (ps) in the
                                                                                  # clock's row
@@ -163,6 +166,15 @@ def save(frames, dst, keep):
                        dst)
 
 
+def suptitle_strip(width):
+    """the suptitle, bold, centred on the panels"""
+    im = Image.new("RGB", (width, SUPTITLE_H), BG)
+    d = ImageDraw.Draw(im)
+    font = ImageFont.truetype(matplotlib.get_data_path() + "/fonts/ttf/DejaVuSans-Bold.ttf", SUPTITLE_PX)
+    d.text((CX, SUPTITLE_H / 2 + 6), SUPTITLE, fill=INK, font=font, anchor="mm")
+    return np.asarray(im)
+
+
 def main(a, b, dst, how=""):
     top = Image.open(a).height - FIG_H                                           # the screenshots' height
     row1 = (top, top + fp.PY + fp.BOX + 4)                                       # titles, panels
@@ -189,7 +201,8 @@ def main(a, b, dst, how=""):
             else:
                 parts = [LEGEND[0], icon(True), LEGEND[1], icon(False), LEGEND[2]]
             legend = legend_image(parts, len(C), y_bar + .5)
-        rows_ = [A[:row1[1]], B[row2[0]:row2[1]]]
+        rows_ = ([A[:top], suptitle_strip(A.shape[1]), A[top:row1[1]]] if SUPTITLE else [A[:row1[1]]]) + \
+            [B[row2[0]:row2[1]]]
         if how in ("distance", "place"):
             rows_.append(legend_strip_distance(A.shape[1]))
         frames.append(Image.fromarray(np.concatenate(rows_ + [with_legend(C, legend, bar0, bg)])))

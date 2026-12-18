@@ -29,6 +29,16 @@ import fig1c_movie_post as fp                                                   
 import fig1c_movie_post_scan as ps                                               # noqa: E402
 import fig1c_movie_announce as fa                                                # noqa: E402
 
+MODE = "density"                                  # the landscape: "density", height how many runs land there and
+                                                  # colour their distance from the truth; "closeness", height and
+                                                  # colour both the runs' mean closeness to the truth where they land
+                                                  # (1 within DIST[0] steps, 0 at DIST[1] or more), sinking to the
+                                                  # floor where few land (John, 18 Dec: "i'd want height and color to
+                                                  # both indicate closeness to the truth"); "on_target", height how
+                                                  # many land there on target (each run counts its closeness);
+                                                  # "closeness_true": each true location's mean closeness, smooth
+CONF_Q = 60                                       # "closeness": a cell holding this percentile of the counts (Optimal's
+                                                  # last low-regret landscape) stands at 1 - 1/e of its closeness
 Q = .10                                           # each location's share of runs at either end of regret
 G, SIGMA, LIM = 110, 1.1, (-.7, 9.7)              # the landscape's grid over the latent space, its blur (cells)
 HEIGHT_Q, POWER, Z_TOP = 99.7, .55, 2.6           # one height scale: this percentile of Optimal's last low-regret
@@ -39,7 +49,7 @@ STAGE, INK, SOFT = (10, 10, 16), (236, 236, 242), (150, 150, 168)
 LINE, LINE_GLOW = (250, 205, 110), (242, 184, 75)
 ELEV, AZ0 = 36, -60                               # the camera's elevation; its azimuth at the first frame
 N_INF, N_TURN = 80, 60                            # frames of the inference steps, then of the last step turning
-FRAME_MS = 60
+FRAME_MS = 50
 P, RENDER, GAP_X = 304, 1.4, 12                   # a panel (px), rendered this much larger, the gap between panels
 SHOT_COLOURS, STAGE_COLOURS = 80, 172             # the GIF's palette: screenshots, stage
 FONT = matplotlib.get_data_path() + "/fonts/ttf/DejaVuSans.ttf"
@@ -47,6 +57,11 @@ BOLD = matplotlib.get_data_path() + "/fonts/ttf/DejaVuSans-Bold.ttf"
 WORDS = ("Height: how many runs land there.   Color: distance from the correct location, log scale",
          "{d0:g}", "{d1:g}+ steps",
          "Left of each line: each location's {q} highest-regret runs.   Right: its {q} lowest-regret runs")
+
+
+LEGEND_BY_MODE = {"closeness": "Height and color: how close the estimates landing there are to the correct location",
+                  "on_target": "Height: how many runs land there on target.   Color: their distance from the correct location",
+                  "closeness_true": "Height and color: how close each location's estimates land to it"}
 
 
 def tlog(d):
@@ -69,6 +84,37 @@ def field(xy, t):
     return H, Ts / np.maximum(H, 1e-9)
 
 
+def field_true(loc_m, c, R):
+    """each true location's mean closeness, smooth over the lattice ((G, G), x first), and its grid"""
+    from scipy.ndimage import zoom
+    E = (np.bincount(loc_m, c, R * R) / np.maximum(np.bincount(loc_m, minlength=R * R), 1)).reshape(R, R)
+    return np.clip(zoom(np.pad(E, 1, mode="edge"), 11, order=3)[11:-11, 11:-11], 0, 1)
+
+
+def surface(f, ref):
+    """a landscape's height (0 - 1.25) and colour scale (0 on target, 1 far) from its field, for MODE"""
+    if MODE == "closeness_true":
+        return f, 1 - f
+    H, tm = f
+    if MODE == "density":
+        return np.clip(H / ref, 0, 1.25) ** POWER, tm
+    if MODE == "closeness":
+        return (1 - tm) * (1 - np.exp(-H / ref)), tm
+    return np.clip(H * (1 - tm) / ref, 0, 1.25) ** POWER, tm                    # "on_target"
+
+
+def reference(f):
+    """MODE's one scale, from Optimal's last low-regret field"""
+    if MODE == "closeness_true":
+        return 1.
+    H, tm = f
+    if MODE == "density":
+        return np.percentile(H, HEIGHT_Q)
+    if MODE == "closeness":
+        return np.percentile(H[H > 1e-3], CONF_Q)
+    return np.percentile(H * (1 - tm), HEIGHT_Q)
+
+
 class Renderer:
     """one 3D axes, reused: a landscape at an azimuth -> (px, px, 3) uint8"""
 
@@ -77,10 +123,11 @@ class Renderer:
         self.ax = self.fig.add_axes([-.12, -.12, 1.24, 1.24], projection="3d", facecolor=np.array(STAGE) / 255)
         self.ax.set_axis_off()
         self.surf = None
-        self.X, self.Y = np.meshgrid(MID, MID, indexing="ij")
+        g = np.linspace(-.5, 9.5, G) if MODE == "closeness_true" else MID
+        self.lim = (g[0], g[-1]) if MODE == "closeness_true" else LIM
+        self.X, self.Y = np.meshgrid(g, g, indexing="ij")
 
-    def __call__(self, H, tm, hmax, azim):
-        h = np.clip(H / hmax, 0, 1.25) ** POWER
+    def __call__(self, h, tm, azim):
         col = colour(tm)
         k = np.clip(h / .25, 0, 1)[..., None]                                   # the empty floor
         col = np.array(FLOOR) / 255 * (1 - k) + col * k
@@ -89,7 +136,7 @@ class Renderer:
             self.surf.remove()
         self.surf = self.ax.plot_surface(self.X, self.Y, h * Z_TOP, facecolors=rgb, rstride=1, cstride=1, linewidth=0,
                                          antialiased=False, shade=False)
-        self.ax.set_xlim(*LIM), self.ax.set_ylim(*LIM), self.ax.set_zlim(0, 6)
+        self.ax.set_xlim(*self.lim), self.ax.set_ylim(*self.lim), self.ax.set_zlim(0, 6)
         self.ax.set_box_aspect((1, 1, .42))
         self.ax.view_init(elev=ELEV, azim=azim)
         self.fig.canvas.draw()
@@ -128,7 +175,7 @@ def stage_layout():
         d.text((x + P // 2, y_desc), desc, fill=SOFT, font=fn, anchor="mm")
     ramp_w, ramp_h = 120, 12
     t0, t1 = WORDS[1].format(d0=DIST[0]), WORDS[2].format(d1=DIST[1])
-    parts = [WORDS[0] + "   " + t0, None, t1]
+    parts = [LEGEND_BY_MODE.get(MODE, WORDS[0]) + "   " + t0, None, t1]
     w = d.textlength(parts[0], font=fn) + 8 + ramp_w + 8 + d.textlength(t1, font=fn)
     x = W / 2 - w / 2
     d.text((x, y_leg), parts[0], fill=INK, font=fn, anchor="lm")
@@ -183,18 +230,19 @@ def frames_():
             for cls, m in (("high", u >= 1 - Q), ("low", u <= Q)):
                 if a in avail:
                     m = m & avail[a]
-                out[a, cls] = field(xa[m], tlog(np.linalg.norm(xa[m] - tr[m], axis=1)))
+                t = tlog(np.linalg.norm(xa[m] - tr[m], axis=1))
+                out[a, cls] = field_true(loc[m], 1 - t, R) if MODE == "closeness_true" else field(xa[m], t)
         return out
 
     last = make_fields(T - 1)
-    hmax = np.percentile(last["Joint", "low"][0], HEIGHT_Q)
+    ref = reference(last["Joint", "low"])
     for k in range(n):
         if k < N_INF:
             fields = make_fields(taus[k]) if k < N_INF - 1 else last
         a_img = bg.copy()
         for x, a in zip(xs, ps.AGENTS):
-            L = ren(*fields[a, "high"], hmax, azims[k])
-            Rr = ren(*fields[a, "low"], hmax, azims[k])
+            L = ren(*surface(fields[a, "high"], ref), azims[k])
+            Rr = ren(*surface(fields[a, "low"], ref), azims[k])
             pan = np.concatenate([L[:, :L.shape[1] // 2], Rr[:, Rr.shape[1] // 2:]], 1)
             pan = np.asarray(Image.fromarray(pan).resize((P, P), Image.LANCZOS)).astype(int)
             a_img[y_pan:y_pan + P, x:x + P] = np.clip(pan + line, 0, 255).astype(np.uint8)

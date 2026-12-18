@@ -256,10 +256,12 @@ def main(src=SRC, dst=DST, fade=FADE):
     return save_gif([compose(static, bar, tau, p, fade) for _, tau, p in frames(src)], dst)
 
 
-FRAME_MS, FIRST_MS, LAST_MS = 60, 300, 1500      # a frame, the first's hold, the last's (18 Dec 2026, John: "make the
+FRAME_MS, FIRST_MS, LAST_MS = 50, 50, 50         # a frame, the first's hold, the last's (18 Dec 2026, John: "make the
                                                   # gifs a bit faster so they loop quicker", then "they take too long to
-                                                  # loop": with fig1c_movie_post_scan.FRAME_EVERY = 4, 91 frames, 7.2 s
-                                                  # a loop; was 18.0 s, 182 frames at 80 ms, 0.6 s and 3 s holds)
+                                                  # loop", then "faster and without pausing at T = 30 (this should be
+                                                  # true of all of them)": with fig1c_movie_post_scan.FRAME_EVERY = 4,
+                                                  # 91 frames, 4.6 s a loop, no holds; was 7.2 s with a 1.5 s hold at
+                                                  # the end, and 18.0 s before that)
 
 
 def durations(n):
