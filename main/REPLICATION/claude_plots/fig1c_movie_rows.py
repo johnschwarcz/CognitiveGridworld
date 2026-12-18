@@ -28,7 +28,7 @@ import fig1c_movie_post_scan as ps                                              
 
 LEGEND = ("Under high", "and low", "Factorization Regret")                       # text, icon, text, icon, text;
 LEGEND_BOLD = True                                                               # bold (John, 18 Dec)
-SUPTITLE = "Belief-state representation"         # above the panels (John, 18 Dec: 'add a suptitle "Belief-state
+SUPTITLE = "Belief states"                       # above the panels (John, 18 Dec: 'add a suptitle "Belief-state
                                                   # representation"', and the legend without "Representation")
 SUPTITLE_PX, SUPTITLE_H = 24, 48                  # its size, its strip's height
 LEGEND_IN_TITLE = True                            # the legend in the title instead ("Belief-state representation under
