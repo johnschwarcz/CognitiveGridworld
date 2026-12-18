@@ -181,9 +181,13 @@ ESN_10K = False                                   # "runs_pooled...": the ESN pa
                                                   # (fig1c_esn10k_runs.py; John, 18 Dec: "our best performing marginal
                                                   # output ESN should be much closer to Naive"), on the runs it has
                                                   # been replayed on so far; the other agents keep every run
+LSTM_200 = False                                  # "runs_pooled...": the RNN panel shows the 200-unit trained LSTM
+                                                  # (fig1c_esn10k_runs.py lstm200): with ESN_10K the Supplement's
+                                                  # parameter-matched pair, 329,220 trainable weights against 380,020
+                                                  # (John, 18 Dec: "with the 10K ESN gifs let's use the 200-unit LSTMs")
 POOL_AVAIL = {}                                   # pool_runs' {agent: (N,) bool}: the runs an agent's panel may use
-ESN_10K_ONLY = False                              # with ESN_10K: every agent only on the runs the N = 10,000 ESN
-                                                  # has been replayed on (all panels from the same, fewer runs)
+ESN_10K_ONLY = False                              # with ESN_10K / LSTM_200: every agent only on the runs the swapped
+                                                  # networks have all been replayed on (all panels from the same runs)
 POOL_MAX_ROUND = None                             # "runs_pooled...": only fig1c_more_runs.py's rounds up to this one
                                                   # (4: the first collection, 10,000 runs per location)
 POOL_MORE = True                                  # "runs_pooled": also pool the runs fig1c_more_runs.py has collected
@@ -454,22 +458,26 @@ def pool_runs():
           f"{sum(len(v) for v in F) // (R * R)} per location", flush=True)
     X = {a: np.concatenate(v) for a, v in X.items()}
     POOL_AVAIL.clear()
-    if ESN_10K:                                                                 # the N = 10,000 ESN where replayed
-        n = R * R * M
+    n = R * R * M
+    for on, a, sub, key, name in ((ESN_10K, "Echo", "esn10k", "X_Echo10k", "the N = 10,000 ESN"),
+                                  (LSTM_200, "Trained", "lstm200", "X_Trained200", "the 200-unit LSTM")):
+        if not on:                                                              # a replayed network where it has
+            continue                                                            # been replayed
         avail = np.zeros(len(segs) * n, bool)
-        X["Echo"][:] = 0
+        X[a][:] = 0
         for i, (rd, e) in enumerate(segs):
-            path = os.path.join(SCAN, "esn10k", f"r{rd:02d}_e{e:02d}.npz")
+            path = os.path.join(SCAN, sub, f"r{rd:02d}_e{e:02d}.npz")
             if os.path.exists(path):
                 with np.load(path) as z:
-                    X["Echo"][i * n:(i + 1) * n] = z["X_Echo10k"]
+                    X[a][i * n:(i + 1) * n] = z[key]
                 avail[i * n:(i + 1) * n] = True
-        POOL_AVAIL["Echo"] = avail
-        print(f"ESN panel: the N = 10,000 ESN on {avail.sum() // (R * R)} runs per location", flush=True)
-        if ESN_10K_ONLY:                                                        # everyone on those runs
-            POOL_AVAIL.clear()
-            F, loc, env = np.concatenate(F)[avail], np.concatenate(loc)[avail], np.concatenate(env)[avail]
-            return {a: v[avail] for a, v in X.items()}, F, loc, env
+        POOL_AVAIL[a] = avail
+        print(f"{a} panel: {name} on {avail.sum() // (R * R)} runs per location", flush=True)
+    if ESN_10K_ONLY and POOL_AVAIL:                                             # everyone on the runs all have
+        avail = np.logical_and.reduce(list(POOL_AVAIL.values()))
+        POOL_AVAIL.clear()
+        F, loc, env = np.concatenate(F)[avail], np.concatenate(loc)[avail], np.concatenate(env)[avail]
+        return {a: v[avail] for a, v in X.items()}, F, loc, env
     return X, np.concatenate(F), np.concatenate(loc), np.concatenate(env)
 
 

@@ -14,10 +14,13 @@ the same observations (fig1.alias_sim draws them from the seed), so the chunk's 
 or with more/r<r>_e<e>.npz. Rounds go in order and environments round-robin within a round, so every environment grows
 together; each chunk is written to a temporary file and renamed, and a restart skips the chunks that exist.
 
-    python main/REPLICATION/claude_plots/fig1c_esn10k_runs.py [ROUNDS, default 8] [threads, default 4]
--> main/DATA/experimental/fig1c_compression/esn10k/r<round>_e<env>.npz: X_Echo10k (5000, T, 2) float16, each run's
+    python main/REPLICATION/claude_plots/fig1c_esn10k_runs.py [ROUNDS, default 8] [threads, default 4] [NET]
+-> main/DATA/experimental/fig1c_compression/<NET>/r<round>_e<env>.npz: X_<...> (5000, T, 2) float16, each run's
    posterior means of (goal latent, other latent); env, round, seed; and X_Naive_check (the exact Naive Bayes estimates
-   alias_sim recomputed, to confirm the streams match the stored ones). About 9 min a chunk on 4 CPU threads, ~6 GB.
+   alias_sim recomputed, to confirm the streams match the stored ones). NET (NETS): esn10k (the default; about 9 min a
+   chunk on 4 CPU threads, ~6 GB) or lstm200, the 200-unit trained LSTM (sanity_default_reps/fully_trained_ctx_2_200N_rep0,
+   329,220 trainable weights against the ESN's 380,020: the Supplement's parameter-matched pair; John, 18 Dec: "with the
+   10K ESN gifs let's use the 200-unit LSTMs").
 The network (3.2 GB) is in the project's Hugging Face dataset (main/data_tools.py, CGW_DATA_REPO), at
 sanity_default_reps/reservoir_ctx_2_10000N_rep0_net.pth; main.data_tools.fetch(<that path>) puts it in main/DATA/.
 """
@@ -34,13 +37,14 @@ import gradflow_analysis as ga                                                  
 import fig1                                                                      # noqa: E402
 import fig1c_build_scan as bs                                                    # noqa: E402
 
-NET = ("/sanity_default_reps/reservoir_ctx_2_10000N_rep0", True)
-HID, BATCH = 10000, 100                           # its size; replay batches small enough for ~6 GB of RAM
-OUT = os.path.join(bs.OUT, "esn10k")
+NETS = {"esn10k": dict(load_env="/sanity_default_reps/reservoir_ctx_2_10000N_rep0", reservoir=True, hid=10000,
+                       batch=100, key="X_Echo10k"),                         # small batches: ~6 GB of RAM
+        "lstm200": dict(load_env="/sanity_default_reps/fully_trained_ctx_2_200N_rep0", reservoir=False, hid=200,
+                        batch=1000, key="X_Trained200")}
 
 
-def chunk_path(r, e):
-    return os.path.join(OUT, f"r{r:02d}_e{e:02d}.npz")
+def chunk_path(r, e, net="esn10k"):
+    return os.path.join(bs.OUT, net, f"r{r:02d}_e{e:02d}.npz")
 
 
 def estimates(b):
@@ -48,25 +52,26 @@ def estimates(b):
     return np.stack([b[..., :bs.R] @ rv / b[..., :bs.R].sum(-1), b[..., bs.R:] @ rv / b[..., bs.R:].sum(-1)], -1)
 
 
-def main(rounds=8, threads=4):
+def main(rounds=8, threads=4, net="esn10k"):
     torch.set_num_threads(threads)
     meta = np.load(os.path.join(bs.OUT, "scan_meta.npz"))
     eps = meta["eps"]
     ga.CACHE = bs.ENVS                                                          # the scan's environments
     bs.reuse_networks()
-    ga.AGENTS["echo10k"] = NET
-    ga.CFG["hid_dim"], ga.CFG["batch_num"] = HID, BATCH
-    os.makedirs(OUT, exist_ok=True)
+    cfg = NETS[net]
+    ga.AGENTS[net] = (cfg["load_env"], cfg["reservoir"])
+    ga.CFG["hid_dim"], ga.CFG["batch_num"] = cfg["hid"], cfg["batch"]
+    os.makedirs(os.path.join(bs.OUT, net), exist_ok=True)
     t0, done = time.time(), 0
     for r in range(rounds + 1):
         for e in range(len(eps)):
-            path = chunk_path(r, e)
+            path = chunk_path(r, e, net)
             if os.path.exists(path):
                 continue
             seed = 1000 + e + 10000 * r
-            out, _, _ = fig1.alias_sim(int(eps[e]), bs.CELLS, bs.M, seed, nets=("echo10k",))
+            out, _, _ = fig1.alias_sim(int(eps[e]), bs.CELLS, bs.M, seed, nets=(net,))   # "Echo": any but "trained"
             tmp = path[:-4] + ".tmp.npz"
-            np.savez(tmp, X_Echo10k=estimates(out["Echo"]).astype(np.float16),
+            np.savez(tmp, **{cfg["key"]: estimates(out["Echo"]).astype(np.float16)},
                      X_Naive_check=estimates(out["Naive"]).astype(np.float16), env=e, round=r, seed=seed)
             os.replace(tmp, path)
             done += 1
@@ -74,4 +79,4 @@ def main(rounds=8, threads=4):
 
 
 if __name__ == "__main__":
-    main(*[int(v) for v in sys.argv[1:3]])
+    main(*[int(v) for v in sys.argv[1:3]], *sys.argv[3:4])
