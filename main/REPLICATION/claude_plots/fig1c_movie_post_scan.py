@@ -57,7 +57,9 @@ STYLE = "jumps"                                   # the edges' colour: "jumps" (
                                                   # pooled over every environment's runs (POOL), each location's
                                                   # lowest / highest POOL_Q of FR now: "runs_pooled" (one grid of
                                                   # their means), "runs_pooled_env" (one grid per environment, of
-                                                  # its runs among them), "runs_pooled_dots" (the runs themselves)
+                                                  # its runs among them), "runs_pooled_dots" (the runs themselves);
+                                                  # "runs_pooled_weighted" (one grid, every run weighted by its FR
+                                                  # rank) and "runs_pooled_weighted_env" (that, per environment)
 COLOURS, GREYS, CB_LEVELS = 96, 16, 32           # the GIF's palette (one more index: transparency): greys for the
                                                   # text, the colour bar's even viridis steps, the rest the panels'
 FPS, STEP_S = 25, .5                              # the movie's timing: frames per second, seconds per step
@@ -205,6 +207,24 @@ WEIGHT_B = 1.                                     # "runs_pooled_weighted": ever
                                                   # to mush ("i really like how the weighting ... came out")
 LEG_POOLED_W = ("Grid: the mean estimate of every run at each location, weighted toward low regret below the "
                 "diagonal, high regret above")
+LEG_POOLED_W_ENV = ("One grid per environment: its mean estimate of every run at each location, weighted toward low "
+                    "regret below the diagonal, high above")
+GRAY_LOW = False                                  # the pooled styles without the diagonal split: both FR classes
+                                                  # everywhere, every run in its location's class wherever it lands,
+                                                  # the low-FR grid (or runs) in GRAY_INK, the high-FR one in colour
+                                                  # on top (John, 18 Dec: "instead of splitting corners ... show all
+                                                  # data in all regions, but low FR in gray and high FR in color")
+GRAY_INK, GRAY_WIDE = (.7, .7, .7), 1.6           # its grey; its lines this much wider than the colour grid's, so
+                                                  # a grey rim shows wherever the two agree (no grey nodes: the
+                                                  # colour grid's are the only dots)
+LEG_GRAY = {"runs_pooled": "Gray: the mean estimate of each location's {q} lowest-regret runs. Color: its {q} highest",
+            "runs_pooled_weighted": ("Gray: each location's mean estimate, weighted toward low regret. Color: weighted "
+                                     "toward high regret"),
+            "runs_pooled_env": ("One grid per environment. Gray: its mean estimate of each location's {q} "
+                                "lowest-regret runs. Color: its {q} highest"),
+            "runs_pooled_dots": "Dots, one per run. Gray: each location's {q} lowest-regret runs. Color: its {q} highest",
+            "runs_pooled_weighted_env": ("One grid per environment. Gray: its mean estimate, weighted toward low "
+                                         "regret. Color: weighted toward high regret")}
 CELLS_MORE = True                                 # the cell-mean FR styles ("fr", "position_fr", "position_frsplit",
                                                   # "..._nodes"): each environment's cell means and cell FR over the
                                                   # scan's runs and every run fig1c_more_runs.py collected for it
@@ -393,12 +413,12 @@ def pool_from(X, low, high, loc, n_loc=R * R):
     out = []
     for sel, half in ((low, X[:, 1] < X[:, 0]), (high, X[:, 1] > X[:, 0])):
         if sel.dtype != bool:                                                   # weights: their weighted mean
-            w = sel * half if POOL_WHERE else sel
+            w = sel * half if POOL_WHERE and not GRAY_LOW else sel
             sw = np.bincount(loc, w, n_loc)
             out.append(np.stack([np.bincount(loc, w * X[:, i], n_loc) for i in (0, 1)], -1)
                        / np.where(sw > 0, sw, np.nan)[:, None])
             continue
-        if POOL_WHERE:
+        if POOL_WHERE and not GRAY_LOW:
             sel = sel & half
         if POOL_STAT == "mean":
             n = np.bincount(loc[sel], minlength=n_loc).astype(float)
@@ -444,8 +464,10 @@ def pooled_legend(put, fig):
     -> the key's left edge (px)"""
     y = fp.CB_Y + fp.CB_H / 2
     t = put(0, y, LEG_COLOR, fp.SIZE["cbar"], color=fp.INK[1], va="center")
-    words = {"runs_pooled": LEG_POOLED, "runs_pooled_env": LEG_POOLED_ENV, "runs_pooled_dots": LEG_POOLED_DOTS,
-             "runs_pooled_weighted": LEG_POOLED_W}[STYLE]
+    words = LEG_GRAY[STYLE] if GRAY_LOW else {"runs_pooled": LEG_POOLED, "runs_pooled_env": LEG_POOLED_ENV,
+                                              "runs_pooled_dots": LEG_POOLED_DOTS,
+                                              "runs_pooled_weighted": LEG_POOLED_W,
+                                              "runs_pooled_weighted_env": LEG_POOLED_W_ENV}[STYLE]
     put((fp.X0 + fp.X1) / 2, y + 36, words.format(q=f"{pool_q():.0%}"), fp.SIZE["cbar"], color=fp.INK[1], ha="center",
         va="center")
     fig.canvas.draw()
@@ -551,12 +573,22 @@ def panels(data, vmax, fr=None):
         sc = ax.scatter([], [], s=(RUN_PX * .72) ** 2, lw=0, antialiased=AA)
         lc.set_visible(False)
     if pooled:
-        lc.set_linewidth((ENV_LW if STYLE == "runs_pooled_env" else POOL_LW) * .72)
+        env_ = STYLE in ("runs_pooled_env", "runs_pooled_weighted_env")
+        lw_c = (ENV_LW if env_ else POOL_LW) * .72
+        lc.set_linewidth(lw_c)
         lc.set_antialiased(True)
         dots_ = STYLE == "runs_pooled_dots"
-        sc = ax.scatter([], [], s=((DOT_RUN_PX if dots_ else POOL_NODE) * .72) ** 2, lw=0, zorder=3, antialiased=not dots_)
-        ax.plot(LIM, LIM, color=".82", lw=.6, zorder=0)
-        if POOL is not None and STYLE in ("runs_pooled_env", "runs_pooled_dots"):
+        node_pt = (DOT_RUN_PX if dots_ else POOL_NODE) * .72
+        sc = ax.scatter([], [], s=node_pt ** 2, lw=0, zorder=3, antialiased=not dots_)
+        if GRAY_LOW:                                                            # the low-FR class beneath, grey
+            wide = 1. if dots_ else GRAY_WIDE
+            lc_g = LineCollection([], linewidths=lw_c * wide, colors=[GRAY_INK + ((ENV_ALPHA,) if env_ else (1.,))],
+                                  antialiased=True, zorder=1.5)
+            ax.add_collection(lc_g)
+            sc_g = ax.scatter([], [], s=(node_pt * wide) ** 2, lw=0, zorder=1.6, antialiased=not dots_)
+        else:                                                                   # the split's diagonal
+            ax.plot(LIM, LIM, color=".82", lw=.6, zorder=0)
+        if POOL is not None and (env_ or dots_):
             p_tr = np.stack([POOL[2] // R, POOL[2] % R], -1).astype(float)      # each run's true location
             p_lo, p_up = p_tr[:, 1] <= p_tr[:, 0], p_tr[:, 1] >= p_tr[:, 0]     # its grid's side (the diagonal: both)
             p_col = position_rgb(p_tr)
@@ -575,15 +607,21 @@ def panels(data, vmax, fr=None):
                 if POOL is not None:                                            # every run, ranked once per frame
                     if pool_tau[0] != tau:
                         u = pct_grouped(lin(POOL[1], tau), POOL[2])
-                        if STYLE == "runs_pooled_weighted":                     # every run, weighted by its rank
+                        if STYLE.startswith("runs_pooled_weighted"):            # every run, weighted by its rank
                             z = ndtri(u)
                             pool_tau[:] = [tau, np.exp(-WEIGHT_B * z), np.exp(WEIGHT_B * z)]
                         else:
                             pool_tau[:] = [tau, u <= pool_q(), u >= 1 - pool_q()]
                     Xa = blend(POOL[0][a], tau, 1)
                     if STYLE == "runs_pooled_dots":                             # the runs the grid averages
-                        show = np.nonzero((pool_tau[1] & (Xa[:, 1] < Xa[:, 0]) & p_lo)
-                                          | (pool_tau[2] & (Xa[:, 1] > Xa[:, 0]) & p_up))[0]
+                        if GRAY_LOW:                                            # low grey, high in colour: all
+                            low_ = np.nonzero(pool_tau[1])[0]
+                            sc_g.set_offsets(Xa[low_])
+                            sc_g.set_facecolors([GRAY_INK + (DOT_RUN_ALPHA,)])
+                            show = np.nonzero(pool_tau[2])[0]
+                        else:
+                            show = np.nonzero((pool_tau[1] & (Xa[:, 1] < Xa[:, 0]) & p_lo)
+                                              | (pool_tau[2] & (Xa[:, 1] > Xa[:, 0]) & p_up))[0]
                         lc.set_segments([])
                         sc.set_offsets(Xa[show])
                         sc.set_facecolors(np.concatenate([p_col[show], np.full((len(show), 1), DOT_RUN_ALPHA)], 1))
@@ -592,10 +630,15 @@ def panels(data, vmax, fr=None):
                         p[lat & (p == 255).all(-1)] = fp.GRID[0]
                         row.append(p)
                         continue
-                    if STYLE == "runs_pooled_env":                              # the same runs, by environment
+                    if env_:                                                    # the same runs, by environment
                         low, high = pool_from(Xa, pool_tau[1], pool_tau[2], g_env, n_env * R * R)
                         low, high = low.reshape(n_env, R * R, 2), high.reshape(n_env, R * R, 2)
-                        seg_e = np.where(e_up[None, :, None, None], high[:, ed], low[:, ed]).reshape(-1, 2, 2)
+                        if GRAY_LOW:                                            # every edge of both, low grey
+                            seg_g = low[:, ed].reshape(-1, 2, 2)
+                            lc_g.set_segments(seg_g[~np.isnan(seg_g).any((1, 2))])
+                            seg_e = high[:, ed].reshape(-1, 2, 2)
+                        else:
+                            seg_e = np.where(e_up[None, :, None, None], high[:, ed], low[:, ed]).reshape(-1, 2, 2)
                         ok = ~np.isnan(seg_e).any((1, 2))
                         lc.set_segments(seg_e[ok])
                         lc.set_color(env_col[ok])
@@ -609,10 +652,16 @@ def panels(data, vmax, fr=None):
                 else:
                     f = lin(fr[:E], tau).ravel()
                     low, high = pool_nodes(blend(d["X"], tau, 2).reshape(-1, 2), f, loc)    # (100, 2) each
-                lc.set_segments(np.where(e_up[:, None, None], high[ed], low[ed]))
+                if GRAY_LOW:                                                    # both grids whole, low grey
+                    lc_g.set_segments(low[ed])
+                    lc.set_segments(high[ed])
+                    sc.set_offsets(high)
+                    sc.set_facecolors(position_rgb(truth))
+                else:
+                    lc.set_segments(np.where(e_up[:, None, None], high[ed], low[ed]))
+                    sc.set_offsets(np.concatenate([low[c_lo_p], high[c_up_p]]))
+                    sc.set_facecolors(position_rgb(np.concatenate([truth[c_lo_p], truth[c_up_p]])))
                 lc.set_color(pcol)
-                sc.set_offsets(np.concatenate([low[c_lo_p], high[c_up_p]]))
-                sc.set_facecolors(position_rgb(np.concatenate([truth[c_lo_p], truth[c_up_p]])))
             elif runs:
                 f = lin(fr[:E], tau).ravel()
                 if FR_BINARY:                                                   # lowest quarter below, highest above
