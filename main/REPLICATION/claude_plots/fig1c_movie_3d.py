@@ -11,7 +11,13 @@ screenshots (fig1c_movie_announce.header); the stage is dark.
     python main/REPLICATION/claude_plots/fig1c_movie_3d.py header.png decision.png out.gif [NAME=VALUE ...]
 
 NAME=VALUE sets one of this module's settings (a Python literal), or fig1c_movie_post_scan's as ps.NAME (ESN_10K=True,
-LSTM_200=True: the parameter-matched pair).
+LSTM_200=True: the parameter-matched pair), or fig1c_movie_post's as fp.NAME (fp.AGENTS: the panels' names). In
+parallel, a part per process, then the parts joined:
+    python main/REPLICATION/claude_plots/fig1c_movie_3d.py header.png - part0.npz "FRAMES=(0, 35)" [NAME=VALUE ...]
+    ...
+    python main/REPLICATION/claude_plots/fig1c_movie_3d.py assemble header.png - out.gif part0.npz part1.npz ...
+("-": no decision box). The second post (18 Dec 2026), iclr_post2_3d_1k.*: MODE="closeness" with the header cut to
+the paper's title and TL;DR, fp.AGENTS with "Recurrent Network"; four parts of 35 frames.
 """
 import os
 import sys
@@ -40,7 +46,9 @@ MODE = "density"                                  # the landscape: "density", he
 CONF_Q = 60                                       # "closeness": a cell holding this percentile of the counts (Optimal's
                                                   # last low-regret landscape) stands at 1 - 1/e of its closeness
 Q = .10                                           # each location's share of runs at either end of regret
-G, SIGMA, LIM = 110, 1.1, (-.7, 9.7)              # the landscape's grid over the latent space, its blur (cells)
+G, SIGMA, LIM = 110, 1.8, (-.7, 9.7)              # the landscape's grid over the latent space, its blur (cells)
+UP = 2                                            # the surface drawn on a grid this much finer, bicubic (John, 18 Dec:
+                                                  # "it looks a bit like there are layers on layers")
 HEIGHT_Q, POWER, Z_TOP = 99.7, .55, 2.6           # one height scale: this percentile of Optimal's last low-regret
                                                   # landscape; height = density ** POWER
 CMAP, CSPAN, DIST = "plasma", (.15, .95), (.2, 2.)   # colour: far .. on target, the log distance scale (steps)
@@ -50,7 +58,9 @@ LINE, LINE_GLOW = (250, 205, 110), (242, 184, 75)
 ELEV, AZ0 = 36, -60                               # the camera's elevation; its azimuth at the first frame
 N_INF, N_TURN = 80, 60                            # frames of the inference steps, then of the last step turning
 FRAME_MS = 50
-P, RENDER, GAP_X = 304, 1.4, 12                   # a panel (px), rendered this much larger, the gap between panels
+P, RENDER, GAP_X = 304, 2.0, 12                   # a panel (px), rendered this much larger, the gap between panels
+FRAMES = None                                     # (first, stop): only these frames, to a part file (several processes
+                                                  # in parallel; then "assemble" joins the parts)
 SHOT_COLOURS, STAGE_COLOURS = 80, 172             # the GIF's palette: screenshots, stage
 FONT = matplotlib.get_data_path() + "/fonts/ttf/DejaVuSans.ttf"
 BOLD = matplotlib.get_data_path() + "/fonts/ttf/DejaVuSans-Bold.ttf"
@@ -59,7 +69,8 @@ WORDS = ("Height: how many runs land there.   Color: distance from the correct l
          "Left of each line: high Factorization Regret.   Right: low Factorization Regret")
 
 
-LEGEND_BY_MODE = {"closeness": "Closeness to the truth",
+KEY_ENDS = ("1", "0")                             # "closeness", "accuracy": the key's ends (on target, off)
+LEGEND_BY_MODE = {"closeness": "Accuracy", "accuracy": "Accuracy",
                   "on_target": "Height: how many runs land there on target.   Color: their distance from the correct location",
                   "closeness_true": "Height and color: how close each location's estimates land to it"}
 
@@ -98,7 +109,7 @@ def surface(f, ref):
     H, tm = f
     if MODE == "density":
         return np.clip(H / ref, 0, 1.25) ** POWER, tm
-    if MODE == "closeness":
+    if MODE in ("closeness", "accuracy"):
         return (1 - tm) * (1 - np.exp(-H / ref)), tm
     return np.clip(H * (1 - tm) / ref, 0, 1.25) ** POWER, tm                    # "on_target"
 
@@ -110,7 +121,7 @@ def reference(f):
     H, tm = f
     if MODE == "density":
         return np.percentile(H, HEIGHT_Q)
-    if MODE == "closeness":
+    if MODE in ("closeness", "accuracy"):
         return np.percentile(H[H > 1e-3], CONF_Q)
     return np.percentile(H * (1 - tm), HEIGHT_Q)
 
@@ -123,11 +134,14 @@ class Renderer:
         self.ax = self.fig.add_axes([-.12, -.12, 1.24, 1.24], projection="3d", facecolor=np.array(STAGE) / 255)
         self.ax.set_axis_off()
         self.surf = None
-        g = np.linspace(-.5, 9.5, G) if MODE == "closeness_true" else MID
-        self.lim = (g[0], g[-1]) if MODE == "closeness_true" else LIM
+        g = np.linspace(-.5, 9.5, G * UP) if MODE == "closeness_true" else np.linspace(MID[0], MID[-1], G * UP)
+        self.lim = (-.5, 9.5) if MODE == "closeness_true" else LIM
         self.X, self.Y = np.meshgrid(g, g, indexing="ij")
 
     def __call__(self, h, tm, azim):
+        if UP > 1:                                                              # smooth, finer: bicubic
+            from scipy.ndimage import zoom
+            h, tm = np.clip(zoom(h, UP, order=3), 0, 1.3), np.clip(zoom(tm, UP, order=3), 0, 1)
         col = colour(tm)
         k = np.clip(h / .25, 0, 1)[..., None]                                   # the empty floor
         col = np.array(FLOOR) / 255 * (1 - k) + col * k
@@ -143,18 +157,21 @@ class Renderer:
         return np.asarray(self.fig.canvas.buffer_rgba())[..., :3].copy()
 
 
+BEAD_Y = 36                                       # the bead on top of each panel's line (px from the panel's top)
+
+
 def line_layer():
     """the split line with its glow and the bead on top, added onto a panel: (P, P, 3) int"""
     c = P // 2
     glow = Image.new("RGB", (P, P), (0, 0, 0))
     d = ImageDraw.Draw(glow)
-    d.line([(c, 26), (c, P - 14)], fill=LINE_GLOW, width=5)
-    d.ellipse([c - 6, 20, c + 6, 32], fill=LINE)
+    d.line([(c, BEAD_Y), (c, P - 14)], fill=LINE_GLOW, width=5)
+    d.ellipse([c - 6, BEAD_Y - 6, c + 6, BEAD_Y + 6], fill=LINE)
     a = np.asarray(glow.filter(ImageFilter.GaussianBlur(3.5))).astype(int)
     core = Image.new("RGB", (P, P), (0, 0, 0))
     d = ImageDraw.Draw(core)
-    d.line([(c, 26), (c, P - 14)], fill=LINE, width=1)
-    d.ellipse([c - 3, 23, c + 3, 29], fill=(255, 228, 160))
+    d.line([(c, BEAD_Y), (c, P - 14)], fill=LINE, width=1)
+    d.ellipse([c - 3, BEAD_Y - 3, c + 3, BEAD_Y + 3], fill=(255, 228, 160))
     return a + np.asarray(core).astype(int)
 
 
@@ -178,13 +195,17 @@ def stage_layout():
         d.text((x + P // 2, y_name), name, fill=INK, font=fb, anchor="mm")
         d.text((x + P // 2, y_desc), desc, fill=SOFT, font=fn, anchor="mm")
     ramp_w, ramp_h = 120, 12
-    t0, t1 = LEGEND_BY_MODE.get(MODE, WORDS[0]) + "   " + WORDS[1].format(d0=DIST[0]), WORDS[2].format(d1=DIST[1])
-    w = d.textlength(t0, font=fn) + 8 + ramp_w + 8 + d.textlength(t1, font=fn)
+    score = MODE in ("closeness", "accuracy")                                  # a score: the key low to high,
+    if score:                                                                   # no numbers (John, 18 Dec: "flip
+        t0, t1 = LEGEND_BY_MODE[MODE], ""                                       # the order of the cbar and then we
+    else:                                                                       # dont even need the 0, 1")
+        t0, t1 = LEGEND_BY_MODE.get(MODE, WORDS[0]) + "   " + WORDS[1].format(d0=DIST[0]), WORDS[2].format(d1=DIST[1])
+    w = d.textlength(t0, font=fn) + 10 + ramp_w + (8 + d.textlength(t1, font=fn) if t1 else 0)
     x = fp.X1 - w
     BAR_END[0] = int(x) - 28
     d.text((x, y_clock), t0, fill=INK, font=fn, anchor="lm")
-    x += d.textlength(t0, font=fn) + 8
-    ramp = (255 * colour(np.linspace(0, 1, ramp_w))).round().astype(np.uint8)
+    x += d.textlength(t0, font=fn) + 10
+    ramp = (255 * colour(np.linspace(1, 0, ramp_w) if score else np.linspace(0, 1, ramp_w))).round().astype(np.uint8)
     im.paste(Image.fromarray(np.repeat(ramp[None], ramp_h, 0)), (int(round(x)), y_clock - ramp_h // 2))
     d.text((x + ramp_w + 8, y_clock), t1, fill=INK, font=fn, anchor="lm")
     return np.asarray(im), xs, y_pan, y_clock, ramp
@@ -194,12 +215,12 @@ def clock(a, y, step, frac, xs=(), y_pan=0):
     """the clock's words and its bar, and each panel's two labels, drawn on the stage a (in place)"""
     im = Image.fromarray(a)
     d = ImageDraw.Draw(im)
-    fs = ImageFont.truetype(FONT, 12)
+    fs = ImageFont.truetype(FONT, 13)
     for x in xs:                                                                # over the panels, so after them:
-        for cx, word in ((x + P / 4 - 7, "High"), (x + 3 * P / 4 + 7, "Low")):  # each half's own label, clear of
-                                                                                # the line
-            d.text((cx, y_pan + 4), word, fill=SOFT, font=fs, anchor="ma")
-            d.text((cx, y_pan + 20), "Factorization Regret", fill=SOFT, font=fs, anchor="ma")
+        c = x + P // 2                                                          # "Factorization Regret" once,
+        d.text((c, y_pan + 6), "Factorization Regret", fill=SOFT, font=fs, anchor="ma")   # above the bead;
+        d.text((c - 14, y_pan + BEAD_Y), "High", fill=SOFT, font=fs, anchor="rm")         # high to its left,
+        d.text((c + 14, y_pan + BEAD_Y), "Low", fill=SOFT, font=fs, anchor="lm")          # low to its right
     f = ImageFont.truetype(FONT, 18)
     d.text((fp.M, y), fp.CLOCK.format(step), fill=INK, font=f, anchor="lm")
     x0 = fp.M + int(d.textlength(fp.CLOCK.format(30), font=f)) + 18
@@ -237,7 +258,8 @@ def frames_():
             for cls, m in (("high", u >= 1 - Q), ("low", u <= Q)):              # counts scaled up by it, so a
                 if a in avail:                                                  # network replayed on fewer runs
                     m = m & avail[a]                                            # stands as high as the others
-                t = tlog(np.linalg.norm(xa[m] - tr[m], axis=1))
+                t = (1. - (np.abs(xa[m] - tr[m]) < .5).all(1) if MODE == "accuracy" else    # wrong cell: 1
+                     tlog(np.linalg.norm(xa[m] - tr[m], axis=1)))
                 if MODE == "closeness_true":
                     out[a, cls] = field_true(loc[m], 1 - t, R)
                 else:
@@ -248,8 +270,9 @@ def frames_():
     last = make_fields(T - 1)
     ref = reference(last["Joint", "low"])
     for k in range(n):
-        if k < N_INF:
-            fields = make_fields(taus[k]) if k < N_INF - 1 else last
+        if FRAMES is not None and not FRAMES[0] <= k < FRAMES[1]:              # another process's
+            continue
+        fields = make_fields(taus[k]) if k < N_INF - 1 else last
         a_img = bg.copy()
         for x, a in zip(xs, ps.AGENTS):
             L = ren(*surface(fields[a, "high"], ref), azims[k])
@@ -278,10 +301,20 @@ def quantize(stage_frames, ramp, k):
             for f in stage_frames]
 
 
-def main(header_path, decision_path, dst):
+def main(header_path, decision_path, dst, parts=()):
     out, ramp = [], None
-    for f, ramp in frames_():
-        out.append(f)
+    if parts:                                                                   # "assemble": the parts' frames
+        for p in parts:
+            with np.load(p) as z:
+                out += list(z["frames"])
+                ramp = z["ramp"]
+    else:
+        for f, ramp in frames_():
+            out.append(f)
+        if FRAMES is not None:                                                  # a part: kept for "assemble"
+            np.savez(dst, frames=np.stack(out), ramp=ramp)
+            print(f"part {FRAMES}: {len(out)} frames -> {dst}", flush=True)
+            return
     out = quantize(out, ramp, STAGE_COLOURS)
     top = fa.header([p for p in (header_path, decision_path) if p and p != "-"], fp.W)   # "-": no decision box
     top = np.asarray(Image.fromarray(top).quantize(SHOT_COLOURS, method=Image.Quantize.MEDIANCUT,
@@ -292,6 +325,9 @@ def main(header_path, decision_path, dst):
 
 if __name__ == "__main__":
     import ast
+    if sys.argv[1] == "assemble":                                               # assemble header decision out parts
+        main(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5:])
+        sys.exit()
     for kv in sys.argv[4:]:
         k, v = kv.split("=", 1)
         mod, k = ((ps, k[3:]) if k.startswith("ps.") else (fp, k[3:]) if k.startswith("fp.") else
