@@ -59,7 +59,7 @@ WORDS = ("Height: how many runs land there.   Color: distance from the correct l
          "Left of each line: high Factorization Regret.   Right: low Factorization Regret")
 
 
-LEGEND_BY_MODE = {"closeness": "Height and color: closeness to the truth",
+LEGEND_BY_MODE = {"closeness": "Closeness to the truth",
                   "on_target": "Height: how many runs land there on target.   Color: their distance from the correct location",
                   "closeness_true": "Height and color: how close each location's estimates land to it"}
 
@@ -158,32 +158,35 @@ def line_layer():
     return a + np.asarray(core).astype(int)
 
 
+BAR_END = [None]                                  # where the clock's bar ends: before the colour key in its row
+
+
 def stage_layout():
-    """the stage's static parts: (background (h, W, 3), the panels' left x, their top y, the clock's y and bar)"""
+    """the stage's static parts: (background (h, W, 3), the panels' left x, their top y, the clock's y and bar); the
+    colour key sits right-aligned in the clock's row (John, 18 Dec: 'put it into the same row as inference step'),
+    the clock's bar ending before it"""
     W = fp.W
     x0 = (W - 4 * P - 3 * GAP_X) // 2
     xs = [x0 + j * (P + GAP_X) for j in range(4)]
     y_name, y_desc, y_pan = 22, 49, 78
-    y_leg = y_pan + P + 22
-    y_leg2, y_clock = y_leg + 30, y_leg + 72
-    h = y_clock + 34
+    y_clock = y_pan + P + 30
+    h = y_clock + 30
     im = Image.new("RGB", (W, h), STAGE)
     d = ImageDraw.Draw(im)
-    fb, fn, fs = ImageFont.truetype(BOLD, 19), ImageFont.truetype(FONT, 16), ImageFont.truetype(FONT, 12)
+    fb, fn = ImageFont.truetype(BOLD, 19), ImageFont.truetype(FONT, 16)
     for x, (name, desc) in zip(xs, fp.AGENTS):
         d.text((x + P // 2, y_name), name, fill=INK, font=fb, anchor="mm")
         d.text((x + P // 2, y_desc), desc, fill=SOFT, font=fn, anchor="mm")
     ramp_w, ramp_h = 120, 12
-    t0, t1 = WORDS[1].format(d0=DIST[0]), WORDS[2].format(d1=DIST[1])
-    parts = [LEGEND_BY_MODE.get(MODE, WORDS[0]) + "   " + t0, None, t1]
-    w = d.textlength(parts[0], font=fn) + 8 + ramp_w + 8 + d.textlength(t1, font=fn)
-    x = W / 2 - w / 2
-    d.text((x, y_leg), parts[0], fill=INK, font=fn, anchor="lm")
-    x += d.textlength(parts[0], font=fn) + 8
+    t0, t1 = LEGEND_BY_MODE.get(MODE, WORDS[0]) + "   " + WORDS[1].format(d0=DIST[0]), WORDS[2].format(d1=DIST[1])
+    w = d.textlength(t0, font=fn) + 8 + ramp_w + 8 + d.textlength(t1, font=fn)
+    x = fp.X1 - w
+    BAR_END[0] = int(x) - 28
+    d.text((x, y_clock), t0, fill=INK, font=fn, anchor="lm")
+    x += d.textlength(t0, font=fn) + 8
     ramp = (255 * colour(np.linspace(0, 1, ramp_w))).round().astype(np.uint8)
-    im.paste(Image.fromarray(np.repeat(ramp[None], ramp_h, 0)), (int(round(x)), y_leg - ramp_h // 2))
-    d.text((x + ramp_w + 8, y_leg), t1, fill=INK, font=fn, anchor="lm")
-    d.text((W / 2, y_leg2), WORDS[3].format(q=f"{Q:.0%}"), fill=SOFT, font=fn, anchor="mm")
+    im.paste(Image.fromarray(np.repeat(ramp[None], ramp_h, 0)), (int(round(x)), y_clock - ramp_h // 2))
+    d.text((x + ramp_w + 8, y_clock), t1, fill=INK, font=fn, anchor="lm")
     return np.asarray(im), xs, y_pan, y_clock, ramp
 
 
@@ -192,14 +195,17 @@ def clock(a, y, step, frac, xs=(), y_pan=0):
     im = Image.fromarray(a)
     d = ImageDraw.Draw(im)
     fs = ImageFont.truetype(FONT, 12)
-    for x in xs:                                                                # over the panels, so after them
-        d.text((x + P // 2 - 12, y_pan + 4), "high regret", fill=SOFT, font=fs, anchor="ra")
-        d.text((x + P // 2 + 12, y_pan + 4), "low regret", fill=SOFT, font=fs)
+    for x in xs:                                                                # over the panels, so after them:
+        for cx, word in ((x + P / 4 - 7, "High"), (x + 3 * P / 4 + 7, "Low")):  # each half's own label, clear of
+                                                                                # the line
+            d.text((cx, y_pan + 4), word, fill=SOFT, font=fs, anchor="ma")
+            d.text((cx, y_pan + 20), "Factorization Regret", fill=SOFT, font=fs, anchor="ma")
     f = ImageFont.truetype(FONT, 18)
     d.text((fp.M, y), fp.CLOCK.format(step), fill=INK, font=f, anchor="lm")
     x0 = fp.M + int(d.textlength(fp.CLOCK.format(30), font=f)) + 18
-    d.rectangle([x0, y - 3, fp.X1, y + 3], fill=(42, 42, 54))
-    d.rectangle([x0, y - 3, x0 + int(frac * (fp.X1 - x0)), y + 3], fill=(150, 150, 168))
+    x1 = BAR_END[0] or fp.X1
+    d.rectangle([x0, y - 3, x1, y + 3], fill=(42, 42, 54))
+    d.rectangle([x0, y - 3, x0 + int(frac * (x1 - x0)), y + 3], fill=(150, 150, 168))
     a[:] = np.asarray(im)
 
 
@@ -227,11 +233,16 @@ def frames_():
         out = {}
         for a in ps.AGENTS:
             xa = ps.blend(X[a], tau, 1)
-            for cls, m in (("high", u >= 1 - Q), ("low", u <= Q)):
-                if a in avail:
-                    m = m & avail[a]
+            frac = avail[a].mean() if a in avail else 1.                        # the share of runs it has: its
+            for cls, m in (("high", u >= 1 - Q), ("low", u <= Q)):              # counts scaled up by it, so a
+                if a in avail:                                                  # network replayed on fewer runs
+                    m = m & avail[a]                                            # stands as high as the others
                 t = tlog(np.linalg.norm(xa[m] - tr[m], axis=1))
-                out[a, cls] = field_true(loc[m], 1 - t, R) if MODE == "closeness_true" else field(xa[m], t)
+                if MODE == "closeness_true":
+                    out[a, cls] = field_true(loc[m], 1 - t, R)
+                else:
+                    H, tm = field(xa[m], t)
+                    out[a, cls] = (H / frac, tm)
         return out
 
     last = make_fields(T - 1)
@@ -272,7 +283,7 @@ def main(header_path, decision_path, dst):
     for f, ramp in frames_():
         out.append(f)
     out = quantize(out, ramp, STAGE_COLOURS)
-    top = fa.header([header_path, decision_path], fp.W)
+    top = fa.header([p for p in (header_path, decision_path) if p and p != "-"], fp.W)   # "-": no decision box
     top = np.asarray(Image.fromarray(top).quantize(SHOT_COLOURS, method=Image.Quantize.MEDIANCUT,
                                                    dither=Image.Dither.NONE).convert("RGB"))
     fp.FRAME_MS, fp.FIRST_MS, fp.LAST_MS = FRAME_MS, FRAME_MS, FRAME_MS          # turning: no holds
