@@ -385,9 +385,9 @@ def plot(dst, paths, metric="kl"):
                     ax.plot(steps, v[:, f, j], color=col, lw=1.8, ls=ls, dashes=DASH if ls == "--" else (None, None))
                 handles.append(Line2D([], [], color=".3", lw=2, ls=ls, dashes=DASH if ls == "--" else (None, None)))
                 labels.append(f"{what}, {H:,} units")
-            if r_ == 0:
-                ax.legend(handles, labels, frameon=False, fontsize=9.5, handlelength=2.6,
-                          loc="upper left" if kl else "lower left")
+            if r_ == 0:                                                          # clear of the curves: the
+                ax.legend(handles, labels, frameon=False, fontsize=9.5, handlelength=2.6,   # ESN's rise high
+                          loc=("upper left" if c_ == 0 else "lower right") if kl else "lower left")
                 ax.set_title(title, fontsize=13, fontweight="bold")
             if c_ == 0:
                 ax.set_ylabel(f"{row_name}\n\n" + ("KL(true $\\|$ decoded), nats" if kl else "Decoding $R^2$"),
@@ -396,7 +396,11 @@ def plot(dst, paths, metric="kl"):
                 ax.set_xlabel("Inference step", fontsize=11)
             ax.set_xlim(1, 30)
             if kl:
+                from matplotlib.ticker import FixedLocator, NullLocator, FuncFormatter
                 ax.set_yscale("log")
+                ax.yaxis.set_major_locator(FixedLocator([.05, .1, .2, .5, 1, 2, 5]))
+                ax.yaxis.set_minor_locator(NullLocator())
+                ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}"))
             else:
                 ax.set_ylim(0, 1)
             ax.grid(alpha=.25, lw=.6, which="major")
