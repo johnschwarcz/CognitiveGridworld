@@ -17,7 +17,14 @@ parallel, a part per process, then the parts joined:
     ...
     python main/REPLICATION/claude_plots/fig1c_movie_3d.py assemble header.png - out.gif part0.npz part1.npz ...
 ("-": no decision box). The second post (18 Dec 2026), iclr_post2_3d_1k.*: MODE="closeness" with the header cut to
-the paper's title and TL;DR, fp.AGENTS with "Recurrent Network"; four parts of 35 frames.
+the paper's title and TL;DR, fp.AGENTS with "Recurrent Network"; four parts of 35 frames. Then (John, 18 Dec: "slow down
+how quickly the panels rotate. Give labels to the x and y axes ... a gif for the distance based accuracy measure and a
+gif for the true actual accuracy measure ... removed the minimum across all panels, maybe we should standardize them
+(together)?"), iclr_post2_3d_1k_distance.* (MODE="closeness") and iclr_post2_3d_1k_accuracy.* (MODE="accuracy"): one
+turn in 280 frames (half the speed), "Latent variable A / B" on the floor along the front edges, every panel's height
+on one scale (the minimum and maximum over all panels at the last step: SCALE), and the floor, the scale's minimum,
+the stage's own colour; drawn by the renderer's own projection (FAST: plot_surface's polygons, projected and sorted
+in numpy, the same pixels ten times faster).
 """
 import os
 import sys
@@ -29,6 +36,7 @@ import matplotlib                                                               
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt                                                  # noqa: E402
 from matplotlib.colors import LightSource                                        # noqa: E402
+from matplotlib.collections import PolyCollection                               # noqa: E402
 from scipy.ndimage import gaussian_filter                                        # noqa: E402
 from PIL import Image, ImageDraw, ImageFilter, ImageFont                         # noqa: E402
 import fig1c_movie_post as fp                                                    # noqa: E402
@@ -52,11 +60,22 @@ UP = 2                                            # the surface drawn on a grid 
 HEIGHT_Q, POWER, Z_TOP = 99.7, .55, 2.6           # one height scale: this percentile of Optimal's last low-regret
                                                   # landscape; height = density ** POWER
 CMAP, CSPAN, DIST = "plasma", (.15, .95), (.2, 2.)   # colour: far .. on target, the log distance scale (steps)
-FLOOR = (38, 22, 84)                              # where few runs land
+FLOOR = (10, 10, 16)                              # where few runs land, and the scale's minimum: the stage (John, 18
+                                                  # Dec: "removed the minimum across all panels")
+FADE = .12                                        # below this height a landscape fades into the floor
+SCALE = [0., 1.]                                  # "closeness", "accuracy": the scale's minimum and maximum over all
+                                                  # panels (both halves) at the last step, set by frames_() (John:
+                                                  # "maybe we should standardize them (together)?")
+AXIS_WORDS, AXIS_PT = ("Latent variable A", "Latent variable B"), 15   # on the floor along the front edges
+FAST = True                                       # the renderer's own projection (False: plot_surface)
+AX_RECT = [-.06, -.08, 1.12, 1.12]                # the 3D axes in its panel (was [-.12, -.12, 1.24, 1.24]: room for
+                                                  # the axis words)
 STAGE, INK, SOFT = (10, 10, 16), (236, 236, 242), (150, 150, 168)
 LINE, LINE_GLOW = (250, 205, 110), (242, 184, 75)
 ELEV, AZ0 = 36, -60                               # the camera's elevation; its azimuth at the first frame
-N_INF, N_TURN = 80, 60                            # frames of the inference steps, then of the last step turning
+N_INF, N_TURN = 80, 200                           # frames of the inference steps, then of the last step turning: a
+                                                  # turn in 280 frames, half the first versions' speed (John, 18 Dec:
+                                                  # "slow down how quickly the panels rotate")
 FRAME_MS = 50
 P, RENDER, GAP_X = 304, 2.0, 12                   # a panel (px), rendered this much larger, the gap between panels
 FRAMES = None                                     # (first, stop): only these frames, to a part file (several processes
@@ -109,8 +128,9 @@ def surface(f, ref):
     H, tm = f
     if MODE == "density":
         return np.clip(H / ref, 0, 1.25) ** POWER, tm
-    if MODE in ("closeness", "accuracy"):
-        return (1 - tm) * (1 - np.exp(-H / ref)), tm
+    if MODE in ("closeness", "accuracy"):                                      # one scale for all panels: its
+        v = np.clip(((1 - tm) * (1 - np.exp(-H / ref)) - SCALE[0]) / (SCALE[1] - SCALE[0]), 0, 1)   # minimum 0, its
+        return v, tm                                                            # maximum 1; colour the closeness
     return np.clip(H * (1 - tm) / ref, 0, 1.25) ** POWER, tm                    # "on_target"
 
 
@@ -126,33 +146,68 @@ def reference(f):
     return np.percentile(H * (1 - tm), HEIGHT_Q)
 
 
+class _Flat(PolyCollection):
+    """polygons already projected and sorted far to near, in a 3D axes (whose draw asks each collection's depth)"""
+
+    def __init__(self, verts, colours):
+        super().__init__(verts, facecolors=colours, edgecolors=colours, linewidths=0, antialiaseds=False)
+
+    def do_3d_projection(self):
+        return 0.
+
+
+def _project(ax, X, Y, Z, rgb):
+    """what plot_surface(X, Y, Z, facecolors=rgb, rstride=cstride=1) draws, in numpy: cell (i, j)'s quad (i, j),
+    (i, j + 1), (i + 1, j + 1), (i + 1, j) in rgb[i, j], sorted as Poly3DCollection sorts (mean projected depth,
+    farthest first, stable) -> (verts (n, 4, 2), colours (n, 3)); 4-5x faster than its per-polygon Python"""
+    from mpl_toolkits.mplot3d import proj3d
+    q = [np.stack([A[:-1, :-1], A[:-1, 1:], A[1:, 1:], A[1:, :-1]], -1).reshape(-1, 4) for A in (X, Y, Z)]
+    tx, ty, tz = proj3d._proj_transform_vec(np.stack([q[0].ravel(), q[1].ravel(), q[2].ravel(),
+                                                      np.ones(q[0].size)]), ax.get_proj())
+    order = np.argsort(-tz.reshape(-1, 4).mean(1), kind="stable")
+    return (np.stack([tx.reshape(-1, 4), ty.reshape(-1, 4)], -1)[order],
+            rgb[:-1, :-1].reshape(-1, rgb.shape[-1])[order])
+
+
 class Renderer:
     """one 3D axes, reused: a landscape at an azimuth -> (px, px, 3) uint8"""
 
     def __init__(self, px):
         self.fig = plt.figure(figsize=(px / 100, px / 100), dpi=100, facecolor=np.array(STAGE) / 255)
-        self.ax = self.fig.add_axes([-.12, -.12, 1.24, 1.24], projection="3d", facecolor=np.array(STAGE) / 255)
+        self.ax = self.fig.add_axes(AX_RECT, projection="3d", facecolor=np.array(STAGE) / 255)
         self.ax.set_axis_off()
         self.surf = None
         g = np.linspace(-.5, 9.5, G * UP) if MODE == "closeness_true" else np.linspace(MID[0], MID[-1], G * UP)
         self.lim = (-.5, 9.5) if MODE == "closeness_true" else LIM
         self.X, self.Y = np.meshgrid(g, g, indexing="ij")
+        self.words = [self.ax.text(0, 0, 0, w, color=np.array(SOFT) / 255, fontsize=AXIS_PT, ha="center",
+                                   va="center") for w in AXIS_WORDS]
 
     def __call__(self, h, tm, azim):
         if UP > 1:                                                              # smooth, finer: bicubic
             from scipy.ndimage import zoom
             h, tm = np.clip(zoom(h, UP, order=3), 0, 1.3), np.clip(zoom(tm, UP, order=3), 0, 1)
-        col = colour(tm)
-        k = np.clip(h / .25, 0, 1)[..., None]                                   # the empty floor
-        col = np.array(FLOOR) / 255 * (1 - k) + col * k
-        rgb = LightSource(azdeg=azim + 140, altdeg=45).shade_rgb(col, h * 6, blend_mode="soft")
+        k = np.clip(h / FADE, 0, 1)[..., None]                                  # the empty floor: lit first,
+        rgb = LightSource(azdeg=azim + 140, altdeg=45).shade_rgb(colour(tm), h * 6, blend_mode="soft")   # then
+        rgb = np.array(FLOOR) / 255 * (1 - k) + rgb * k                         # faded to exactly the stage
         if self.surf is not None:
             self.surf.remove()
-        self.surf = self.ax.plot_surface(self.X, self.Y, h * Z_TOP, facecolors=rgb, rstride=1, cstride=1, linewidth=0,
-                                         antialiased=False, shade=False)
         self.ax.set_xlim(*self.lim), self.ax.set_ylim(*self.lim), self.ax.set_zlim(0, 6)
         self.ax.set_box_aspect((1, 1, .42))
         self.ax.view_init(elev=ELEV, azim=azim)
+        if FAST:                                                                # plot_surface's polygons, projected
+            self.surf = _Flat(*_project(self.ax, self.X, self.Y, h * Z_TOP, rgb))   # and depth-sorted here
+            self.ax.add_collection(self.surf, autolim=False)
+        else:
+            self.surf = self.ax.plot_surface(self.X, self.Y, h * Z_TOP, facecolors=rgb, rstride=1, cstride=1,
+                                             linewidth=0, antialiased=False, shade=False)
+        lo, hi, off = self.lim[0], self.lim[1], .75                             # each axis named along its edge
+        a, mid = np.radians(azim), (self.lim[0] + self.lim[1]) / 2              # nearer the camera, fading as it
+        for t, (xyz, zdir, vis) in zip(self.words, (                            # turns edge-on (where it swaps)
+                ((mid, hi + off if np.sin(a) > 0 else lo - off, 0), "x", abs(np.sin(a))),
+                ((hi + off if np.cos(a) > 0 else lo - off, mid, 0), "y", abs(np.cos(a))))):
+            t.set_position_3d(xyz, zdir)
+            t.set_alpha(float(np.clip(1.8 * vis - .25, 0, 1)))
         self.fig.canvas.draw()
         return np.asarray(self.fig.canvas.buffer_rgba())[..., :3].copy()
 
@@ -269,6 +324,11 @@ def frames_():
 
     last = make_fields(T - 1)
     ref = reference(last["Joint", "low"])
+    if MODE in ("closeness", "accuracy"):                                       # one scale for all panels
+        inside = (MID >= -.5) & (MID <= 9.5)
+        v = np.stack([((1 - tm) * (1 - np.exp(-H / ref)))[np.ix_(inside, inside)] for H, tm in last.values()])
+        SCALE[:] = [float(v.min()), float(v.max())]
+        print("scale", SCALE, flush=True)
     for k in range(n):
         if FRAMES is not None and not FRAMES[0] <= k < FRAMES[1]:              # another process's
             continue
