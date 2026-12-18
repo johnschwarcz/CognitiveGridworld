@@ -14,9 +14,10 @@ the same observations (fig1.alias_sim draws them from the seed), so the chunk's 
 or with more/r<r>_e<e>.npz. Rounds go in order and environments round-robin within a round, so every environment grows
 together; each chunk is written to a temporary file and renamed, and a restart skips the chunks that exist.
 
-    python main/REPLICATION/claude_plots/fig1c_esn10k_runs.py [ROUNDS, default 8] [threads, default 4] [NET] [k/n]
+    python main/REPLICATION/claude_plots/fig1c_esn10k_runs.py [ROUNDS, default 8] [threads, default 4] [NET] [k/n] [FIRST]
 k/n: only every n-th chunk, from the k-th (chunk index 40 r + e), so n machines can share the replay (18 Dec, John:
 "spinning up more cloud machines and running things in parralel"); each writes its own files, and they merge by copying.
+FIRST: skip the chunks before this index (done elsewhere).
 A machine without the scan's files makes its environments again (fig1c_build_scan.envs: the simulator's seeded test
 batch, with the trained network sanity/fully_trained_ctx_2_e5 from the dataset) and picks the same 40 episodes; each
 chunk's X_Naive_check against the stored Naive estimates confirms that its streams are the scan's.
@@ -57,7 +58,7 @@ def estimates(b):
     return np.stack([b[..., :bs.R] @ rv / b[..., :bs.R].sum(-1), b[..., bs.R:] @ rv / b[..., bs.R:].sum(-1)], -1)
 
 
-def main(rounds=8, threads=4, net="esn10k", shard="0/1"):
+def main(rounds=8, threads=4, net="esn10k", shard="0/1", first=0):
     torch.set_num_threads(threads)
     meta = os.path.join(bs.OUT, "scan_meta.npz")
     if os.path.exists(meta):
@@ -76,7 +77,8 @@ def main(rounds=8, threads=4, net="esn10k", shard="0/1"):
     for r in range(rounds + 1):
         for e in range(len(eps)):
             path = chunk_path(r, e, net)
-            if (r * len(eps) + e) % n != k or os.path.exists(path):
+            i = r * len(eps) + e
+            if i % n != k or i < int(first) or os.path.exists(path):
                 continue
             seed = 1000 + e + 10000 * r
             out, _, _ = fig1.alias_sim(int(eps[e]), bs.CELLS, bs.M, seed, nets=(net,))   # "Echo": any but "trained"
@@ -89,4 +91,4 @@ def main(rounds=8, threads=4, net="esn10k", shard="0/1"):
 
 
 if __name__ == "__main__":
-    main(*[int(v) for v in sys.argv[1:3]], *sys.argv[3:5])
+    main(*[int(v) for v in sys.argv[1:3]], *sys.argv[3:6])
