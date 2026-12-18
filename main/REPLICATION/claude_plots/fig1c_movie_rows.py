@@ -22,8 +22,8 @@ import fig1c_movie_post as fp                                                   
 import fig1c_movie_post_scan as ps                                               # noqa: E402
 
 LEGEND = ("Point estimates under high", "and low", "factorization regret")      # text, icon, text, icon, text
-LEGEND_DIST = ("Point estimates under high (top row) and low (bottom row) factorization regret",
-               "Color: distance from the correct location   0", "{m:g}+ steps")   # line 1; line 2 around the ramp
+LEGEND_DIST = "Point estimates under high (top row) and low (bottom row) factorization regret"   # line 1; line 2:
+                                                                                 # the ramp and its words (ps)
 BG, INK, CX = (255, 254, 250), (30, 30, 30), 654                                 # page colour, text, panels' centre
 FIG_H = fp.H + 26                                                                # a pooled GIF's figure part (px)
 ICON, CELLS = 34, 3                                                              # a grid icon's size (px), squares
@@ -75,9 +75,9 @@ def legend_strip_distance(width, height=84):
     im = Image.new("RGB", (width, height), BG)
     d = ImageDraw.Draw(im)
     font = ImageFont.truetype(matplotlib.get_data_path() + "/fonts/ttf/DejaVuSans.ttf", 18)
-    d.text((CX, 22), LEGEND_DIST[0], fill=INK, font=font, anchor="mm")
+    d.text((CX, 22), LEGEND_DIST, fill=INK, font=font, anchor="mm")
     ramp = Image.fromarray(ps.dist_key())
-    t0, t1 = LEGEND_DIST[1], LEGEND_DIST[2].format(m=ps.DIST_MAX)
+    t0, t1 = ps.dist_words()
     gap = 8
     w = d.textlength(t0, font=font) + gap + ramp.width + gap + d.textlength(t1, font=font)
     x, y = CX - w / 2, 60

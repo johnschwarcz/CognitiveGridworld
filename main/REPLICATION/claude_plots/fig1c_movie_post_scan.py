@@ -237,12 +237,15 @@ DOT_COLOR = "position"                            # "runs_pooled_dots": a run's 
                                                   # ("distance"; John, 18 Dec: "we could also try coloring by distance
                                                   # to correct") by how far from there it landed: DIST_CMAP from blue
                                                   # DIST_MAX or more steps off to yellow on target ("I would do the
-                                                  # blue (far) to yellow (close) ramp")
-DIST_MAX = 2.
+                                                  # blue (far) to yellow (close) ramp") on a log scale ("such that only
+                                                  # points exactly on the grid are yellow"; on a log scale squared
+                                                  # distance, "You may want to use squared distance", colours the same)
+DIST_SCALE = "log"                                # the ramp's scale: "log", "linear" or "squared" (distance squared)
+DIST_RANGE = (.2, 2.)                             # yellow at or below, blue at or above (steps; "linear" and
+                                                  # "squared" from 0)
 DIST_CMAP, DIST_SPAN = "cividis", (0., 1.)        # a matplotlib colormap (or hex stops), and its positions for far and
                                                   # for on target
 DIST_KEY_W, DIST_KEY_H = 120, 14                  # the distance legend's ramp (px)
-LEG_DIST = ("Color: distance from the correct location   0", "{m:g}+ steps")
 DOT_SHOW = "both"                                 # GRAY_LOW dots: both classes, or only the "low" or the "high" one
 DOT_RUN_PX, DOT_RUN_ALPHA = 2., .12               # "runs_pooled_dots": a run's dot (px), opacity (for all 10,000 runs
                                                   # per location: ~48,000 dots a panel; .25 suited 3,800)
@@ -337,14 +340,33 @@ def dist_rgb(d):
     from matplotlib.colors import LinearSegmentedColormap
     cm = (matplotlib.colormaps[DIST_CMAP] if isinstance(DIST_CMAP, str) else
           LinearSegmentedColormap.from_list("dist", DIST_CMAP))
-    t = np.clip(np.asarray(d, float) / DIST_MAX, 0, 1)
+    d = np.asarray(d, float)
+    lo, hi = DIST_RANGE
+    if DIST_SCALE == "log":
+        t = np.log(np.maximum(d, lo) / lo) / np.log(hi / lo)
+    else:
+        t = d ** 2 / hi ** 2 if DIST_SCALE == "squared" else d / hi
+    t = np.clip(t, 0, 1)
     return cm(DIST_SPAN[1] + (DIST_SPAN[0] - DIST_SPAN[1]) * t)[..., :3]
 
 
 def dist_key():
-    """the distance legend's ramp, (DIST_KEY_H, DIST_KEY_W, 3) uint8"""
-    c = (255 * dist_rgb(np.linspace(0, DIST_MAX, DIST_KEY_W))).round().astype(np.uint8)
+    """the distance legend's ramp, (DIST_KEY_H, DIST_KEY_W, 3) uint8, even in the scale's own terms"""
+    lo, hi = DIST_RANGE
+    d = (np.geomspace(lo, hi, DIST_KEY_W) if DIST_SCALE == "log" else
+         np.sqrt(np.linspace(0, hi ** 2, DIST_KEY_W)) if DIST_SCALE == "squared" else np.linspace(0, hi, DIST_KEY_W))
+    c = (255 * dist_rgb(d)).round().astype(np.uint8)
     return np.repeat(c[None], DIST_KEY_H, 0)
+
+
+def dist_words():
+    """the distance legend's words before and after its ramp"""
+    lo, hi = DIST_RANGE
+    if DIST_SCALE == "squared":
+        return "Color: squared distance from the correct location   0", f"{hi ** 2:g}+"
+    if DIST_SCALE == "log":
+        return f"Color: distance from the correct location, log scale   {lo:g}", f"{hi:g}+ steps"
+    return "Color: distance from the correct location   0", f"{hi:g}+ steps"
 
 
 def key_swatches():
@@ -664,8 +686,8 @@ def pooled_legend(put, fig):
     put((fp.X0 + fp.X1) / 2, y + 36, words.format(q=f"{pool_q():.0%}", lo=lo, hi=hi), fp.SIZE["cbar"],
         color=fp.INK[1], ha="center", va="center")
     if STYLE == "runs_pooled_dots" and DOT_COLOR == "distance":                 # words, ramp, its far end
-        t.set_text(LEG_DIST[0])
-        t2 = put(0, y, LEG_DIST[1].format(m=DIST_MAX), fp.SIZE["cbar"], color=fp.INK[1], va="center")
+        t.set_text(dist_words()[0])
+        t2 = put(0, y, dist_words()[1], fp.SIZE["cbar"], color=fp.INK[1], va="center")
         fig.canvas.draw()
         w, w2 = t.get_window_extent().width, t2.get_window_extent().width
         x = (fp.X0 + fp.X1) / 2 - (w + 8 + DIST_KEY_W + 8 + w2) / 2
