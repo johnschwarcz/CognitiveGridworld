@@ -76,6 +76,9 @@ Split versions count a midline location's runs in both halves, wherever they lan
                                                 POOL_LW=1.6
     iclr_announcement_single_grid_midline.gif   STYLE runs_pooled POOL_Q=0.05
     compare_data_10k_vs_18k.gif: ..._dashed_black_edges_faces with POOL_MAX_ROUND=4 over the same with every round
+The clean split cut any of 8 ways (18 Dec): the clean split's settings (runs_pooled_weighted WEIGHT_LOW_POW=60
+FR_WINDOW=3 LATTICE=False POOL_NODE=0.0 POOL_LW=1.6) with "SPLIT=('<line>', <side>)" [SPLIT_FACES=0.2], e.g.
+    iclr_announcement_split_low_top_faces.gif   "SPLIT=('horizontal', -1)" SPLIT_FACES=0.2
 An MP4 for LinkedIn from any of them (2x, nearest neighbour; 25 fps, keeping the GIF's timing):
     ffmpeg -i in.gif -vf "scale=iw*2:ih*2:flags=neighbor" -fps_mode cfr -r 25 -c:v libx264 -preset slow -crf 16 \
         -tune animation -pix_fmt yuv420p -movflags +faststart out.mp4
