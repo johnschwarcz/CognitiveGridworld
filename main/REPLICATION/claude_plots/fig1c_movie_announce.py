@@ -90,6 +90,18 @@ change re-saved with the faster timing):
     iclr_announcement_nosplit_plain_low.gif               GRAY_LOW=True LATTICE=False POOL_NODE=0.0 POOL_LW=1.6
         COLOR_AS='"edges+faces"' FACE_ALPHA=0.2 "GRAY_INK=(0.5, 0.5, 0.5)" GRAY_WIDE=0.625
     iclr_announcement_two_rows_*.gif                      fig1c_movie_rows.py of two of these
+Later on 18 Dec, with C = runs_pooled_weighted GRAY_LOW=True WEIGHT_LOW_POW=60 FR_WINDOW=3 LATTICE=False POOL_NODE=0.0
+POOL_LW=1.6 and D = runs_pooled_dots POOL_Q=0.1 DOT_COLOR='"distance"' DIST_CMAP='"cividis"' (log scale, 0.2 - 2 steps):
+    iclr_announcement_black_dots_filled_rings.gif   the black dots and rings above, RING_FILL=0.3
+    iclr_announcement_particles_10pct.gif           runs_pooled_dots POOL_Q=0.1 DOT_RUN_PX=2.0 DOT_RUN_ALPHA=0.04
+    iclr_announcement_particles_distance_5px.gif    D DOT_RUN_PX=5.0 DOT_RUN_ALPHA=0.15
+    iclr_announcement_two_rows_high_low.gif         rows C GRAY_AS='"none"' COLOR_AS='"edges+faces"' FACE_ALPHA=0.2
+        and C COLOR_AS='"none"' GRAY_AS='"edges"' "GRAY_INK=(0.5, 0.5, 0.5)" GRAY_WIDE=0.625
+    iclr_announcement_two_rows_high_low_planes.gif  the same, below GRAY_AS='"edges+faces"' GRAY_FACE_ALPHA=0.2
+    iclr_announcement_two_rows_high_low_esn10k.gif  the planes version with ESN_10K=True LSTM_200=True, and below
+        WEIGHT_LOW_POW=20 (the 10k ESN's few runs so far)
+    iclr_announcement_two_rows_distance.gif         rows D DOT_RUN_PX=5.0 DOT_RUN_ALPHA=0.15 GRAY_LOW=True
+        DOT_SHOW='"high"' and '"low"', composed with "distance"
 An MP4 for LinkedIn from any of them (2x, nearest neighbour; 25 fps, keeping the GIF's timing):
     ffmpeg -i in.gif -vf "scale=iw*2:ih*2:flags=neighbor" -fps_mode cfr -r 25 -c:v libx264 -preset slow -crf 16 \
         -tune animation -pix_fmt yuv420p -movflags +faststart out.mp4
