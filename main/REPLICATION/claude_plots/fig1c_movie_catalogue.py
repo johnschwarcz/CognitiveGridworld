@@ -15,11 +15,11 @@ from PIL import Image, ImageDraw, ImageFont
 import fig1c_movie_post as fp
 import fig1c_movie_post_scan as ps
 
-which = [int(v) for v in sys.argv[1].split(",")] if len(sys.argv) > 1 else list(range(1, 7))
+which = [int(v) for v in sys.argv[1].split(",")] if len(sys.argv) > 1 else list(range(1, 8))
 KEYS = ("GRAY_LOW", "GRAY_AS", "COLOR_AS", "GRAY_ON_TOP", "WEIGHT_B", "POOL_Q", "ENV_Q", "GRAY_WIDE", "POOL_LW",
         "POOL_NODE", "GRAY_NODE", "FACE_ALPHA", "GRAY_FACE_ALPHA", "GRAY_INK", "ENV_ALPHA", "ENV_FACE_ALPHA", "ENV_LW",
         "LOW_COLORED", "LOW_RING", "HIGH_RING", "RING_LW", "FR_WINDOW", "WEIGHT_LOW_POW", "GRAY_DASH", "LATTICE",
-        "HIGH_LINK", "LOW_LINK", "LINK_INK", "LINK_LW", "DOT_RUN_ALPHA", "DOT_RUN_PX", "FR_BINARY", "N_ENVS")
+        "HIGH_LINK", "LOW_LINK", "LINK_INK", "LINK_LW", "DOT_RUN_ALPHA", "DOT_RUN_PX", "FR_BINARY", "N_ENVS", "LOW_STAT", "HIGH_STAT")
 default = {k: getattr(ps, k) for k in KEYS}
 ps.N_ENVS = 40
 ps.POOL = ps.pool_runs()
@@ -125,7 +125,22 @@ sheets = {
         ("split at the diagonal, no lattice, steadier, thin lines and no nodes", W,
          dict(STEADY, LATTICE=False, POOL_NODE=0., POOL_LW=1.6)),
         ("split at the diagonal, no lattice, single grid 5%, no nodes", P,
-         dict(POOL_Q=.05, LATTICE=False, POOL_NODE=0., POOL_LW=1.6))])}
+         dict(POOL_Q=.05, LATTICE=False, POOL_NODE=0., POOL_LW=1.6))]),
+    7: ("The low-regret grid as a weighted median instead of a weighted mean", [
+        ("2.4 colour over gray: low = mean (as before)", W, GS),
+        ("2.4 colour over gray: low = median", W, dict(GS, LOW_STAT="median")),
+        ("3.5 black dashes over colour edges and faces: low = mean", W,
+         dict(BLACK, GRAY_ON_TOP=True, COLOR_AS="edges+faces", FACE_ALPHA=.2)),
+        ("3.5 black dashes over colour edges and faces: low = median", W,
+         dict(BLACK, GRAY_ON_TOP=True, COLOR_AS="edges+faces", FACE_ALPHA=.2, LOW_STAT="median")),
+        ("3.5, both grids medians", W,
+         dict(BLACK, GRAY_ON_TOP=True, COLOR_AS="edges+faces", FACE_ALPHA=.2, LOW_STAT="median", HIGH_STAT="median")),
+        ("6.1 watercolour: low = median", W,
+         dict(GS, LATTICE=False, GRAY_ON_TOP=True, COLOR_AS="faces", FACE_ALPHA=.3, GRAY_WIDE=.45, GRAY_INK=(0., 0., 0.),
+              LOW_STAT="median")),
+        ("6.7 split, clean: low = median", W, dict(STEADY, LATTICE=False, POOL_NODE=0., POOL_LW=1.6, LOW_STAT="median")),
+        ("6.7 split, clean: both medians", W,
+         dict(STEADY, LATTICE=False, POOL_NODE=0., POOL_LW=1.6, LOW_STAT="median", HIGH_STAT="median"))])}
 
 SO, GAP, HEAD = fp.SO, 10, 30
 font = ImageFont.truetype(matplotlib.get_data_path() + "/fonts/ttf/DejaVuSans-Bold.ttf", 19)

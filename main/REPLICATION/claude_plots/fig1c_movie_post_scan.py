@@ -243,6 +243,11 @@ LATTICE = True                                    # the true latents' dotted lat
 FR_WINDOW = 1                                     # the pooled styles rank a run by its FR averaged over its last
                                                   # FR_WINDOW steps (1: FR now). 3 steadies the ranks, and the grids'
                                                   # flicker, without blurring the selection (18 Dec tests)
+LOW_STAT, HIGH_STAT = "mean", "mean"              # "runs_pooled_weighted...": each class's node, the weighted mean or
+                                                  # the weighted median (coordinate-wise). At the ESN's corners ~60% of
+                                                  # the low-regret runs are exactly right and ~40% confidently elsewhere:
+                                                  # the mean lands between (1.2 steps in) and wobbles; the median sits
+                                                  # with the majority (0.17), 3x steadier (18 Dec tests, step 30)
 WEIGHT_LOW_POW = None                             # "runs_pooled_weighted...": the low class's weights (1 - u)^k, u the
                                                   # run's FR percentile at its location, instead of exp(-b z): bounded,
                                                   # so the few lowest runs never dominate (k = 60: cleaner corners, and
@@ -441,13 +446,29 @@ def pool_runs():
     return {a: np.concatenate(v) for a, v in X.items()}, np.concatenate(F), np.concatenate(loc), np.concatenate(env)
 
 
+def wmedian(v, w, g, n_g):
+    """per group g (0 .. n_g - 1): the weighted median of v (NaN for an empty group)"""
+    o = np.lexsort((v, g))
+    gs, vs, cw = g[o], v[o], np.cumsum(w[o], dtype=np.float64)
+    start = np.searchsorted(gs, np.arange(n_g))
+    end = np.searchsorted(gs, np.arange(n_g), side="right")
+    base = np.where(start > 0, cw[np.maximum(start - 1, 0)], 0.)
+    total = np.where(end > start, cw[np.maximum(end - 1, 0)] - base, 0.)
+    at = np.minimum(np.searchsorted(cw, base + total / 2), len(vs) - 1)
+    return np.where(end > start, vs[at], np.nan)
+
+
 def pool_from(X, low, high, loc, n_loc=R * R):
     """the two grids' nodes (n_loc, 2) each from runs X (n, 2) at one moment, the FR classes low / high (n,) bool (or
     the runs' weights, float) and the runs' groups loc (0 .. n_loc - 1: the location, or environment and location)"""
     out = []
-    for sel, half in ((low, X[:, 1] < X[:, 0]), (high, X[:, 1] > X[:, 0])):
+    for stat, sel, half in ((LOW_STAT, low, X[:, 1] < X[:, 0]), (HIGH_STAT, high, X[:, 1] > X[:, 0])):
         if sel.dtype != bool:                                                   # weights: their weighted mean
             w = sel * half if POOL_WHERE and not GRAY_LOW else sel
+            if stat == "median":                                                # or median, each coordinate
+                k = w > w.max() * 1e-6                                          # (the rest weigh nothing)
+                out.append(np.stack([wmedian(X[k, i], w[k], loc[k], n_loc) for i in (0, 1)], -1))
+                continue
             sw = np.bincount(loc, w, n_loc)
             out.append(np.stack([np.bincount(loc, w * X[:, i], n_loc) for i in (0, 1)], -1)
                        / np.where(sw > 0, sw, np.nan)[:, None])
