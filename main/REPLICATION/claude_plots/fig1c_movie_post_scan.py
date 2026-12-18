@@ -104,7 +104,7 @@ def blend(X, tau, axis):
     """plot_fig1c_measures_movie._blend: Catmull-Rom between the steps (along axis) of X at tau (0 .. T - 1)"""
     s = int(np.clip(np.floor(tau), 0, T - 2))
     f = tau - s
-    p = [np.take(X, int(np.clip(s + d, 0, T - 1)), axis=axis) for d in (-1, 0, 1, 2)]
+    p = [np.take(X, int(np.clip(s + d, 0, T - 1)), axis=axis).astype(np.float32, copy=False) for d in (-1, 0, 1, 2)]
     return .5 * ((2 * p[1]) + (-p[0] + p[2]) * f + (2 * p[0] - 5 * p[1] + 4 * p[2] - p[3]) * f ** 2
                  + (-p[0] + 3 * p[1] - 3 * p[2] + p[3]) * f ** 3)
 
@@ -222,6 +222,23 @@ GRAY_AS, COLOR_AS = "edges", "edges"             # GRAY_LOW: how each class is d
                                                   # the grid faces", "have the high FR points be vertices", "the high
                                                   # FR has semitransparent faces")
 GRAY_ON_TOP = False                               # GRAY_LOW: the low-FR (grey) class over the high-FR one
+LOW_COLORED, LOW_RING, HIGH_RING, RING_LW = False, False, False, 1.5   # vertices: the low class in the position
+                                                  # colours too (not GRAY_INK); either class as rings (a coloured
+                                                  # outline, no fill; John, 18 Dec: "both circles ... colored, but
+                                                  # low / high FR be a colored outline and the other be a colored
+                                                  # fill"); the rings' line width (px)
+GRAY_DASH = "solid"                               # GRAY_LOW: the low class's line style ("solid", "dashed",
+                                                  # "dotted" or a matplotlib dash tuple; John, 18 Dec: "thin dashed or
+                                                  # dotted lines as the style for the low FR grids")
+LATTICE = True                                    # the true latents' dotted lattice behind the data (John, 18 Dec:
+                                                  # "maybe ... remove the dotted lines denoting the 'true' latents")
+FR_WINDOW = 1                                     # the pooled styles rank a run by its FR averaged over its last
+                                                  # FR_WINDOW steps (1: FR now). 3 steadies the ranks, and the grids'
+                                                  # flicker, without blurring the selection (18 Dec tests)
+WEIGHT_LOW_POW = None                             # "runs_pooled_weighted...": the low class's weights (1 - u)^k, u the
+                                                  # run's FR percentile at its location, instead of exp(-b z): bounded,
+                                                  # so the few lowest runs never dominate (k = 60: cleaner corners, and
+                                                  # half the flicker of exp(-2 z); 18 Dec tests)
 GRAY_NODE, FACE_ALPHA, GRAY_FACE_ALPHA = 7., .35, .35   # grey vertices (px); the faces' opacity (colour, grey)
 ENV_NODE_PX, ENV_FACE_ALPHA = 2.5, .06            # one grid per environment: vertices (px), faces' opacity
 LEG_GRAY = {"runs_pooled": "Gray: the mean estimate of each location's {q} lowest-regret runs. Color: its {q} highest",
@@ -386,7 +403,7 @@ def pool_nodes(X, f, loc):
 
 
 def pool_runs():
-    """every run for the pooled grids, flat: ({agent: X (N, T, 2) float32}, FR (N, T) float32, cell (N,), environment
+    """every run for the pooled grids, flat: ({agent: X (N, T, 2) float16}, FR (N, T) float32, cell (N,), environment
     (N,)): the scan's runs of all its environments, then (POOL_MORE) every chunk fig1c_more_runs.py has written so far"""
     import glob
     cell = np.arange(R * R * M) // M
@@ -396,7 +413,7 @@ def pool_runs():
     for a in AGENTS:
         B = np.load(os.path.join(SCAN, f"scan_{a}.npz"))["beliefs"].astype(np.float32)          # (E, 5000, T, 20)
         X[a].append(np.stack([B[..., :R] @ r / B[..., :R].sum(-1), B[..., R:] @ r / B[..., R:].sum(-1)], -1)
-                    .reshape(-1, T, 2))
+                    .reshape(-1, T, 2).astype(np.float16))                      # float16, as the chunks keep them
         del B
     F, loc, env = [fr_runs().reshape(-1, T)], [np.tile(cell, meta_E)], [np.repeat(np.arange(meta_E), R * R * M)]
     chunks = sorted(glob.glob(os.path.join(SCAN, "more", "r*_e*.npz"))) if POOL_MORE else []
@@ -405,7 +422,7 @@ def pool_runs():
             continue
         with np.load(c) as z:
             for a in AGENTS:
-                X[a].append(z[f"X_{a}"].astype(np.float32))
+                X[a].append(z[f"X_{a}"].astype(np.float16))
             F.append(z["fr"])
             loc.append(cell)
             env.append(np.full(len(cell), int(z["env"])))
@@ -591,7 +608,7 @@ def panels(data, vmax, fr=None):
             wide = 1. if dots_ else GRAY_WIDE
             z_g, z_c = (2.5, 1.5) if GRAY_ON_TOP and not dots_ else (1.5, 2.5)
             lc_g = LineCollection([], linewidths=lw_c * wide, colors=[GRAY_INK + ((ENV_ALPHA,) if env_ else (1.,))],
-                                  antialiased=True, zorder=z_g)
+                                  linestyles=GRAY_DASH, antialiased=True, zorder=z_g)
             ax.add_collection(lc_g)
             sc_g = ax.scatter([], [], s=((ENV_NODE_PX if env_ else GRAY_NODE) * .72 if not dots_ else node_pt * wide) ** 2,
                               lw=0, zorder=z_g + .1, antialiased=not dots_)
@@ -624,7 +641,13 @@ def panels(data, vmax, fr=None):
             l_.set_segments([])
             s_.set_offsets(np.empty((0, 2)))
             p_.set_verts([])
-            if how == "edges":
+            if how in ("faces", "edges+faces"):                                # the lattice's squares, filled
+                q = nd[:, sq].reshape(-1, 4, 2)
+                ok = ~np.isnan(q).any((1, 2))
+                p_.set_verts(q[ok])
+                p_.set_facecolor([GRAY_INK + (GRAY_FACE_ALPHA if n == 1 else face_alpha,)] if grey else
+                                 np.concatenate([np.tile(sq_col, (n, 1)), np.full((n * len(sq), 1), face_alpha)], 1)[ok])
+            if how in ("edges", "edges+faces"):
                 sg = nd[:, ed].reshape(-1, 2, 2)
                 ok = ~np.isnan(sg).any((1, 2))
                 l_.set_segments(sg[ok])
@@ -637,16 +660,24 @@ def panels(data, vmax, fr=None):
                 pt = nd.reshape(-1, 2)
                 ok = ~np.isnan(pt).any(1)
                 s_.set_offsets(pt[ok])
-                s_.set_facecolors([GRAY_INK + (alpha,)] if grey else
-                                  np.concatenate([np.tile(position_rgb(truth), (n, 1)), np.full((n * R * R, 1), alpha)],
-                                                 1)[ok])
-            else:                                                               # the lattice's squares, filled
-                q = nd[:, sq].reshape(-1, 4, 2)
-                ok = ~np.isnan(q).any((1, 2))
-                p_.set_verts(q[ok])
-                p_.set_facecolor([GRAY_INK + (GRAY_FACE_ALPHA if n == 1 else face_alpha,)] if grey else
-                                 np.concatenate([np.tile(sq_col, (n, 1)), np.full((n * len(sq), 1), face_alpha)], 1)[ok])
+                col = (np.tile([GRAY_INK + (alpha,)], (len(pt), 1)) if grey and not LOW_COLORED else
+                       np.concatenate([np.tile(position_rgb(truth), (n, 1)), np.full((n * R * R, 1), alpha)], 1))[ok]
+                if (LOW_RING if grey else HIGH_RING):                           # a coloured outline, no fill
+                    s_.set_facecolors("none")
+                    s_.set_edgecolors(col)
+                    s_.set_linewidths(RING_LW * .72)
+                else:
+                    s_.set_facecolors(col)
+                    s_.set_linewidths(0)
 
+    if pooled and POOL is not None:                                             # the FR the runs are ranked by
+        fr_pool = POOL[1]
+        if FR_WINDOW > 1:                                                       # its mean over the last steps
+            c = np.cumsum(POOL[1], 1, dtype=np.float64)
+            w_ = c.copy()
+            w_[:, FR_WINDOW:] -= c[:, :-FR_WINDOW]
+            fr_pool = (w_ / np.minimum(np.arange(1, T + 1), FR_WINDOW)).astype(np.float32)
+            del c, w_
     lat = lattice()
     pool_tau = [None, None, None]                                               # the frame's shared FR classes
     out = []
@@ -658,11 +689,12 @@ def panels(data, vmax, fr=None):
             if pooled:                                                          # each location's lowest / highest
                 if POOL is not None:                                            # every run, ranked once per frame
                     if pool_tau[0] != tau:
-                        u = pct_grouped(lin(POOL[1], tau), POOL[2])
+                        u = pct_grouped(lin(fr_pool, tau), POOL[2])
                         if STYLE.startswith("runs_pooled_weighted"):            # every run, weighted by its rank
                             z = ndtri(u)
                             b_lo, b_hi = np.broadcast_to(WEIGHT_B, 2)
-                            pool_tau[:] = [tau, np.exp(-b_lo * z), np.exp(b_hi * z)]
+                            pool_tau[:] = [tau, (1 - u) ** WEIGHT_LOW_POW if WEIGHT_LOW_POW else np.exp(-b_lo * z),
+                                           np.exp(b_hi * z)]
                         else:
                             pool_tau[:] = [tau, u <= pool_q(), u >= 1 - pool_q()]
                     Xa = blend(POOL[0][a], tau, 1)
@@ -680,7 +712,7 @@ def panels(data, vmax, fr=None):
                         sc.set_facecolors(np.concatenate([p_col[show], np.full((len(show), 1), DOT_RUN_ALPHA)], 1))
                         fig.canvas.draw()
                         p = np.asarray(fig.canvas.buffer_rgba())[..., :3].copy()
-                        p[lat & (p == 255).all(-1)] = fp.GRID[0]
+                        p[lat & LATTICE & (p == 255).all(-1)] = fp.GRID[0]
                         row.append(p)
                         continue
                     if env_:                                                    # the same runs, by environment
@@ -696,7 +728,7 @@ def panels(data, vmax, fr=None):
                             sc.set_offsets(np.empty((0, 2)))
                         fig.canvas.draw()
                         p = np.asarray(fig.canvas.buffer_rgba())[..., :3].copy()
-                        p[lat & (p == 255).all(-1)] = fp.GRID[0]
+                        p[lat & LATTICE & (p == 255).all(-1)] = fp.GRID[0]
                         row.append(p)
                         continue
                     low, high = pool_from(Xa, pool_tau[1], pool_tau[2], POOL[2])
@@ -781,7 +813,7 @@ def panels(data, vmax, fr=None):
                 lc.set_color(col)
             fig.canvas.draw()
             p = np.asarray(fig.canvas.buffer_rgba())[..., :3].copy()
-            p[lat & (p == 255).all(-1)] = fp.GRID[0]                             # behind the data: white pixels only
+            p[lat & LATTICE & (p == 255).all(-1)] = fp.GRID[0]                             # behind the data: white pixels only
             row.append(p)
         out.append(np.stack(row))
         if i % 40 == 0:

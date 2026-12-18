@@ -41,7 +41,25 @@ and their 18 Dec variants (GRAY_LOW=True with each):
     iclr_announcement_gray_single_vertices_<q>pct.gif   runs_pooled POOL_Q=<q / 100> GRAY_AS='"nodes"'
                                                    COLOR_AS='"nodes"' POOL_NODE=6.0 GRAY_NODE=9.0
     iclr_announcement_gray_grids_per_env_ontop_<q>pct.gif   runs_pooled_env ENV_Q=<q / 100> GRAY_ON_TOP=True
-with every run fig1c_more_runs.py collected (its default 4 rounds).
+and with the steadier weighting (low class (1 - u)^60 by FR over the last 3 steps; with each: runs_pooled_weighted
+GRAY_LOW=True WEIGHT_LOW_POW=60 FR_WINDOW=3):
+    iclr_announcement_gray_weighted_steady.gif           (colour edges over grey edges)
+    iclr_announcement_gray_weighted_steady_faces15.gif   COLOR_AS='"edges+faces"' FACE_ALPHA=0.15
+    iclr_announcement_gray_weighted_steady_faces25.gif   COLOR_AS='"edges+faces"' FACE_ALPHA=0.25
+    iclr_announcement_gray_weighted_steady_rings.gif     GRAY_AS='"nodes"' COLOR_AS='"nodes"' LOW_COLORED=True
+                                                         LOW_RING=True GRAY_NODE=10.0 POOL_NODE=5.0
+    iclr_announcement_gray_weighted_steady_rings_high.gif   as rings, but LOW_RING=False HIGH_RING=True
+                                                         GRAY_NODE=5.0 POOL_NODE=10.0
+    iclr_announcement_gray_weighted_steady_black.gif     GRAY_AS='"nodes"' COLOR_AS='"nodes"' "GRAY_INK=(0.0, 0.0, 0.0)"
+                                                         GRAY_NODE=6.0 POOL_NODE=6.0
+    no lattice, the low class thin and dashed (with each: LATTICE=False GRAY_DASH='"dashed"' GRAY_WIDE=0.55):
+    iclr_announcement_gray_weighted_dashed.gif           "GRAY_INK=(0.35, 0.35, 0.35)"
+    iclr_announcement_gray_weighted_dashed_faces.gif     "GRAY_INK=(0.35, 0.35, 0.35)" GRAY_ON_TOP=True
+                                                         COLOR_AS='"edges+faces"' FACE_ALPHA=0.2
+    iclr_announcement_gray_weighted_dashed_black_faces.gif   "GRAY_INK=(0.0, 0.0, 0.0)" GRAY_ON_TOP=True
+                                                         COLOR_AS='"faces"' FACE_ALPHA=0.25
+with every run fig1c_more_runs.py had collected when each was rendered (4 rounds, then a second collection of 4 more
+rounds running from 18 Dec).
 """
 import os
 import sys
