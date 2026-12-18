@@ -182,6 +182,8 @@ ESN_10K = False                                   # "runs_pooled...": the ESN pa
                                                   # output ESN should be much closer to Naive"), on the runs it has
                                                   # been replayed on so far; the other agents keep every run
 POOL_AVAIL = {}                                   # pool_runs' {agent: (N,) bool}: the runs an agent's panel may use
+ESN_10K_ONLY = False                              # with ESN_10K: every agent only on the runs the N = 10,000 ESN
+                                                  # has been replayed on (all panels from the same, fewer runs)
 POOL_MAX_ROUND = None                             # "runs_pooled...": only fig1c_more_runs.py's rounds up to this one
                                                   # (4: the first collection, 10,000 runs per location)
 POOL_MORE = True                                  # "runs_pooled": also pool the runs fig1c_more_runs.py has collected
@@ -464,6 +466,10 @@ def pool_runs():
                 avail[i * n:(i + 1) * n] = True
         POOL_AVAIL["Echo"] = avail
         print(f"ESN panel: the N = 10,000 ESN on {avail.sum() // (R * R)} runs per location", flush=True)
+        if ESN_10K_ONLY:                                                        # everyone on those runs
+            POOL_AVAIL.clear()
+            F, loc, env = np.concatenate(F)[avail], np.concatenate(loc)[avail], np.concatenate(env)[avail]
+            return {a: v[avail] for a, v in X.items()}, F, loc, env
     return X, np.concatenate(F), np.concatenate(loc), np.concatenate(env)
 
 
