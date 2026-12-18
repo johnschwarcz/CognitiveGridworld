@@ -71,8 +71,10 @@ unless split:
     iclr_announcement_new_thin_wire.gif     LATTICE=False GRAY_WIDE=0.45 "GRAY_INK=(0.55, 0.55, 0.55)"
                                             COLOR_AS='"edges+faces"' FACE_ALPHA=0.25 POOL_NODE=0.0 POOL_LW=1.6
     iclr_announcement_new_split_clean.gif   (split, GRAY_LOW off) LATTICE=False POOL_NODE=0.0 POOL_LW=1.6
-    iclr_announcement_median_dashed_faces.gif   as ..._dashed_black_edges_faces, with LOW_STAT='"median"'
-    iclr_announcement_median_watercolour.gif    as ..._new_watercolour, with LOW_STAT='"median"'
+Split versions count a midline location's runs in both halves, wherever they land (18 Dec; before, in neither):
+    iclr_announcement_split_clean_midline.gif   (split) WEIGHT_LOW_POW=60 FR_WINDOW=3 LATTICE=False POOL_NODE=0.0
+                                                POOL_LW=1.6
+    iclr_announcement_single_grid_midline.gif   STYLE runs_pooled POOL_Q=0.05
     compare_data_10k_vs_18k.gif: ..._dashed_black_edges_faces with POOL_MAX_ROUND=4 over the same with every round
 An MP4 for LinkedIn from any of them (2x, nearest neighbour; 25 fps, keeping the GIF's timing):
     ffmpeg -i in.gif -vf "scale=iw*2:ih*2:flags=neighbor" -fps_mode cfr -r 25 -c:v libx264 -preset slow -crf 16 \

@@ -462,7 +462,11 @@ def pool_from(X, low, high, loc, n_loc=R * R):
     """the two grids' nodes (n_loc, 2) each from runs X (n, 2) at one moment, the FR classes low / high (n,) bool (or
     the runs' weights, float) and the runs' groups loc (0 .. n_loc - 1: the location, or environment and location)"""
     out = []
-    for stat, sel, half in ((LOW_STAT, low, X[:, 1] < X[:, 0]), (HIGH_STAT, high, X[:, 1] > X[:, 0])):
+    k_ = loc % (R * R)
+    diag = k_ // R == k_ % R                                                    # runs of a midline location count
+    for stat, sel, half in ((LOW_STAT, low, (X[:, 1] <= X[:, 0]) | diag),     # for both halves, wherever they
+                            (HIGH_STAT, high, (X[:, 1] >= X[:, 0]) | diag)):   # land (John, 18 Dec: "include the
+                                                                                # midline in both groups")
         if sel.dtype != bool:                                                   # weights: their weighted mean
             w = sel * half if POOL_WHERE and not GRAY_LOW else sel
             if stat == "median":                                                # or median, each coordinate
@@ -601,7 +605,7 @@ def panels(data, vmax, fr=None):
         loc = np.tile(np.arange(R * R * M) // M, E)
         e_mid = truth[ed].mean(1)                                                # each edge's true midpoint (180)
         e_up = e_mid[:, 1] > e_mid[:, 0]
-        c_up_p, c_lo_p = truth[:, 1] > truth[:, 0], truth[:, 1] < truth[:, 0]
+        c_up_p, c_lo_p = truth[:, 1] >= truth[:, 0], truth[:, 1] <= truth[:, 0]   # the midline's nodes in both
         pcol = position_rgb(truth[ed].mean(1))
     if runs:                                                                      # every run, its cell's truth
         cell = np.arange(R * R * M) // M
@@ -747,8 +751,9 @@ def panels(data, vmax, fr=None):
                             sc_g.set_facecolors([GRAY_INK + (DOT_RUN_ALPHA,)])
                             show = np.nonzero(pool_tau[2])[0]
                         else:
-                            show = np.nonzero((pool_tau[1] & (Xa[:, 1] < Xa[:, 0]) & p_lo)
-                                              | (pool_tau[2] & (Xa[:, 1] > Xa[:, 0]) & p_up))[0]
+                            on = p_lo & p_up                                    # a midline location's runs:
+                            show = np.nonzero((pool_tau[1] & ((Xa[:, 1] <= Xa[:, 0]) | on) & p_lo)   # both halves
+                                              | (pool_tau[2] & ((Xa[:, 1] >= Xa[:, 0]) | on) & p_up))[0]
                         lc.set_segments([])
                         sc.set_offsets(Xa[show])
                         sc.set_facecolors(np.concatenate([p_col[show], np.full((len(show), 1), DOT_RUN_ALPHA)], 1))

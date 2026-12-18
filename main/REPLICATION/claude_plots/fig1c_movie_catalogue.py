@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw, ImageFont
 import fig1c_movie_post as fp
 import fig1c_movie_post_scan as ps
 
-which = [int(v) for v in sys.argv[1].split(",")] if len(sys.argv) > 1 else list(range(1, 8))
+which = [int(v) for v in sys.argv[1].split(",")] if len(sys.argv) > 1 else list(range(1, 9))
 KEYS = ("GRAY_LOW", "GRAY_AS", "COLOR_AS", "GRAY_ON_TOP", "WEIGHT_B", "POOL_Q", "ENV_Q", "GRAY_WIDE", "POOL_LW",
         "POOL_NODE", "GRAY_NODE", "FACE_ALPHA", "GRAY_FACE_ALPHA", "GRAY_INK", "ENV_ALPHA", "ENV_FACE_ALPHA", "ENV_LW",
         "LOW_COLORED", "LOW_RING", "HIGH_RING", "RING_LW", "FR_WINDOW", "WEIGHT_LOW_POW", "GRAY_DASH", "LATTICE",
@@ -126,6 +126,14 @@ sheets = {
          dict(STEADY, LATTICE=False, POOL_NODE=0., POOL_LW=1.6)),
         ("split at the diagonal, no lattice, single grid 5%, no nodes", P,
          dict(POOL_Q=.05, LATTICE=False, POOL_NODE=0., POOL_LW=1.6))]),
+    8: ("Split at the diagonal, the midline's locations now in both halves", [
+        ("single grid, 5% at each end", P, dict(POOL_Q=.05)),
+        ("FR-weighted grid (low exp(-z), high exp(z))", W, {}),
+        ("FR-weighted grid, steadier weighting", W, STEADY),
+        ("6.7 clean: steadier, no lattice, thin lines, no nodes", W, dict(STEADY, LATTICE=False, POOL_NODE=0., POOL_LW=1.6)),
+        ("6.8 clean: single grid 5%, no lattice, no nodes", P, dict(POOL_Q=.05, LATTICE=False, POOL_NODE=0., POOL_LW=1.6)),
+        ("FR-weighted, one grid per environment", "runs_pooled_weighted_env", {}),
+        ("particles, 5%, faint", D, dict(DOT_RUN_ALPHA=.06))]),
     7: ("The low-regret grid as a weighted median instead of a weighted mean", [
         ("2.4 colour over gray: low = mean (as before)", W, GS),
         ("2.4 colour over gray: low = median", W, dict(GS, LOW_STAT="median")),
