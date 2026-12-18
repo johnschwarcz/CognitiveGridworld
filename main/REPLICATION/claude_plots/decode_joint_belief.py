@@ -57,6 +57,7 @@ RUNS = {"trained": "ckpt_ep49995", "echo": "ckpt_ep49995", "joint_trained": "ckp
 SEED = 20261029
 RIDGE_C = (1e-4, 1e-3, 1e-2, 1e-1, 1., 10., 100., 1000.)   # td_analysis.RIDGE_C (to 1), extended upward
 FOLDS = 5                                      # penalty: grouped cross-validation, whole environments
+R_CELLS = 10                                      # values of each latent variable
 SD_DROP = 1e-2                                 # units with spread below this fraction of the largest: dropped
 TD_REL = "experimental/training_dynamics"
 
@@ -93,25 +94,47 @@ def build(run, dev):
     return m
 
 
-def ridge(X, Y, P, env, dev, cs):
-    """(test R^2, c) of the ridge regression of Y on X: td_analysis.ridge_r2's model (features standardized on the fitting
-    runs, free intercept, penalty c tr(X'X) / D), with c chosen by grouped cross-validation over the fitting +
-    validation environments (FOLDS folds of whole environments, R^2 pooled over them; for the selection the features
-    are scaled once on all of them, and centred in each fold), then refit on all of them and tested on the test
-    environments. Solved in the primal (units <= runs) or the dual (more units: kernels, computed once)"""
+def ridge(X, targets, P, env, dev, cs):
+    """[(test R^2, its c, test KL, its c) for each target] of the ridge regressions of targets (Y (n, k), LP (n, k),
+    groups) on X: td_analysis.ridge_r2's model (features standardized on the fitting runs, free intercept, penalty
+    c tr(X'X) / D), one fit for all targets; c chosen by grouped cross-validation over the fitting + validation
+    environments (FOLDS folds of whole environments; for the selection the features are scaled once on all of them,
+    and centred in each fold), for each target once for R^2 and once for KL, then refit on all of them and tested on
+    the test environments. KL (John, 18 Dec: "instead of the r^2 can you please show the kl divergence between the
+    true and decoded beliefs"): KL(Bayes's belief || the decoded one) in nats, for each group of columns (a belief)
+    the decoded belief the softmax of the predicted log posterior over the group, LP Bayes's normalised log
+    posteriors; the mean over a target's groups, then over runs. Solved in the primal (units <= runs) or the dual
+    (more units: kernels, computed once)"""
     import torch
     trv = np.concatenate([P["dec_train"], P["dec_val"]])
     fv, test = np.isin(env, trv), np.isin(env, P["dec_test"])
-    Xd, Yd, D = X.double(), Y.double(), X.shape[1]
-    Xf, Yf, env_f = Xd[torch.as_tensor(fv, device=dev)], Yd[torch.as_tensor(fv, device=dev)], env[fv]
+    Xd, D = X.double(), X.shape[1]
+    tf, tt = torch.as_tensor(fv, device=dev), torch.as_tensor(test, device=dev)
+    Yall = torch.cat([t[0].double() for t in targets], 1)
+    cols, s0 = [], 0
+    for t in targets:
+        cols.append(slice(s0, s0 + t[0].shape[1]))
+        s0 += t[0].shape[1]
+    LPf = [t[1].double()[tf] for t in targets]
+    Xf, Yf, env_f = Xd[tf], Yall[tf], env[fv]
     mx, sx = Xf.mean(0), Xf.std(0).clamp_min(1e-6)
     Xs = (Xf - mx) / sx
-    Xt = (Xd[torch.as_tensor(test, device=dev)] - mx) / sx
+    Xt = (Xd[tt] - mx) / sx
     dual = D > len(Xs) * (FOLDS - 1) / FOLDS
     K = Xs @ Xs.T if dual else None                                              # centred on all of fv
-    sse, sst = np.zeros(len(cs)), 0.
+
+    def kl_sum(Yhat, lp, groups):
+        tot = 0.
+        for g in groups:
+            y, l = Yhat[:, g], lp[:, g]
+            tot += (l.exp() * (l - (y - torch.logsumexp(y, -1, keepdim=True)))).sum().item()
+        return tot / len(groups)
+
+    nt = len(targets)
+    sse, kls, sst = np.zeros((nt, len(cs))), np.zeros((nt, len(cs))), np.zeros(nt)
     for grp in np.array_split(np.random.default_rng(0).permutation(trv), FOLDS):
-        o = torch.as_tensor(np.isin(env_f, grp), device=dev)
+        o_np = np.isin(env_f, grp)
+        o = torch.as_tensor(o_np, device=dev)
         i = ~o
         Yi, Yo = Yf[i], Yf[o]
         my = Yi.mean(0)
@@ -130,9 +153,12 @@ def ridge(X, Y, P, env, dev, cs):
             A, Bm = (Xs[o] - m) @ V, V.T @ (Xi.T @ (Yi - my))
         lam = ev.sum() / D
         for k, c in enumerate(cs):
-            sse[k] += ((Yo - ((A / (ev + c * lam)) @ Bm + my)) ** 2).sum().item()
-        sst += ((Yo - Yo.mean(0)) ** 2).sum().item()
-    best = cs[int(np.argmax(1 - sse / sst))]
+            Yh = (A / (ev + c * lam)) @ Bm + my
+            for j, t in enumerate(targets):
+                sse[j, k] += ((Yo[:, cols[j]] - Yh[:, cols[j]]) ** 2).sum().item()
+                kls[j, k] += kl_sum(Yh[:, cols[j]], LPf[j][o], t[2])
+        for j in range(nt):
+            sst[j] += ((Yo[:, cols[j]] - Yo[:, cols[j]].mean(0)) ** 2).sum().item()
     my = Yf.mean(0)
     if dual:
         ev, U = torch.linalg.eigh(K)
@@ -141,22 +167,65 @@ def ridge(X, Y, P, env, dev, cs):
         ev, V = torch.linalg.eigh(Xs.T @ Xs)
         A, Bm = Xt @ V, V.T @ (Xs.T @ (Yf - my))
     ev = ev.clamp_min(0)
-    Yt = Yd[torch.as_tensor(test, device=dev)]
-    Yhat = (A / (ev + best * ev.sum() / D)) @ Bm + my
-    return 1 - ((Yt - Yhat) ** 2).sum().item() / ((Yt - Yt.mean(0)) ** 2).sum().item(), best
+    Yt_all, n_t = Yall[tt], int(tt.sum())
+
+    def pred(c):
+        return (A / (ev + c * ev.sum() / D)) @ Bm + my
+    out = []
+    for j, t in enumerate(targets):
+        c_r2, c_kl = cs[int(np.argmax(1 - sse[j] / sst[j]))], cs[int(np.argmin(kls[j]))]
+        Yt = Yt_all[:, cols[j]]
+        r2 = 1 - ((Yt - pred(c_r2)[:, cols[j]]) ** 2).sum().item() / ((Yt - Yt.mean(0)) ** 2).sum().item()
+        out.append((r2, c_r2, kl_sum(pred(c_kl)[:, cols[j]], t[1].double()[tt], t[2]) / n_t, c_kl))
+    return out
+
+
+FEATURES = ("h", "c", "both")                     # h_t, c_t, and both streams together (John, 18 Dec: "is using
+                                                  # both streams together better than the best individual one")
+TARGETS = ("joint", "marginal")                   # Bayes's joint belief (100 cells), and its two marginals (10
+                                                  # values each; John: "also decode the optimal bayes' marginals")
 
 
 def decode_step(states, lp, P, fit_rows, dev):
-    """[(R^2, c)] of Bayes's joint log posterior lp (n, 100) at one step from each of states (h_t, c_t)"""
+    """[[(R^2, c, KL, c) for TARGETS] for FEATURES] at one step: Bayes's joint log posterior lp (n, 100, cells
+    r0-major) and its marginals, each floored 30 nats below its maximum and centred (td_analysis's target), decoded
+    from h_t, c_t and both (states (h_t, c_t))"""
     import torch
     import td_analysis as td
-    clr = torch.maximum(lp, lp.max(-1, keepdim=True).values - td.FLOOR)
-    Y = clr - clr.mean(-1, keepdim=True)
-    out = []
+    lp = lp.double()
+    n = len(lp)
+    LPj = lp - torch.logsumexp(lp, -1, keepdim=True)
+    L3 = LPj.reshape(n, R_CELLS, R_CELLS)
+    LPm = torch.cat([torch.logsumexp(L3, 2), torch.logsumexp(L3, 1)], 1)       # the marginals of r0, of r1
+
+    def target(L, groups):
+        Y = L.clone()
+        for g in groups:
+            x = torch.maximum(L[:, g], L[:, g].max(-1, keepdim=True).values - td.FLOOR)
+            Y[:, g] = x - x.mean(-1, keepdim=True)
+        return Y, L, groups
+    gj, gm = [slice(0, R_CELLS ** 2)], [slice(0, R_CELLS), slice(R_CELLS, 2 * R_CELLS)]
+    targets = [target(LPj, gj), target(LPm, gm)]
+    feats = []
     for X in states:
         sd = X[fit_rows].std(0)
-        out.append(ridge(X[:, sd > SD_DROP * sd.max()], Y, P, P["env"], dev, RIDGE_C))
-    return out
+        feats.append(X[:, sd > SD_DROP * sd.max()])
+    feats.append(torch.cat(feats, 1))
+    return [ridge(F, targets, P, P["env"], dev, RIDGE_C) for F in feats]
+
+
+def _fill(res, t, arrays):
+    """one step's decode_step results into arrays (r2, pen, kl, pen_kl), each (T, FEATURES, TARGETS)"""
+    for f, per_t in enumerate(res):
+        for j, vals in enumerate(per_t):
+            for arr, v in zip(arrays, vals):
+                arr[t, f, j] = v
+
+
+def _line(t, r2, kl):
+    return (f"  step {t + 1:2d}: KL joint h/c/both {kl[t, 0, 0]:.3f} {kl[t, 1, 0]:.3f} {kl[t, 2, 0]:.3f}, marginal "
+            f"{kl[t, 0, 1]:.3f} {kl[t, 1, 1]:.3f} {kl[t, 2, 1]:.3f}; R^2 joint {r2[t, 0, 0]:.3f} {r2[t, 1, 0]:.3f} "
+            f"{r2[t, 2, 0]:.3f}")
 
 
 def decode(run, dev_name="cpu"):
@@ -176,8 +245,7 @@ def decode(run, dev_name="cpu"):
     fit_rows = torch.as_tensor(np.isin(P["env"], P["dec_train"]), device=dev)
     dual = H > fitn
     print(f"{run}: {H} units, {n} probe runs; ridge in its {'dual' if dual else 'primal'} form", flush=True)
-    r2 = np.full((T, 2), np.nan)
-    pen = np.full((T, 2), np.nan)
+    r2, pen, kl, pen_kl = (np.full((T, len(FEATURES), len(TARGETS)), np.nan) for _ in range(4))
     h, c = td._start(m, n)
     t0 = time.time()
     with torch.no_grad():
@@ -185,11 +253,9 @@ def decode(run, dev_name="cpu"):
             x = td._readin(m, obs[:, t], zin)
             h, c, _ = td._cell(x @ W_ih.T + b + h @ W_hh.T, c)
             lp = torch.as_tensor(P["logpost"][:, t], dtype=torch.float32, device=dev)
-            for a, (rr, cc) in enumerate(decode_step((h, c), lp, P, fit_rows, dev)):
-                r2[t, a], pen[t, a] = rr, cc
-            print(f"  step {t + 1:2d}: R^2 from h {r2[t, 0]:.3f}, from c {r2[t, 1]:.3f}  ({time.time() - t0:.0f} s)",
-                  flush=True)
-    return r2, pen, H
+            _fill(decode_step((h, c), lp, P, fit_rows, dev), t, (r2, pen, kl, pen_kl))
+            print(_line(t, r2, kl) + f"  ({time.time() - t0:.0f} s)", flush=True)
+    return r2, pen, H, kl, pen_kl
 
 
 # The scan's world (18 Dec 2026; John: "But you were just using 10k ESN data"): the paper's largest ESN (N = 10,000,
@@ -264,7 +330,8 @@ def decode_scan(net, dev_name="cpu"):
     fit_rows = torch.as_tensor(np.isin(P["env"], P["dec_train"]))
     print(f"{net}: {H} units, {n} probe runs ({len(P['dec_train'])} / {len(P['dec_val'])} / {len(P['dec_test'])} "
           f"environments)", flush=True)
-    r2, pen, acc = np.full((T, 2), np.nan), np.full((T, 2), np.nan), np.full(T, np.nan)
+    r2, pen, kl, pen_kl = (np.full((T, len(FEATURES), len(TARGETS)), np.nan) for _ in range(4))
+    acc = np.full(T, np.nan)
     cum = 0
     t0 = time.time()
     with torch.no_grad():
@@ -277,16 +344,19 @@ def decode_scan(net, dev_name="cpu"):
                 h[rows] = o.sigmoid() * c[rows].tanh()
             cum = cum + m.classifier_readout(h).double()
             acc[t] = (cum.reshape(n, m.ctx_num, -1).argmax(-1).numpy() == P["truth"]).mean()
-            for a, (rr, cc) in enumerate(decode_step((h, c), torch.as_tensor(P["logpost"][:, t]), P, fit_rows, dev)):
-                r2[t, a], pen[t, a] = rr, cc
-            print(f"  step {t + 1:2d}: R^2 from h {r2[t, 0]:.3f}, from c {r2[t, 1]:.3f}; accuracy {acc[t]:.3f}  "
-                  f"({time.time() - t0:.0f} s)", flush=True)
-    return r2, pen, H, acc
+            _fill(decode_step((h, c), torch.as_tensor(P["logpost"][:, t]), P, fit_rows, dev), t, (r2, pen, kl, pen_kl))
+            print(_line(t, r2, kl) + f"; accuracy {acc[t]:.3f}  ({time.time() - t0:.0f} s)", flush=True)
+    return r2, pen, H, acc, kl, pen_kl
 
 
-def plot(dst, paths):
-    """one row (John, 18 Dec: "combine both rows into 1 and have the 'joint output' be dashed"): fully trained | ESN;
-    colour the stream (h_t, c_t), line the output (marginal solid, joint dashed)"""
+def plot(dst, paths, metric="kl"):
+    """rows: what is decoded (Bayes's joint belief; its marginals); columns: fully trained | ESN (all 1,000 units: John,
+    18 Dec, "if it is much faster to use the 1K esn everywhere let's just do that"); colour the state decoded from
+    (h_t, c_t, both), line the network's output (marginal solid, joint dashed: John, "combine both rows into 1 and have
+    the 'joint output' be dashed"), each panel's line styles named with their networks' unit counts (John: "show the
+    line style and neuron count together"); metric "kl" (KL from Bayes's belief to the decoded one, nats, log scale)
+    or "r2"
+    """
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -294,56 +364,66 @@ def plot(dst, paths):
     R = {}
     for p in paths:
         with np.load(p) as z:
-            R[str(z["run"])] = (z["r2"], int(z["units"]))
-    panels = (("Fully trained network", "scan_trained", "joint_trained"),
-              ("Echo state network", "scan_esn10k", "joint_echo_jl"))
-    INK = ("#1f6fb2", "#e07a1f")                                               # h_t, c_t
-    fig, axs = plt.subplots(1, 2, figsize=(9.2, 4.1), sharey=True, constrained_layout=True)
+            R[str(z["run"])] = (z[metric], int(z["units"]))
+    cols = (("Fully trained network", "scan_trained", "joint_trained"),
+            ("Echo state network", "scan_echo", "joint_echo_jl"))
+    rows = (("Joint belief", 0), ("Marginal beliefs", 1))
+    INK = ("#1f6fb2", "#e07a1f", "#7a52b3")                                    # h_t, c_t, both
+    DASH = (4, 2.2)
+    kl = metric == "kl"
+    fig, axs = plt.subplots(2, 2, figsize=(9.4, 7.0), sharex=True, sharey="row", constrained_layout=True)
     steps = np.arange(1, 31)
-    for ax, (title, marg, joint) in zip(axs, panels):
-        units = []
-        for run, ls, what in ((marg, "-", "marginal"), (joint, "--", "joint")):
-            if run not in R:
-                continue
-            r2, H = R[run]
-            for a_, col in enumerate(INK):
-                ax.plot(steps, r2[:, a_], color=col, lw=2, ls=ls, dashes=(4, 2.2) if ls == "--" else (None, None))
-            units.append((what, H))
-        one = len({H for _, H in units}) == 1                                   # the unit counts: low right, or
-        text = (f"{units[0][1]:,} units" if one else                            # (two sizes) top right, clear
-                "\n".join(f"{w.capitalize()} output: {H:,} units" for w, H in units))   # of the ESN's curves
-        ax.text(.97, .05 if one else .95, text, transform=ax.transAxes, ha="right", va="bottom" if one else "top",
-                color=".35", fontsize=9.5)
-        ax.set_title(title, fontsize=13, fontweight="bold")
-        ax.set_xlabel("Inference step", fontsize=11)
-        ax.set_ylim(0, 1)
-        ax.set_xlim(1, 30)
-        ax.grid(alpha=.25, lw=.6)
-        for sp in ("top", "right"):
-            ax.spines[sp].set_visible(False)
-    axs[0].set_ylabel("Decoding $R^2$", fontsize=11)
-    handles = [Line2D([], [], color=INK[0], lw=2), Line2D([], [], color=INK[1], lw=2),
-               Line2D([], [], color=".3", lw=2), Line2D([], [], color=".3", lw=2, ls="--", dashes=(4, 2.2))]
-    fig.legend(handles, ["$h_t$ (short-term stream)", "$c_t$ (long-term stream)", "Marginal output", "Joint output"],
-               loc="outside lower center", ncol=4, frameon=False, fontsize=10, handlelength=2.6)
-    fig.suptitle("Decoding the Optimal Bayes joint belief from network states (held-out environments)", fontsize=12)
+    for r_, (row_name, j) in enumerate(rows):
+        for c_, (title, marg, joint) in enumerate(cols):
+            ax = axs[r_, c_]
+            handles, labels = [], []
+            for run, ls, what in ((marg, "-", "Marginal output"), (joint, "--", "Joint output")):
+                if run not in R:
+                    continue
+                v, H = R[run]
+                for f, col in enumerate(INK):
+                    ax.plot(steps, v[:, f, j], color=col, lw=1.8, ls=ls, dashes=DASH if ls == "--" else (None, None))
+                handles.append(Line2D([], [], color=".3", lw=2, ls=ls, dashes=DASH if ls == "--" else (None, None)))
+                labels.append(f"{what}, {H:,} units")
+            if r_ == 0:
+                ax.legend(handles, labels, frameon=False, fontsize=9.5, handlelength=2.6,
+                          loc="upper left" if kl else "lower left")
+                ax.set_title(title, fontsize=13, fontweight="bold")
+            if c_ == 0:
+                ax.set_ylabel(f"{row_name}\n\n" + ("KL(true $\\|$ decoded), nats" if kl else "Decoding $R^2$"),
+                              fontsize=11)
+            if r_ == 1:
+                ax.set_xlabel("Inference step", fontsize=11)
+            ax.set_xlim(1, 30)
+            if kl:
+                ax.set_yscale("log")
+            else:
+                ax.set_ylim(0, 1)
+            ax.grid(alpha=.25, lw=.6, which="major")
+            for sp in ("top", "right"):
+                ax.spines[sp].set_visible(False)
+    fig.suptitle(("How far the belief decoded from network states is from Optimal Bayes's" if kl else
+                  "Decoding Optimal Bayes's beliefs from network states") + " (held-out environments)", fontsize=12)
+    fig.legend([Line2D([], [], color=c, lw=2) for c in INK],
+               ["$h_t$ (short-term stream)", "$c_t$ (long-term stream)", "$h_t$ and $c_t$ together"],
+               loc="outside lower center", ncol=3, frameon=False, fontsize=10, handlelength=2.6)
     fig.savefig(dst, dpi=200, bbox_inches="tight", pad_inches=.12)
     print("saved", dst)
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "plot":
-        plot(sys.argv[2], sys.argv[3:])
+    if sys.argv[1] in ("plot", "plot-r2"):                                      # plot: KL; plot-r2: R^2
+        plot(sys.argv[2], sys.argv[3:], "kl" if sys.argv[1] == "plot" else "r2")
         sys.exit()
     run = sys.argv[1]
     out = sys.argv[2] if len(sys.argv) > 2 else f"decode_{run}.npz"
     extra = {}
     if run in SCAN_NETS:
-        r2, pen, H, acc = decode_scan(run)
+        r2, pen, H, acc, kl, pen_kl = decode_scan(run)
         extra["accuracy"] = acc
     else:
         ensure(run)
-        r2, pen, H = decode(run)
-    np.savez(out, run=run, r2=r2, penalty=pen, units=H, **extra)
-    print("RESULT_JSON " + json.dumps({"run": run, "units": H, "r2_h": np.round(r2[:, 0], 4).tolist(),
-                                       "r2_c": np.round(r2[:, 1], 4).tolist()}), flush=True)
+        r2, pen, H, kl, pen_kl = decode(run)
+    np.savez(out, run=run, r2=r2, penalty=pen, units=H, kl=kl, penalty_kl=pen_kl, features=FEATURES, targets=TARGETS,
+             **extra)
+    print("RESULT_JSON " + json.dumps({"run": run, "units": H, "kl": np.round(kl, 4).tolist()}), flush=True)
