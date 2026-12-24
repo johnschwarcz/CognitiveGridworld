@@ -106,11 +106,11 @@ RATIO = {("Joint", 2): (255, 255, 255, 255, 255, 253, 252, 255), ("Joint", 3): (
 
 def fig12(path):
     page = Page(157)
-    top, h, x0, w, gap = 27, 95, 25, 125, 8                                  # (a): two panels, points
+    top, h, x0, w, gap = 27, 95, 25, 99.5, 8                                 # (a): two panels, points
     cols = dict(zip((1, 2, 3), plt.cm.viridis([.15, .5, .85])[:, :3]))       # one colour per C:
     light = {c: 1 - .62 * (1 - v) for c, v in cols.items()}                  # light for the exact observer,
     dark = {c: v * k for (c, v), k in zip(cols.items(), (1, .82, .64))}      # dark for the network and for the labels
-    lw, x = 3, np.array([0, 1.1])                                            # the panel cuts the lines off at both ends
+    lw, x = 3.5, np.array([0, 1.1])                                          # the panel cuts the lines off at both ends
     for j, tier in enumerate(LINES):
         ax = page.axes(x0 + j * (w + gap), top, w, h)
         for c in LINES[tier]:                                                # observers on top: where the two agree, the network shows at the edge
@@ -130,14 +130,14 @@ def fig12(path):
             ax.add_artist(AnnotationBbox(HPacker(children=row, align="baseline", pad=0, sep=1.3), (.985, .463),
                                          box_alignment=(1, 0), frameon=False, pad=0))
         else:
-            for c, u, v in ((1, .79, .87), (2, .985, .7), (3, .985, .219)):
+            for c, u, v in ((1, .86, .93), (2, .985, .7), (3, .985, .219)):
                 ax.text(u, v, f"$C = {c}$", color=dark[c], ha="right", va="baseline", **kw)
     mid = x0 + w + gap / 2
     page.text(mid, 10, "Confidence-accuracy calibration", "title")
     page.letter(mid, top + h + 31.5, "a")
 
     # (b): one row per agent and C, one column per regret bin; every cell is a vector rectangle
-    xh, wh = 312.5, 48
+    xh, wh = 261.5, 99
     xm = xh + (wh + 11) / 2                                                  # the middle of heat map and colour bar
     ax = page.axes(xh, top, wh, h)
     rows = list(RATIO)
@@ -147,7 +147,7 @@ def fig12(path):
     ax.set(xlim=(0, len(EDGES) - 1), ylim=(len(rows), 0), yticks=[])
     for y in (2, 4, 6):
         ax.axhline(y, color="w", lw=1.6)
-    ax.set_xticks(np.arange(1, len(EDGES) - 1), [f"{v:g}" if i % 2 == 0 else "" for i, v in enumerate(EDGES[1:-1])])   # the columns' borders
+    ax.set_xticks(np.arange(1, len(EDGES) - 1), [f"{v:g}" for v in EDGES[1:-1]])                         # the columns' borders
     ax.grid(False)
     ax.spines[:].set_visible(False)
     cell = h / len(rows)
@@ -160,7 +160,8 @@ def fig12(path):
                                               ec="0.55", lw=.6, transform=page.fig.transFigure))
     page.text(xh - 6.5, top - 4.5, "$C$")
     page.text(xm, top + h + 19.5, "Factorization Regret (nats)")
-    page.text(xm, 10, "Dependence on FR", "title")
+    page.text(xm, 10, "Dependence on", "title")                              # its second line is level with "Experts" and "Baselines"
+    page.text(xm, top - 4.5, "Factorization Regret", "title")
     page.letter(xm, top + h + 31.5, "b")
     cb = page.axes(xh + wh + 5, top, 6, h)
     cb.pcolormesh([0, 1], np.linspace(0, 1, 257), np.arange(256)[:, None] / 255, **kw)
