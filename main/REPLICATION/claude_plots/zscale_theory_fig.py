@@ -54,6 +54,15 @@ to the machine's sort, so the original's np.argsort is used only with --logs.
 
     python zscale_theory_fig.py --pdf --final-only               -> figure_bin/zscale_theory.pdf (camera-ready: the paper's)
     python zscale_theory_fig.py --pdf --final-only --submitted   -> figure_bin/zscale_theory_submitted.pdf (as published)
+    python zscale_theory_fig.py --pdf --final-only --v2          -> figure_bin/zscale_theory_v2.pdf (the 12-20 polish)
+
+12-21 (V4, PRINT; John: "pull a-b together (since they can share y-axes) into a new panel a titled 'Var(z) sets pairs
+needed for transfer' and maybe we can shrink their shared ylim? Besides that let's stick to the original a-d. I like what
+you did to the dots in panel e, let's keep that change, and maybe we could fit some sort of curve on them to show the
+average trend?"): the 12-20 polish with (a) and (b) as one pair on one Var(z) axis (10^-3 to 0.3), so the panels are
+a-e; (d), the old (e), with small see-through dots and a logistic fitted to each row's runs (trend(), dotted; a smoothing
+spline that assumes no shape rises at the same point). Data, law and the 0.3
+cut unchanged; --v2 draws the 12-20 polish (PRINT_V2), --submitted the published figure, both exactly.
 """
 import os, re, sys, glob, json, argparse
 import numpy as np
@@ -80,12 +89,141 @@ SUBMITTED = dict(tick=TICK, key=KEY, label=LABEL, letter=LETTER, title=LABEL + 1
                  key2=KEY + .5, ms=MS, rim=1.5, mew=1.0, lw_law=1.6, lw_v=1.3, lw_hair=.6, lw_sep=1.0, lw_stair=2.6,
                  lw_halo=5.4, clear_rim=.75, clear_line=.65, ticklen=2.5, cb_ticklen=2, ms_var=5.6, mew_var=.8, ms_cost=3.0,
                  ms_worth=4.6, mew_worth=.6, lw_curve=1.6, ink={})
-PRINT = dict(tick=7, key=7, label=8, letter=9, title=8, rowtitle=8.5, sup=9, ref=7, key2=7.5, ms=2.8, rim=1.0, mew=.67,
-             lw_law=1.1, lw_v=.9, lw_hair=.4, lw_sep=.67, lw_stair=1.75, lw_halo=3.6, clear_rim=.5, clear_line=.45,
-             ticklen=2, cb_ticklen=1.5, ms_var=3.8, mew_var=.54, ms_cost=2.0, ms_worth=3.1, mew_worth=.4, lw_curve=1.1,
-             ink={"#2a78d6": "#2874d0", "#1baf7a": "#15855d"})   # text steps of BLUE / GREEN, >= 4.6:1 on white
+PRINT_V2 = dict(tick=7, key=7, label=8, letter=9, title=8, rowtitle=8.5, sup=9, ref=7, key2=7.5, ms=2.8, rim=1.0, mew=.67,
+                lw_law=1.1, lw_v=.9, lw_hair=.4, lw_sep=.35, lw_stair=1.75, lw_halo=3.6, clear_rim=.5, clear_line=.45,
+                ticklen=2, cb_ticklen=1.5, ms_var=3.8, mew_var=.54, ms_cost=2.0, ms_worth=3.1, mew_worth=.4, lw_curve=1.1,
+                ink={"#2a78d6": "#2874d0", "#1baf7a": "#15855d"},   # text steps of BLUE / GREEN, >= 4.6:1 on white
+                v2=True)                                           # 12-20 polish (V2): sentence case, leading zeros, ...
+# 12-21 (V4): (a) and (b) as one pair, (d) (the old (e)) with small see-through dots (ms_e, alpha_e: no white rim, so the
+# beeswarm keeps only half the law's width clear, clear_line_e) and each row's trend (lw_trend; trend_s0: the logistic's
+# least width in decades of lambda, see trend())
+PRINT = dict(PRINT_V2, v4=True, ms_e=2.4, alpha_e=.7, clear_line_e=.5, lw_trend=1.2, trend_s0=.02,
+             # 12-21 later (John: "put the ylabels closer to the panels in a, b and d", "the cbar label closer to the
+             # cbar"; then: "I meant removing some ticks so the label can be right next to the panel", as in Fig. 23):
+             # (a), (b), (d) with y tick labels at their ends only and the label pulled in next to the axis (pull_label,
+             # pull_pt beyond the tick marks), the colour bar's label likewise between its tick labels; the d_E labels
+             # of (c), (e) 2 pt from their tick labels (lpad; a label pull_label cannot fit keeps its lpad)
+             lpad=dict(var=-1.4, worth=-.3, acc=0, de=0, cb=-.6), cb_tickpad=2, pull_pt=1.2,
+             # John: "why are some of the white lines thicker than others": the 0.35 pt seed separators are a pixel or
+             # less on screen, so each one lands differently on the pixel grid (some crisp, some spread over two pixels,
+             # 217 +- 31 brightness at 220 dpi); at 0.5 pt they render alike (250 +- 9); in print all were even
+             lw_sep=.5,
+             # "I think we can remove the chance line here": (d) without it (no_chance). The trend (John 12-21: "Yes I like
+             # this [the monotone spline] ... work on the colors and style to make it aesthetic and clear. I think the fit
+             # can go back above the data"): a deeper shade of the row colour, solid, over the dots with a white hairline
+             # each side; its 95% bootstrap band a light tint of the row colour under the dots
+             trend_style=dict(color="deep", lw=.9, ls=(0, (3.5, 2)), z=5, halo=0), no_chance=True,   # John 12-21 later:
+             # "let's see how the fit curve looks as a thin dashed line (on top of the data)" (was solid, 1.1 pt, white edge)
+             band_style=dict(color="mark", alpha=.18, z=3.8),
+             trend_fit="mono", trend_band="bootstrap",   # (or "logistic", "spline", "gp": see trend())
+             # John 12-21 later: "split panel a into an a and b again (bringing b's ylabel and ticks back) and make the no
+             # transfer region this red [the Trivial field's] in new panel b, and current d (to become e) this red. Then the
+             # light gray for the transfer region ... (to be c). Also in the worth knowing panel, let's make Optimal - Trivial
+             # the title and try to fit the actual math into the ylabel ... replace the individual dots with like a mean
+             # +- SEM": A(l) = goal accuracy of exact inference with likelihood l (l_z = P_z(o = 1 | r) in the paper),
+             # Trivial uses its average over z
+             pair_a=False, no_red=True, worth_grey=True, worth_means=True,
+             # John 12-21 later: "for panel b maybe 'Var(z) sets data needed'", error bars that show (worth_err, ms_mean),
+             # the regions of (c) named, red in (d), the row tint right of the law in (e), (e)'s runs filled / hollow
+             worth_err="sd", ms_mean=2.0, worth_regions=True, no_red_d=False, tint_e=True, hollow_e=True, mew_e=.5,
+             alpha_ring=1, z_ring=5.5, no_red_e=False, worth_bars_only=True, worth_key=True,
+             titles=(r"$d_E$ sets Var$(z)$", r"Var$(z)$ sets data needed", r"$A$(Optimal) $-$ $A$(Trivial)"),   # John
+             # 12-21 later: "Maybe a better title would be Optimal acc. - Trivial acc., or A(Optimal) - A(Trivial) like in
+             # the ylabel?" (it names the y label's two terms); the regions keep "transfer" again, so that "Trivial"
+             # there is not read as the title's A(Trivial) (worth_region_names ("Trivial", "Non-trivial") for the short ones)
+
+             worth_ylab=r"$A(\ell_z) - A(\mathbb{E}_z[\ell_z])$",
+             # John 12-21 later: "the line to show the full possible range, and then ... some kind of bounding region to
+             # indicate the range that we actually use": (c)'s tested worlds as one box per task (zscale_tradeoff
+             # panel_worth), in place of the per-world bars (worth_means)
+             worth_box_w=2.2, worth_box_alpha=(.22, 1), worth_box_lw=.8, worth_box_label="Tested",
+             worth_key_h=1.0,   # (the green box light, the scaled task's bar solid: one value; the key's sample as drawn)
+             # John 12-21 later: "a smoother bounding region that encompasses all of the sampled points like a contour? And
+             # we dont need to label 'Simulation', and can we think of a better name than 'tested', this is the space we
+             # consider in the plots below": each task's runs enclosed by a rounded hull (zscale_tradeoff rounded_hull), no
+             # key, the name under the region (worth_hull_key: as a key instead)
+             worth_hull=True, worth_hull_r=1.5, worth_hull_alpha=.22, worth_hull_lw=.8, worth_hull_key=False,
+             worth_hull_label="Runs in\n" + r"(d)$\endash$(f)", worth_label_gap=2, worth_label_dx=3,   # (dx: 3.5 pt clear of the curve, 2.5 of its band)
+             # John 12-21 later: "in panel e can we draw a dotted horizontal line indicating the threshold used for
+             # 'transfer'": at accuracy ACC_CUT, under the runs
+             cut_e=True, lw_cut=.6,
+             # John 12-21 later: "try to get panel b's points to look as clear as panel e's points" (zscale_tradeoff
+             # panel_cost4: (e)'s sizes and drawing order)
+             clear_b=True, alpha_b=1.0,   # (solid: a cell's seeds share one position, so see-through dots darkened
+             # with the number of seeds in the cell)
+             # John 12-21 later: "for panel c's black curve (that is also simulation) can you also draw it in this
+             # bounding box region?": the curve the mean of 10 simulated worlds, a band their range (zscale_tradeoff)
+             worth_band=True, worth_band_alpha=.2,
+             # John 12-21 later: "what is the training set size of d-f runs bounding region? Shouldnt we be doing the
+             # calculation of the full curve in the same way?": the curve at every |S| of (d)-(f), 5 worlds each
+             worth_band_file="zscale_gap_sizes.json", worth_band_z=1.4,
+             # John 12-21 later: "If we simulated them in the same way, shouldn't the variance be the same?": the runs'
+             # region their range at each tested Var(z), joined between neighbours (zscale_tradeoff ribbon_outline)
+             worth_hull_shape="ribbon",
+             # John 12-22: "in panel b can we please make the scatters larger like in panel a? And in panel e, can we
+             # remove the fitted line, make the scatters alpha = 1, and make the fit fill a bit stronger"
+             ms_b=PRINT_V2["ms_var"], mew_b=PRINT_V2["mew_var"], trend_line=False)
+PRINT["band_style"] = dict(PRINT["band_style"], alpha=.30)                  # (was .18)
+PRINT["alpha_e"] = 1.0                                                       # (was .7)
+# John 12-22 (of (c): "These are great" for the mean +- SD, fills only version, then "can we try to shift the red so
+# that it doesnt overlap with the gray curve?"): the simulation and the runs with the same design, each as a mean +- SD
+# fill, no lines; the scaled task's runs a see-through bar at 1/30; the regions clear of the fills
+PRINT.update(worth_compare="sd", worth_curve_line=False, cmp_lines=False, cmp_bar_alpha=.6, worth_regions_clear=True)
+# John 12-22: "put panel c's ylabel as the title, and then we can make [the y label] something like Diff. accuracy
+# ... simple and most canonical. Also if we could recover the style of the green region"
+PRINT.update(titles=PRINT["titles"][:2] + (r"$A(\ell_z) - A(\mathbb{E}_z[\ell_z])$",), worth_ylab=r"$\Delta$ Accuracy",
+             cmp_outline=True, cmp_hull_r=.8, cmp_pill_r=1.1)
+# John 12-22: "remove the gray within the region covered by the green. And also maybe we can fit Acc() into the title
+# in place of A()"
+PRINT.update(cmp_outline_opaque=True,
+             titles=PRINT["titles"][:2] + (r"$\mathrm{Acc}(\ell_z) - \mathrm{Acc}(\mathbb{E}_z[\ell_z])$",))
+# John 12-22: "let's remove the 'Runs in' and turn the gray fill into a black fill? Also can we ylim panel e by .75
+# like in panel c?"
+PRINT.update(worth_hull_label=None, worth_band_alpha=1.0, ylim_e=(0, .75), law_above_e=True)
+# John 12-22: "In panel b lets remove the 'transfer' 'no transfer', and the red/grey? Also the transfer no transfer
+# legend ... could maybe be moved into the figure title? Also maybe we should give a bit more room between the rows"
+PRINT.update(cost_regions=False, key_in_title=True, sgap_add=.04, gapr_add=.14)   # (John 12-22 later: "move the middle
+# row a bit up": 0.06 in from above it to below it, the page as tall)
+# John 12-22 later: "Maybe lets title panel b: Var(z) sets the transfer law? ... split panel f's cbar into 2"
+PRINT.update(cb_split=True, titles=(PRINT["titles"][0], r"Var$(z)$ sets the transfer law", PRINT["titles"][2]))
+# John 12-22 later: "panel c's xlim should match the ylim of panel a and b?": Var(z) from 1e-3 to 0.3 (zscale_tradeoff
+# V0_A4, V1_A4), every decade labelled; "Trivial transfer" moved in from 2e-5
+PRINT.update(worth_xlim=(1e-3, .3), worth_xticks=([1e-3, 1e-2, 1e-1], [r"$10^{-3}$", r"$10^{-2}$", r"$10^{-1}$"]),
+             worth_trivial_at=(1.25e-3, .66))
+# John 12-22 later: "For panel b, lets remove 'Law' and put the remainder at the top right of the curve, or maybe below
+# it ... maybe panel b's title should be Var(z) mediates transfer?"
+PRINT.update(cost_law_label=r"$\sinh(x)/x$", cost_law_at=(950, .19, "right"),
+             titles=(PRINT["titles"][0], r"Var$(z)$ mediates transfer", PRINT["titles"][2]))
+# John 12-22 later: "Let's try going to 1e-5 for the entire top row? Also i think we should put the sinh(x)/x back on
+# the bottom. And in panel e can we put a legend for 'Law' and 'Threshold' ... the Transfer / Failure [key] ... on the
+# right of the x = ... bit"
+PRINT.update(var_range=(1e-5, .3), var_dmax=1e5,
+             var_ticks=([1e-5, 1e-4, 1e-3, 1e-2, 1e-1], [r"$10^{-5}$", "", "", "", r"$10^{-1}$"]),
+             worth_xlim=(1e-5, .3), worth_xticks=([1e-5, 1e-4, 1e-3, 1e-2, 1e-1],
+                                                 [r"$10^{-5}$", r"$10^{-4}$", r"$10^{-3}$", r"$10^{-2}$", r"$10^{-1}$"]),
+             worth_trivial_at=(2e-5, .6), cost_law_at=(1.35, 3e-5, "left"), e_legend=True, key_in_title="after",
+             var_label_d=(2e3, 3e3))
+# John 12-22 later: "in panel e maybe let's put 'Law' above the panel like it is in d and f? and we can explain the
+# threshold just in the caption": the row titles 0.09 in higher for it, the gaps trimmed to keep the page
+PRINT.update(e_legend=False, law_e_top=True, rt_add=.09, sgap_add=0, gapr_add=.05)
+PRINT.update(var_label_above=True)          # (John 12-22: "let's put the unscaled label above the line?")
+PRINT.update(col_gap_add=.08)              # (John 12-22: "increase the space between columns a bit")
+# John 12-22 later: "remove the empty space on the figure's left and right ... put the cbar's 0.8 and 0.1 above / below
+# the cbar ... make panels a-e a little wider, so they match the width of panel f (including cbar) ... put the [d_E]
+# label above the column of yticks ... with panel e i think we can ylim at chance [the lowest run is 0.079: from 0.07,
+# its first tick at chance] ... panel c ... remove 'Trivial transfer' ... remove the red ... bring the gray back in
+# panel b"
+PRINT.update(margin_l=.295, margin_r=.15, col_match_f=True,   # (2 pt of white each side of the outermost ink)
+             cb_ends_out=True, de_label_above=True,
+             ylim_e=(.07, .75), yticks_e=([.1, .75], ["0.1", "0.75"]), worth_red=False,
+             worth_region_names=("", "Non-trivial\ntransfer"), cost_grey=True)
 SZ = dict(SUBMITTED)
 PUBLISHED = os.path.join(LOGS, "zscale_theory_published.json")   # the published figure's values (light file, README.md)
+
+
+def V2(new, old):
+    """12-20 camera-ready polish: new in the print preset (SZ["v2"]), old as published (--submitted stays exact)"""
+    return new if SZ.get("v2") else old
 
 
 def tcol(c):
@@ -195,11 +333,14 @@ def phase(ax, rows, arm, col, lin=False):
     ax.set_xlim(L0, L1)
     ax.set_ylim(D0, D1)
     ax.fill_betweenx(ds, np.minimum(P, L1), L1, color=col, alpha=.10, lw=0, zorder=0)
+    if SZ.get("no_red_d"):                                   # John 12-21: "let's try adding the red to panel d as well"
+                                                             # (then: "let's remove the red from panels d and e")
+        ax.fill_betweenx(ds, L0, np.minimum(P, L1), color=RED, alpha=.13, lw=0, zorder=0)
     ax.plot(P, ds, color=col, lw=SZ["lw_law"], zorder=2)
     # John 11-15: the key goes into the panels: the law is named just above where it leaves the panel's top edge (23:20 ET:
     # "let's remove ... 'law if....'": no dashed scaled line in the unscaled row)
     top, above = need(D1, 1 / 30 if arm == "env" else 1 / D1), ax.get_xaxis_transform()
-    ax.text(top, 1.015, "law", transform=above, ha="center", va="bottom", fontsize=SZ["key"], color=tcol(col), clip_on=False)
+    ax.text(top, 1.015, V2("Law", "law"), transform=above, ha="center", va="bottom", fontsize=SZ["key"], color=tcol(col), clip_on=False)
     cells = {}
     for r in rows:
         if in_world(r, arm):
@@ -246,7 +387,7 @@ def marker_key(rows):
     return handles, labels
 
 
-def beeswarm(a, xs, ys, near=1.12, dodge=1.0, order=None):
+def beeswarm(a, xs, ys, near=1.12, dodge=1.0, order=None, ms=None, clear=None):
     """x positions with overlapping markers spread sideways in display space, never across (or within x near of) x = 1.
     11-16 (John: "aren't the blue dots showing more false negatives than the heatmaps and vice versa for the green dots?"):
     a marker within its own width of the line straddled it (scaled d_E 90 |S| 250, lambda .95, ten failures; original
@@ -257,8 +398,9 @@ def beeswarm(a, xs, ys, near=1.12, dodge=1.0, order=None):
     pt = a.figure.dpi / 72
     P = a.transData.transform(np.column_stack([xs, ys])) / pt
     one = a.transData.transform([[1, 0]])[0, 0] / pt
-    MS_ = SZ["ms"]
-    clear = .5 * MS_ + SZ["clear_rim"] + SZ["clear_line"]        # marker radius + white rim + half the line's width (pt)
+    MS_ = SZ["ms"] if ms is None else ms
+    if clear is None:
+        clear = .5 * MS_ + SZ["clear_rim"] + SZ["clear_line"]    # marker radius + white rim + half the line's width (pt)
     P[:, 0] = np.where(np.abs(P[:, 0] - one) < clear, one + np.where(np.asarray(xs) >= 1, clear, -clear), P[:, 0])
     out, placed = P[:, 0].copy(), []
     step = .5 * MS_
@@ -285,30 +427,239 @@ def collapse(ax, rows, xlim, ylim, col, metric="n", order=None):
     ax.set_xscale("log")
     ax.set_xlim(*xlim)
     ax.set_ylim(*ylim)
-    ax.axvspan(xlim[0], 1, color=SHADE, lw=0, zorder=0)
+    if SZ.get("no_red_e", SZ.get("no_red")):                 # John 12-21: the no-transfer side "this red", as in (b)
+        ax.axvspan(xlim[0], 1, color=RED, alpha=.13, lw=0, zorder=0)    # (then: "let's remove the red from panels d and e")
+    elif not SZ.get("tint_e"):
+        ax.axvspan(xlim[0], 1, color=SHADE, lw=0, zorder=0)
+    if SZ.get("tint_e"):                                     # John 12-21 later: "panel e can have the blue / green on the
+        ax.axvspan(1, xlim[1], color=col, alpha=.10, lw=0, zorder=0)                     # right of the law", as (d)
     ax.axvline(1, color=INK, lw=SZ["lw_v"], zorder=1)
     # (the transfer cut n = 0.2 is in the caption, not drawn: John 11-15)
+    if SZ.get("cut_e") and metric != "n":          # John 12-21 later: "a dotted horizontal line indicating the threshold
+        ax.axhline(ACC_CUT, color=INK2, lw=SZ["lw_cut"], ls=(0, (1, 1.6)), zorder=1.2)       # used for 'transfer'"
     if metric == "n":
         refs = ((0, r"ignores $z$"), (1, "Joint Bayes"))                   # what n measures (John 11-15: "what is n?")
     else:                                                                    # raw accuracy: chance only (John 11-15: "we
-        refs = ((.1, "chance"),)                                             # also dont need to indicate joint bayes")
-    for y, label in refs:
+        refs = ((.1, V2("Chance", "chance")),)                                             # also dont need to indicate joint bayes")
+    for y, label in refs if not SZ.get("no_chance") else ():
         ax.axhline(y, color=HAIR, lw=SZ["lw_hair"], zorder=0)
         ax.text(.99, y + .012 * (ylim[1] - ylim[0]), label, transform=ax.get_yaxis_transform(), ha="right", va="bottom",
                 fontsize=SZ["ref"], color=INK2)
     lam = np.array([r["lam"] for r in rows])
-    xs = beeswarm(ax, lam, np.array([r["y"] for r in rows]), order=order)
-    assert not np.any((xs >= 1) != (lam >= 1)), "a dodge crossed the line"
-    for r, x in zip(rows, xs):          # raw values in the row's colour; only column 1 is classified (John 11-15)
+    if SZ.get("v4"):              # 12-21 (John: "I like what you did to the dots in panel e"): small dots, no white rim,
+        ms, ys = SZ["ms_e"], np.array([r["y"] for r in rows])              # see-through where they crowd
+        xs = beeswarm(ax, lam, ys, order=order, ms=ms, clear=.5 * ms + SZ["clear_line_e"])
+        assert not np.any((xs >= 1) != (lam >= 1)), "a dodge crossed the line"
+        if SZ.get("hollow_e"):          # John 12-21 later: "style the points by whether they transfer (filled) or not
+            tr = np.array([bool(r["tr"]) for r in rows])                                                  # (hollow)", as (d)
+            ax.scatter(xs[tr], ys[tr], s=ms ** 2, c=col, lw=0, alpha=SZ["alpha_e"], zorder=4)
+            # John 12-21 later: "why are some failed datapoints marked as transferring": none is (every run under 0.3 is
+            # hollow); packed rings at chance, with the dashed fit running through them, read as filled. So: white inside,
+            # drawn over the fit
+            # John 12-21 later: "first rendering the hollow parts above everything else and then only the outlines
+            # afterwards, so that hollow will always look hollow": the hollow parts above everything else, i.e. every
+            # outline first, then every ring's white inside (to the stroke's inner edge) over them all, so that no
+            # outline crosses a ring's inside. (Insides first and outlines over them all made packed rings solid blobs:
+            # deliverables/caps_round/zscale_e_rings_three_orders.png)
+            mew = SZ["mew_e"]
+            ax.scatter(xs[~tr], ys[~tr], s=(ms - mew) ** 2, facecolors="none", edgecolors=col, linewidths=mew,
+                       alpha=SZ["alpha_ring"], zorder=SZ.get("z_ring", 4))
+            ax.scatter(xs[~tr], ys[~tr], s=(ms - 2 * mew) ** 2, facecolors=SURFACE, edgecolors="none", linewidths=0,
+                       zorder=SZ.get("z_ring", 4) + .01)
+        else:
+            ax.scatter(xs, ys, s=ms ** 2, c=col, lw=0, alpha=[SZ["alpha_e"] * (1 if r["final"] else .45) for r in rows],
+                       zorder=4)
+        trend(ax, lam, ys, col)
+    else:
+        xs = beeswarm(ax, lam, np.array([r["y"] for r in rows]), order=order)
+        assert not np.any((xs >= 1) != (lam >= 1)), "a dodge crossed the line"
+    for r, x in zip(rows if not SZ.get("v4") else [], xs):   # raw values in the row's colour; only column 1 is classified
         ax.plot(x, r["y"], "o", ms=SZ["ms"] + SZ["rim"], mfc=SURFACE, mec=SURFACE, mew=0, zorder=3.8)
         ax.plot(x, r["y"], "o", ms=SZ["ms"], mfc=col, mec=col, mew=SZ["mew"], alpha=1 if r["final"] else .45, zorder=4)
-    ax.text(1.08, .97, "law", transform=ax.get_xaxis_transform(), ha="left", va="top", fontsize=SZ["key"], color=INK)
-    ax.set_xticks([.03, .1, .3, 1, 3, 10], [".03", ".1", ".3", "1", "3", "10"])
+    if SZ.get("law_e_top"):              # (John 12-22 later: "in panel e maybe let's put 'Law' above the panel like it
+        # is in d and f? and we can explain the threshold just in the caption")
+        ax.text(1, 1.015, "Law", transform=ax.get_xaxis_transform(), ha="center", va="bottom", fontsize=SZ["key"],
+                color=INK, clip_on=False)
+    elif SZ.get("e_legend"):             # (John 12-22: "in panel e can we put a legend for 'Law' and 'Threshold'
+        pass                             # with the solid and dashed lines?": the legend in main, no label here)
+    elif SZ.get("law_above_e"):          # (with ylim_e at .75 the label would sit on the transfers right of the line,
+        # and above the panel on the row title: so left of the line, where no run reaches above 0.3)
+        ax.text(1 / 1.08, .97, "Law", transform=ax.get_xaxis_transform(), ha="right", va="top", fontsize=SZ["key"],
+                color=INK)
+    else:
+        ax.text(1.08, .97, V2("Law", "law"), transform=ax.get_xaxis_transform(), ha="left", va="top", fontsize=SZ["key"],
+                color=INK)
+    ax.set_xticks([.03, .1, .3, 1, 3, 10], V2(["0.03", "0.1", "0.3", "1", "3", "10"], [".03", ".1", ".3", "1", "3", "10"]))
     ax.set_xticks([], minor=True)
     if metric == "n":
         ax.set_yticks([0, .5, 1], ["0", "0.5", "1"])
+    elif SZ.get("v4"):                                       # 12-21: the ends only, the label pulled in between them
+        ax.set_yticks(*SZ.get("yticks_e", ([0, .75], ["0", "0.75"])))
     else:
         ax.set_yticks([0, .25, .5, .75], ["0", "0.25", "0.5", "0.75"])
+
+
+def trend(ax, lam, y, col):
+    """(d), V4 (John 12-21: "fit some sort of curve on them to show the average trend"): each row's trend against
+    log10(lambda), drawn from its smallest to its largest lambda in trend_style (John: "I also dont want the fit covering the
+    data ... Maybe a thin dotted black curve?": thin, dotted, black, under the dots). trend_fit:
+    "spline" (John: "there should be some smooth function that doesn't force the binary splitting that we claim to see ...
+    something in the middle"): a cubic smoothing spline through the runs (scipy's make_smoothing_spline on the cell
+    means, each weighted by its runs: the same least squares as on every run, since a cell's runs share lambda), its
+    roughness penalty chosen by generalized cross-validation, so no shape is assumed and the data set how wiggly it is;
+    "gp" (John 12-21: "this looks the best to me because it also gives us some error bars"): Gaussian-process regression
+    on the cell means (a cell's runs share lambda), each with its own squared standard error as known noise (a single-seed
+    cell: the pooled within-cell variance), plus a learned scatter between cells; kernel: an amplitude times a Matern 3/2
+    (curves once differentiable), all fitted by maximizing the marginal likelihood (sklearn, 10 restarts, random_state 0).
+    (One noise level for every run, the plain GP, takes its size from the threshold, where runs split between ~0.1 and
+    ~0.65, and so drew a band to 0.45 over runs that all sit at 0.10, and predicted left-out cells worst, 0.041 unscaled.)
+    Drawn: its mean, and under the dots the 95% band of that mean (not of single runs);
+    "mono" (John 12-21: "I also liked how the other functions were not so dependent on the data at a specific point of the
+    x-axis ... any way to get that advantage while still trying to be as canonical as possible?"): a monotone P-spline,
+    the nonparametric dose-response model (isotonic regression is its unsmoothed case): cubic B-splines on 40 equal
+    segments, least squares on every run plus a penalty on the coefficients' second differences, under one constraint,
+    that the curve never falls (non-decreasing coefficients); the penalty by leave-one-cell-out cross-validation. Each
+    stretch of lambda shapes its own part of the curve, as in the spline and the GP, and the constraint removes their dip
+    below chance and their overshoot at the jump. Left-out cells: 0.022 / 0.022 (scaled / unscaled row; the penalty chosen
+    inside each fold); halfway at lambda 1.078 [0.980-1.304] and 1.123 [1.015-1.255] (1000 cell bootstraps);
+    "logistic" (drawn; the canonical model for a score that switches from a floor to a ceiling as a control variable
+    crosses a threshold: psychometric, dose-response and data-collapse curves; its two free parameters measure what (d)
+    claims, where the rise is, m, and how sharp, s; trend_band "bootstrap": its 95% band from refits to 1000 resamplings
+    of the cells, narrow where the runs agree, wide at the rise; midpoints 1.054 [0.999-1.339] scaled, 1.128
+    [0.961-1.256] unscaled, both including the law's 1): lo + (hi - lo) / (1 + exp(-(log10(lambda) - m) / s)), m and s free (the scaled row's runs leave
+    lambda 0.95-1.14 empty, so there its width is held at >= trend_s0 decades). The spline rings at the jump (the scaled
+    row's dips to 0.057 just below the law, under its runs at chance) and wiggles on the plateaus; the logistic shows the
+    same rise without those artefacts and predicts left-out cells as well or better.
+    Checks (deliverables/caps_round/zscale_trend_fits_compared.png): leaving out one cell of runs at a time, the mean
+    squared error on the left-out cell is 0.025 / 0.022 (scaled / unscaled row) for the spline, 0.018 / 0.023 for the
+    logistic, 0.023-0.048 for Gaussian processes (RBF, Matern 3/2 and 1/2 kernels, hyperparameters by marginal
+    likelihood), 0.043 / 0.029 for the best polynomial of degree 1-9, 0.081 / 0.074 for a constant; the spline and the
+    Gaussian processes cross halfway at lambda 1.07-1.10, rising from ~0.95 to ~1.3 (10-90%): the jump is in the data"""
+    import matplotlib
+    import matplotlib.patheffects as pe
+    x = np.log10(lam)
+    g = np.linspace(x.min(), x.max(), 600)
+    band = None
+    if SZ.get("trend_fit", "logistic") == "gp":
+        from sklearn.gaussian_process import GaussianProcessRegressor
+        from sklearn.gaussian_process.kernels import Matern, WhiteKernel, ConstantKernel
+        ux = np.unique(x)
+        n = np.array([(x == u).sum() for u in ux])
+        m = np.array([y[x == u].mean() for u in ux])
+        v = np.array([y[x == u].var(ddof=1) if k > 1 else 0. for u, k in zip(ux, n)])
+        pooled = ((n - 1) * v).sum() / max((n - 1).sum(), 1)
+        se2 = np.where(n > 1, v / n, pooled)
+        m0 = np.average(m, weights=n)
+        gp = GaussianProcessRegressor(ConstantKernel(.05, (1e-4, 10)) * Matern(.3, (1e-3, 10), nu=1.5)
+                                      + WhiteKernel(1e-3, (1e-6, 1)), alpha=se2 + 1e-8, normalize_y=False,
+                                      n_restarts_optimizer=10, random_state=0).fit(ux[:, None], m - m0)
+        curve, sd = gp.predict(g[:, None], return_std=True)
+        curve = curve + m0
+        sdf = np.sqrt(np.maximum(sd ** 2 - gp.kernel_.k2.noise_level, 0))      # the mean's band: less the cells' scatter
+        band = curve - 1.96 * sdf, curve + 1.96 * sdf
+        lo, hi = curve[g < np.log10(.8)].mean(), curve[g > np.log10(1.5)].mean()
+        at = lambda f: 10 ** g[np.argmax(curve >= lo + f * (hi - lo))]
+        print(f"  trend ({'scaled' if col == BLUE else 'unscaled'} row): Gaussian process {gp.kernel_}; mean from {lo:.3f} to "
+              f"{hi:.3f}, halfway at lambda {at(.5):.3f}, 10-90% from {at(.1):.3f} to {at(.9):.3f}; band half-width "
+              f"{1.96 * sdf.min():.3f}-{1.96 * sdf.max():.3f}")
+    elif SZ.get("trend_fit", "logistic") == "mono":       # John 12-21: local like the spline and the GP, as canonical as can be
+        from scipy.interpolate import BSpline
+        from scipy.optimize import lsq_linear
+        DEG, NSEG = 3, 40                                  # cubic B-splines on 40 equal segments of the row's log10(lambda)
+        t = (x.min() - 1e-6) + (x.max() - x.min() + 2e-6) / NSEG * np.arange(-DEG, NSEG + DEG + 1)
+        def mono(xx, yy, a):                               # non-decreasing coefficients <=> increments >= 0 (cumulative sums)
+            B = BSpline.design_matrix(xx, t, DEG).toarray()
+            nb = B.shape[1]
+            L, D2 = np.tril(np.ones((nb, nb))), np.diff(np.eye(nb), 2, axis=0)
+            sol = lsq_linear(np.vstack([B @ L, np.sqrt(a) * (D2 @ L)]), np.r_[yy, np.zeros(nb - 2)],
+                             bounds=(np.r_[-np.inf, np.zeros(nb - 1)], np.full(nb, np.inf)), method="bvls").x
+            return BSpline(t, L @ sol, DEG)
+        groups = [np.flatnonzero(x == u) for u in np.unique(x)]
+        def cv(a):                                         # leave one cell out (its runs share lambda)
+            err = []
+            for c in range(len(groups)):
+                tr = np.concatenate([gr for k, gr in enumerate(groups) if k != c])
+                err += list((mono(x[tr], y[tr], a)(x[groups[c]]) - y[groups[c]]) ** 2)
+            return np.mean(err)
+        alphas = np.logspace(-4, 2, 13)
+        alpha = alphas[int(np.argmin([cv(a) for a in alphas]))]
+        curve = mono(x, y, alpha)(g)
+        half = lambda c: 10 ** g[np.argmax(c >= .5 * (c[g < np.log10(.8)].mean() + c[g > np.log10(1.5)].mean()))]
+        ci = ""
+        if SZ.get("trend_band") == "bootstrap":
+            rng, fits, mids = np.random.default_rng(0), [], []
+            for _ in range(1000):                          # resample cells with replacement, refit at the chosen penalty
+                idx = np.concatenate([groups[i] for i in rng.integers(0, len(groups), len(groups))])
+                fits.append(mono(x[idx], y[idx], alpha)(g)); mids.append(half(fits[-1]))
+            band = tuple(np.percentile(fits, [2.5, 97.5], axis=0))
+            ci = f" (95% CI {np.percentile(mids, 2.5):.3f}-{np.percentile(mids, 97.5):.3f}, 1000 cell bootstraps)"
+        print(f"  trend ({'scaled' if col == BLUE else 'unscaled'} row): monotone P-spline, penalty {alpha:.3g} (leave-one-cell-out "
+              f"CV), from {curve.min():.3f} to {curve.max():.3f}, halfway at lambda {half(curve):.3f}{ci}")
+    elif SZ.get("trend_fit", "logistic") == "spline":
+        from scipy.interpolate import make_smoothing_spline
+        ux = np.unique(x)
+        m = np.array([y[x == u].mean() for u in ux])
+        fit = make_smoothing_spline(ux, m, w=np.array([(x == u).sum() for u in ux], float))    # lam=None: GCV
+        curve = fit(g)
+        lo, hi = curve[g < np.log10(.8)].mean(), curve[g > np.log10(1.5)].mean()
+        at = lambda f: 10 ** g[np.argmax(curve >= lo + f * (hi - lo))]
+        print(f"  trend ({'scaled' if col == BLUE else 'unscaled'} row): smoothing spline (GCV) from {lo:.3f} to {hi:.3f}, "
+              f"halfway at lambda {at(.5):.3f}, 10-90% from {at(.1):.3f} to {at(.9):.3f}; lowest {curve.min():.3f}")
+    else:
+        from scipy.optimize import curve_fit
+        f = lambda x, lo, hi, m, s: lo + (hi - lo) / (1 + np.exp(-(x - m) / s))
+        p, _ = curve_fit(f, x, y, p0=[.1, .65, 0, .05], bounds=([0, 0, -1, SZ["trend_s0"]], [1, 1, 1, 2]))
+        curve = f(g, *p)
+        ci = ""
+        if SZ.get("trend_band") == "bootstrap":        # John 12-21 ("it also gives us some error bars"): the canonical band
+            rng, groups, fits, mids = np.random.default_rng(0), [np.flatnonzero(x == u) for u in np.unique(x)], [], []
+            for _ in range(1000):                       # resample cells (a cell's runs share lambda) with replacement, refit
+                idx = np.concatenate([groups[i] for i in rng.integers(0, len(groups), len(groups))])
+                q, _ = curve_fit(f, x[idx], y[idx], p0=[.1, .65, 0, .05], bounds=([0, 0, -1, SZ["trend_s0"]], [1, 1, 1, 2]))
+                fits.append(f(g, *q)); mids.append(10 ** q[2])
+            band = tuple(np.percentile(fits, [2.5, 97.5], axis=0))
+            ci = f" (95% CI {np.percentile(mids, 2.5):.3f}-{np.percentile(mids, 97.5):.3f}, 1000 cell bootstraps)"
+        print(f"  trend ({'scaled' if col == BLUE else 'unscaled'} row): logistic from {p[0]:.3f} to {p[1]:.3f}, midpoint "
+              f"lambda {10 ** p[2]:.3f}{ci}, width {p[3]:.3f} decades")
+    st = SZ.get("trend_style") or dict(color="row", lw=SZ["lw_trend"], ls="-", z=5, halo=1.2)
+    shade = lambda c, k: tuple(k * v for v in matplotlib.colors.to_rgb(c))       # the row colour, darkened by k
+    pick = lambda name: (INK if name == "ink" else tcol(col) if name == "row" else shade(col, .62) if name == "deep"
+                         else col if name == "mark" else name)
+    if band is not None:                                     # the band of the trend: its own colour, opacity and layer
+        bs = SZ.get("band_style") or dict(color="ink", alpha=SZ.get("band_alpha", .09), z=st["z"] - .05)
+        ax.fill_between(10 ** g, *band, color=pick(bs["color"]), alpha=bs["alpha"], lw=0, zorder=bs["z"])
+    if SZ.get("trend_line", True):       # (John 12-22: "in panel e, can we remove the fitted line ... and make the fit
+        ax.plot(10 ** g, curve, color=pick(st["color"]),                     # fill a bit stronger": the band alone)
+                lw=st["lw"], ls=st["ls"], zorder=st["z"], solid_capstyle="round", dash_capstyle="round",
+                path_effects=[pe.Stroke(linewidth=st["lw"] + st["halo"], foreground=SURFACE), pe.Normal()] if st["halo"]
+                else [])
+
+
+def pull_label(ax, right=False):
+    """12-21 (John: "removing some ticks so the label can be right next to the panel"; Fig. 23's pull_ylabel): the y label
+    moved in next to the axis, pull_pt beyond its tick marks, centred on the empty stretch between its tick labels nearest
+    the axis' middle; left where it is if it does not fit there. right: a label right of its axis (the colour bar's).
+    -> True if moved"""
+    fig = ax.figure
+    r, lab, k = fig.canvas.get_renderer(), ax.yaxis.label, fig.dpi / 72
+    A, L = ax.get_window_extent(r), lab.get_window_extent(r)
+    boxes = sorted((b.y0, b.y1) for t in ax.yaxis.get_ticklabels() if t.get_visible() and t.get_text()
+                   for b in [t.get_window_extent(r)] if A.y0 - 4 * k <= .5 * (b.y0 + b.y1) <= A.y1 + 4 * k)   # (end ticks'
+                                                     # labels sit a little off the axis' ends: math text's descent)
+    free, y = [], None                                         # only between tick labels: the label stays among its numbers
+    for y0, y1 in boxes:
+        if y is not None and y0 > y:
+            free.append((y, y0))
+        y = y1 if y is None else max(y, y1)
+    free = [f for f in free if f[1] - f[0] >= L.height + 2 * SZ["pull_pt"] * k]
+    if not free:
+        return False
+    g0, g1 = min(free, key=lambda f: abs(.5 * (f[0] + f[1]) - .5 * (A.y0 + A.y1)))
+    t = ax.yaxis.get_major_ticks()[0]
+    tick = (t.tick2line if right else t.tick1line).get_markersize() * k
+    x = A.x1 + tick + SZ["pull_pt"] * k if right else A.x0 - tick - SZ["pull_pt"] * k
+    ax.yaxis.set_label_coords((x - A.x0) / A.width, (.5 * (g0 + g1) - A.y0) / A.height)
+    return True
 
 
 def heat(ax, rows, arm, cols, cmap, norm, table=False):
@@ -345,7 +696,7 @@ def heat(ax, rows, arm, cols, cmap, norm, table=False):
             path_effects=[pe.Stroke(linewidth=SZ["lw_halo"], foreground="white"), pe.Normal()])     # Law in column 3 ...
                                                                                                    # more clear"
     e0 = xs[0]                                                 # the label at the staircase's top end, inside the grid
-    ax.text(e0 + (.12 if e0 < nc / 2 else -.12), -.1, "law", ha="left" if e0 < nc / 2 else "right", va="bottom",
+    ax.text(e0 + (.12 if e0 < nc / 2 else -.12), -.1, V2("Law", "law"), ha="left" if e0 < nc / 2 else "right", va="bottom",
             fontsize=SZ["key2"], color=INK, clip_on=False)
     for p in reds:
         ax.add_patch(p)
@@ -359,7 +710,18 @@ def heat(ax, rows, arm, cols, cmap, norm, table=False):
     ax.tick_params(axis="x", length=0, pad=2)
     if table:
         ax.set_xlabel(r"$|\mathcal{S}_{\mathrm{Training}}|$", fontsize=SZ["label"], labelpad=2)
-    ax.set_ylabel(r"$d_E$", fontsize=SZ["label"], labelpad=2)
+    ax.set_ylabel(r"$d_E$", fontsize=SZ["label"], labelpad=SZ.get("lpad", {}).get("de", 2))
+
+
+def vector_bar(cb):
+    """a colour bar's fill as shapes: one per colour, each from where its colour begins to the bar's end, under all later ones, so that no
+    viewer shows seams (matplotlib draws it as a picture; John 12-22: "make sure that everything is high quality")"""
+    from matplotlib.collections import PolyCollection
+    m = cb.solids
+    m.update_scalarmappable()
+    q, c = np.asarray(m.get_coordinates()), m.get_facecolor()              # the slices' corners (n + 1, 2, 2), their colours
+    m.remove()
+    cb.ax.add_collection(PolyCollection([(a[0], a[1], q[-1, 1], q[-1, 0]) for a in q[:-1]], facecolors=c, edgecolors="none"), autolim=False)
 
 
 def main():
@@ -375,6 +737,8 @@ def main():
     ap.add_argument("--no-schematic", action="store_true", help="without the first row (zscale_tradeoff.py's panels)")
     ap.add_argument("--submitted", action="store_true",     # 12-17
                     help="the published figure: its sizes and layout (drawn 8.18 in wide) -> zscale_theory_submitted")
+    ap.add_argument("--v2", action="store_true",            # 12-21
+                    help="the 12-20 polish, before the 12-21 changes (PRINT_V2)")
     ap.add_argument("--logs", action="store_true",          # 12-17
                     help="read the raw logs (main/DATA/.../bayes_gen_zscale, runs/bayes_gen), not PUBLISHED")
     a = ap.parse_args()
@@ -382,8 +746,10 @@ def main():
     a.out = a.out or (out0 if a.metric == "acc" else out0.replace(".png", "_n.png"))
     if a.log_de and a.out == out0:
         a.out = out0.replace(".png", "_loglog.png")
+    if a.v2 and a.out == out0:
+        a.out = out0.replace(".png", "_v2.png")
     SZ.clear()
-    SZ.update(SUBMITTED if a.submitted else PRINT)
+    SZ.update(SUBMITTED if a.submitted else PRINT_V2 if a.v2 else PRINT)
     if a.logs:
         rows, P = prep(load(min_s=a.min_s), a.metric), None
     else:
@@ -400,7 +766,7 @@ def main():
     from matplotlib.legend_handler import HandlerTuple
     from main.utils import apply_fig_style
     apply_fig_style()
-    plt.rcParams["mathtext.fontset"] = "cm"
+    plt.rcParams.update({"mathtext.fontset": "cm", "text.hinting": "no_hinting"})   # (the layout measures its text with the last: not left to matplotlibrc)
 
     # layout in inches: columns phase | collapse | heat map (+ one colour bar); rows z scaled | unscaled
     # John 11-15 09:00 ET: "make the figure much wider": 9.6 in (was 5.5); later: "label (a) (b) (c) only the columns";
@@ -424,12 +790,24 @@ def main():
         KEYX, KEYY, SUPY, LETY, SLETY, RTY, STY = -.04, .19, .06, .05, .05, .45, .45
     else:
         L, G1, G2, G3, CBW, R = .44, .40, .40, .05, .07, .34
+        G1 += SZ.get("col_gap_add", 0)     # (John 12-22: "let's just now increase the space between columns a bit":
+        G2 += SZ.get("col_gap_add", 0)     # in each gap; the width stays 5.5 in, so the panels give it)
         W = 5.5
-        PW = CW = HW = (W - L - G1 - G2 - G3 - CBW - R) / 3
+        L, R = SZ.get("margin_l", L), SZ.get("margin_r", R)   # (John 12-22: "remove the empty space on the figure's left
+        # and right ... make panels a-e a little wider, so they match the width of panel f (including cbar)")
+        if SZ.get("col_match_f"):
+            PW = CW = (W - L - G1 - G2 - R) / 3
+            HW = PW - G3 - CBW
+        else:
+            PW = CW = HW = (W - L - G1 - G2 - G3 - CBW - R) / 3
         HEAD = .24
         RT, PH, XL, GAPR, LET = .21, 1.0, .32, .04, .19
         ST, SXL, SGAP = .2, XL + LET, .05
         KEYX, KEYY, SUPY, LETY, SLETY, RTY, STY = -.04, .13, .04, .03, .03, .45, .45
+        SGAP += SZ.get("sgap_add", 0)      # (John 12-22: "maybe we should give a bit more room between the rows to let
+        GAPR += SZ.get("gapr_add", 0)      # them breathe?": in, below the top row and between the two data rows)
+        RT += SZ.get("rt_add", 0)          # (John 12-22: "Law" above (e) as in (d), (f): the row titles lifted by
+                                           # rt_add to make room for it)
     SCH = 0 if a.no_schematic else ST + PH + SXL + SGAP
     H = HEAD + SCH + 2 * (RT + PH + XL) + GAPR + LET
     fig = plt.figure(figsize=(W, H), facecolor=SURFACE)
@@ -439,7 +817,8 @@ def main():
     lam = np.array([r["lam"] for r in rows])
     ys = np.array([r["y"] for r in rows])
     xlim = (lam.min() / 1.4, lam.max() * 1.4)
-    ylim = (ys.min() - .08, max(1, ys.max()) + .1) if a.metric == "n" else (0, .85)
+    ylim = (ys.min() - .08, max(1, ys.max()) + .1) if a.metric == "n" else SZ.get("ylim_e", (0, .85))   # (John 12-22:
+    # "can we ylim panel e by .75 like in panel c?": ylim_e; the highest accuracy is 0.732)
     cmap = matplotlib.colormaps["viridis"]
     # the published figure's placement order in (e) (per row: its runs in the order read), when these are its runs
     orders = (P["beeswarm_order"] if P is not None and a.min_s == P["min_s"] and len(rows) == len(P["runs"]) else {})
@@ -457,10 +836,12 @@ def main():
         phase(ap_, rows, arm, col, lin=not a.log_de)
         collapse(ac, world, xlim, ylim, col, a.metric, order=orders.get(arm))
         heat(ah, rows, arm, cols, cmap, norm, table=True)
-        fig.text(.5, (H - ytop + RT * RTY) / H, title, ha="center", va="center", fontsize=SZ["rowtitle"],
+        lift = SZ.get("rt_add", 0)
+        fig.text(.5, (H - ytop + (RT - lift) * RTY + lift) / H, title, ha="center", va="center", fontsize=SZ["rowtitle"],
                  color=tcol(col), fontweight="bold")
-        ap_.set_ylabel(r"embedding dimension $d_E$", fontsize=SZ["label"], labelpad=2)
-        ac.set_ylabel(ylab, fontsize=SZ["label"], labelpad=1)
+        ap_.set_ylabel(V2(r"$d_E$", r"embedding dimension $d_E$"), fontsize=SZ["label"],   # 12-20: as in (f)
+                       labelpad=SZ.get("lpad", {}).get("de", 2))
+        ac.set_ylabel(ylab, fontsize=SZ["label"], labelpad=SZ.get("lpad", {}).get("acc", 1))
         for ax in (ap_, ac):
             ax.tick_params(labelsize=SZ["tick"], length=SZ["ticklen"], colors=INK2)
             for s in ("top", "right"):
@@ -468,46 +849,107 @@ def main():
         ap_.set_xlabel(r"$|\mathcal{S}_{\mathrm{Training}}|$", fontsize=SZ["label"], labelpad=1.5)
         ac.set_xlabel(r"$|\mathcal{S}_{\mathrm{Training}}|\,/\,(d_E\,\sinh(x)\,/\,x)$", fontsize=SZ["label"], labelpad=1.5)
         if k == 1:                                               # the column letters, under the bottom row only
-            for ax, letter in zip((ap_, ac, ah), "abc" if a.no_schematic else "def"):
+            for ax, letter in zip((ap_, ac, ah), "abc" if a.no_schematic else "cde" if SZ.get("pair_a") else "def"):
                 p = ax.get_position()
                 fig.text((p.x0 + p.x1) / 2, LETY / H, f"({letter})", ha="center", va="bottom", fontsize=SZ["letter"],
                          family="DejaVu Sans")
         axes.append((ap_, ac, ah))
+    if SZ.get("e_legend"):                 # (the scaled row's (e), top left: no run there reaches above 0.3)
+        from matplotlib.lines import Line2D
+        axes[0][1].legend([Line2D([], [], color=INK, lw=SZ["lw_v"]),
+                           Line2D([], [], color=INK2, lw=SZ["lw_cut"], ls=(0, (1, 1.6)))], ["Law", "Threshold"],
+                          loc="upper left", frameon=False, fontsize=SZ["key"], handlelength=1.0, handletextpad=.3,
+                          labelspacing=.25, borderaxespad=.25, borderpad=0)     # (4.6 pt clear of the law line)
     if not a.no_schematic:
         import zscale_tradeoff as zt
-        zt.SZ.clear()
-        zt.SZ.update(SZ)                                     # the sizes this figure is drawn at (its own copy of SZ)
+        if zt.SZ is not SZ:                                  # (the same dict when this module is imported, not run)
+            zt.SZ.clear()
+            zt.SZ.update(SZ)                                 # the sizes this figure is drawn at (its own copy of SZ)
         vs, gs, v_triv, logs = zt.gap_data(P)
         ytop = HEAD + ST
-        sa = [ax_(x, ytop, w, PH) for x, w in ((xp, PW), (xc, CW), (xh, HW))]
         runs = zt.runs_data(final_only=a.final_only,               # John 11-15: "all of the data in all 3"
                             rows=None if P is None else [dict(r) for r in rows])
-        zt.panel_var(sa[0], runs)
-        zt.panel_cost(sa[1], runs)
-        zt.panel_worth(sa[2], vs, gs, runs)
-        for ax, title, letter in zip(sa, zt.TITLES, "abc"):
-            p = ax.get_position()
-            fig.text((p.x0 + p.x1) / 2, (H - HEAD - ST * STY) / H, title, ha="center", va="center", fontsize=SZ["title"],
+        if SZ.get("v4") and not SZ.get("pair_a"):   # John 12-21 later: "split panel a into an a and b again": a, b, c in
+            sa = [ax_(x, ytop, w, PH) for x, w in ((xp, PW), (xc, CW),
+                                                    (xh, HW + G3 + CBW if SZ.get("col_match_f") else HW))]   # (as (f))
+            zt.panel_var4(sa[0], runs)
+            zt.panel_cost4(sa[1], runs, ylab=True)
+            zt.panel_worth(sa[2], vs, gs, runs)
+            pulls = list(sa)
+            groups = [((ax,), title, letter) for ax, title, letter in zip(sa, SZ["titles"], "abc")]
+        elif SZ.get("v4"):       # 12-21: the old (a) and (b) as one pair, (a), on one Var(z) axis, the second without y
+            PG = .10             # tick labels, 0.10 in apart (as Fig. 23's pairs); the old (c) is (b)
+            pa = (PW + G1 + CW - PG) / 2
+            sa = [ax_(xp, ytop, pa, PH), ax_(xp + pa + PG, ytop, pa, PH), ax_(xh, ytop, HW, PH)]
+            zt.panel_var4(sa[0], runs)
+            zt.panel_cost4(sa[1], runs)
+            zt.panel_worth(sa[2], vs, gs, runs)
+            pulls = [sa[0], sa[2]]                             # (a)'s Var(z), (b)'s Optimal - Trivial
+            groups = (((sa[0], sa[1]), zt.TITLE_A4, "a"), ((sa[2],), zt.TITLES_V2[2], "b"))
+        else:
+            sa = [ax_(x, ytop, w, PH) for x, w in ((xp, PW), (xc, CW), (xh, HW))]
+            zt.panel_var(sa[0], runs)
+            zt.panel_cost(sa[1], runs)
+            zt.panel_worth(sa[2], vs, gs, runs)
+            groups = [((ax,), title, letter) for ax, title, letter in zip(sa, V2(zt.TITLES_V2, zt.TITLES), "abc")]
+        for g, title, letter in groups:
+            x0, x1 = g[0].get_position().x0, g[-1].get_position().x1
+            fig.text((x0 + x1) / 2, (H - HEAD - ST * STY) / H, title, ha="center", va="center", fontsize=SZ["title"],
                      color=INK, fontweight="bold")
-            fig.text((p.x0 + p.x1) / 2, (H - (ytop + PH + SXL - SLETY)) / H, f"({letter})", ha="center", va="bottom",
+            fig.text((x0 + x1) / 2, (H - (ytop + PH + SXL - SLETY)) / H, f"({letter})", ha="center", va="bottom",
                      fontsize=SZ["letter"], family="DejaVu Sans")
     # column 1's key in one line above its top panel, clear of the "law" label at the panel's top edge
     p = axes[0][0].get_position()
-    fig.legend(*marker_key(rows), loc="lower left", bbox_to_anchor=(p.x0 + KEYX / W, p.y1 + KEYY / H), ncol=5,
-               frameon=False, fontsize=SZ["key"], handletextpad=.25, handlelength=1.0, columnspacing=1.1, borderpad=0,
-               borderaxespad=0)
-    # one colour bar for both heat maps
+    if not SZ.get("key_in_title"):
+        fig.legend(*marker_key(rows), loc="lower left", bbox_to_anchor=(p.x0 + KEYX / W, p.y1 + KEYY / H), ncol=5,
+                   frameon=False, fontsize=SZ["key"], handletextpad=.25, handlelength=1.0, columnspacing=1.1,
+                   borderpad=0, borderaxespad=0)
+    # one colour bar for both heat maps (cb_split, John 12-22: "split panel f's cbar into 2": one beside each heat map,
+    # its height, ticked at its ends, the label between them)
     top, bot = axes[0][2].get_position(), axes[1][2].get_position()
-    cax = fig.add_axes([top.x1 + G3 / W, bot.y0, CBW / W, top.y1 - bot.y0])
-    cb = fig.colorbar(matplotlib.cm.ScalarMappable(norm, cmap), cax=cax)
-    if a.metric == "n":
-        cb.set_ticks([0, .5, 1], labels=["0", "0.5", "1"])
-    else:
-        cb.set_ticks([.1, .3, .5, .7], labels=["0.1", "0.3", "0.5", "0.7"])
-    cb.ax.tick_params(labelsize=SZ["tick"], length=SZ["cb_ticklen"])
-    cb.outline.set_visible(False)
-    cb.set_label(ylab, fontsize=SZ["label"], labelpad=1)
+    spans = ([(p.y0, p.height) for p in (top, bot)] if SZ.get("cb_split") else [(bot.y0, top.y1 - bot.y0)])
+    caxes = []
+    for y0, h in spans:
+        cax = fig.add_axes([top.x1 + G3 / W, y0, CBW / W, h])
+        cb = fig.colorbar(matplotlib.cm.ScalarMappable(norm, cmap), cax=cax)
+        vector_bar(cb)
+        if SZ.get("cb_split"):
+            cb.set_ticks([norm.vmin, norm.vmax], labels=[f"{norm.vmin:g}", f"{norm.vmax:g}"])
+        elif a.metric == "n":
+            cb.set_ticks([0, .5, 1], labels=["0", "0.5", "1"])
+        else:
+            cb.set_ticks([.1, .3, .5, .7], labels=["0.1", "0.3", "0.5", "0.7"])
+        cb.ax.tick_params(labelsize=SZ["tick"], length=SZ["cb_ticklen"],
+                          **({"pad": SZ["cb_tickpad"]} if "cb_tickpad" in SZ else {}))
+        cb.outline.set_visible(False)
+        cb.set_label(ylab, fontsize=SZ["label"], labelpad=SZ.get("lpad", {}).get("cb", 1))
+        if SZ.get("cb_ends_out"):         # (John 12-22: "put the cbar's 0.8 and 0.1 above / below the cbar")
+            cb.set_ticks([])
+            for yy, v, va, dy in ((1, norm.vmax, "bottom", 1.5), (0, norm.vmin, "top", -1.5)):
+                cax.annotate(f"{v:g}", (.5, yy), xycoords="axes fraction", xytext=(0, dy), textcoords="offset points",
+                             ha="center", va=va, fontsize=SZ["tick"], color=INK2)
+            cb.set_label(ylab, fontsize=SZ["label"], labelpad=SZ.get("cb_labelpad_out", 1.5))
+        caxes.append(cax)
 
+    if SZ.get("v4"):                                         # 12-21: labels next to their axes, between the tick labels
+        fig.canvas.draw()
+        for ax, right in [(ax, False) for ax in (pulls if not a.no_schematic else []) + [ac for _, ac, _ in axes]] + \
+                [(c, True) for c in (caxes if not SZ.get("cb_ends_out") else [])]:
+            if not pull_label(ax, right):
+                print(f"  (label {ax.yaxis.label.get_text()!r} does not fit between its tick labels: left where it was)")
+        if SZ.get("de_label_above"):      # (John 12-22: "for d_E columns, do you think we can put the label above the
+            # column of yticks?": (d) and (f), the label level, centred over its tick labels, just above the panel)
+            r_ = fig.canvas.get_renderer()
+            for ax in [ap for ap, _, _ in axes] + [ah for _, _, ah in axes]:
+                lab = ax.get_ylabel()
+                bbs = [t.get_window_extent(r_) for t in ax.get_yticklabels() if t.get_visible() and t.get_text()]
+                if not lab or not bbs:
+                    continue
+                xc_ = (min(b.x0 for b in bbs) + max(b.x1 for b in bbs)) / 2
+                ax.set_ylabel("")
+                y1 = ax.get_window_extent(r_).y1
+                fig.text(xc_ / fig.bbox.width, (y1 + SZ.get("de_above_pt", 1.5) * fig.dpi / 72) / fig.bbox.height, lab,
+                         ha="center", va="bottom", fontsize=SZ["label"], color=INK)
     # header: the law, the transfer score, then one key
     # John 11-15 ("where do the magic 8 and 10 come from?"): 8 pi^2 z0^2 = 2 Var(2 pi z) (2 pi: the likelihood is periodic
     # in z with period 1; 2: each likelihood cell multiplies two such sinusoids, one per interaction of the pair, z01 and
@@ -516,8 +958,46 @@ def main():
     # variable per training environment); later: a subscript, and the formula in place of P ("we dont need 'Partners
     # needed' since that is the law")
     # John 11-16: "can you please capitalize "Transfer when" and make this text larger?" (was LABEL + 1)
-    fig.text(.5, 1 - SUPY / H, r"Transfer when $|\mathcal{S}_{\mathrm{Training}}| > d_E\,\sinh(x)\,/\,x$,   "
-             r"$x = 2\,\mathrm{Var}(2\pi z)$", ha="center", va="top", fontsize=SZ["sup"])
+    if SZ.get("key_in_title"):     # John 12-22: "the transfer no transfer legend ... could maybe be moved into the
+        # figure title?": the markers in the sentence, as the key drew them (marker_key)
+        from matplotlib.offsetbox import TextArea, DrawingArea, HPacker, AnchoredOffsetbox
+        from matplotlib.lines import Line2D
+        tp = dict(fontsize=SZ["sup"], color=INK)
+
+        def mark(filled):
+            k = SZ["sup"] / SZ["key"]                  # (the key's markers, scaled from its type to the title's)
+            da = DrawingArea(SZ["ms"] * k + 1, SZ["sup"] * .6, 0, 0)
+            da.add_artist(Line2D([da.width / 2], [SZ["sup"] * .3], ls="none", marker="o", ms=SZ["ms"] * k,
+                                 mew=SZ["mew"] * k, color=INK2, mfc=INK2 if filled else SURFACE))
+            return da
+        if SZ.get("key_in_title") == "after":   # (John 12-22 later: "I meant putting this [the key] on the right of the
+            # x = ... bit": the sentence as it was, then the key as it was, in its own type)
+            kp = dict(fontsize=SZ["key"], color=INK)
+
+            def kmark(filled):
+                da = DrawingArea(SZ["ms"] + 1, SZ["key"] * .6, 0, 0)
+                da.add_artist(Line2D([da.width / 2], [SZ["key"] * .3], ls="none", marker="o", ms=SZ["ms"],
+                                     mew=SZ["mew"], color=INK2, mfc=INK2 if filled else SURFACE))
+                return da
+            entry = lambda f, t: HPacker(children=[kmark(f), TextArea(t, textprops=kp)], align="baseline", pad=0,
+                                         sep=SZ["key"] * .25)
+            parts = [TextArea(r"Transfer when $|\mathcal{S}_{\mathrm{Training}}| > d_E\,\sinh(x)\,/\,x$,   "
+                              r"$x = 2\,\mathrm{Var}(2\pi z)$", textprops=tp),
+                     HPacker(children=[entry(True, "Transfer"), entry(False, "Failure")], align="baseline", pad=0,
+                             sep=SZ["key"] * 1.1)]
+            sep = SZ["sup"] * 1.6
+        else:
+            parts = [TextArea("Transfer", textprops=tp), mark(True),
+                     TextArea(r"when $|\mathcal{S}_{\mathrm{Training}}| > d_E\,\sinh(x)\,/\,x$, failure", textprops=tp),
+                     mark(False), TextArea(r"otherwise,   $x = 2\,\mathrm{Var}(2\pi z)$", textprops=tp)]
+            sep = SZ["sup"] * .33
+        fig.add_artist(AnchoredOffsetbox("upper center", child=HPacker(children=parts, align="baseline", pad=0,
+                                                                         sep=sep),
+                                         bbox_to_anchor=(.5, 1 - SUPY / H), bbox_transform=fig.transFigure,
+                                         frameon=False, pad=0, borderpad=0))
+    else:
+        fig.text(.5, 1 - SUPY / H, r"Transfer when $|\mathcal{S}_{\mathrm{Training}}| > d_E\,\sinh(x)\,/\,x$,   "
+                 r"$x = 2\,\mathrm{Var}(2\pi z)$", ha="center", va="top", fontsize=SZ["sup"])
     if a.metric == "n":
         fig.text(.5, 1 - .3 / H, N_FORMULA, ha="center", va="top", fontsize=SZ["label"])
     # (John 11-15: the markers' key goes to the caption: filled = predicted transfer, hollow = predicted failure, red =

@@ -223,6 +223,7 @@ def main():
         # camera-ready: printed sizes (TEXTWIDTH, PRINT); math in Computer Modern, so rho, gamma, p, lambda and N match
         # the serif text and the paper's own symbols (mathtext's default set them in DejaVu Sans oblique)
         plt.rcParams.update({
+            "text.hinting": "no_hinting",   # the layout measures its text with this: not left to a computer's matplotlibrc
             "font.size": PRINT["label"], "axes.labelsize": PRINT["label"], "axes.titlesize": PRINT["title"],
             "legend.fontsize": PRINT["legend"], "xtick.labelsize": PRINT["tick"], "ytick.labelsize": PRINT["tick"],
             "mathtext.fontset": "cm", "axes.linewidth": .6, "lines.linewidth": 1.,
@@ -237,9 +238,9 @@ def main():
         # line (2 pt above it) and the titles move up by what it overhangs the axes (below)
         on_joint = lambda a: matplotlib.transforms.blended_transform_factory(a.transAxes, a.transData) + \
             matplotlib.transforms.ScaledTranslation(0, 2 / 72, fig.dpi_scale_trans)
-        knobs = (("rho", "spectral radius", r"$\rho$", "#1baf7a", "D", False),
-                 ("alpha", "leak rate", r"$\gamma$", "#2a78d6", "o", True),
-                 ("density", "connection density", r"$p$", "#eb6834", "s", True))
+        knobs = (("rho", "Spectral radius", r"$\rho$", "#1baf7a", "D", False),
+                 ("alpha", "Leak rate", r"$\gamma$", "#2a78d6", "o", True),
+                 ("density", "Connection density", r"$p$", "#eb6834", "s", True))
         # camera-ready: plain tick values in place of 10^x (its exponents printed at 2.8 pt) and no minor-tick combs;
         # gamma at the four rates run, p at its decades (0.006, the lowest run, would collide with 0.01)
         ticks = dict(rho=(0, .5, 1, 1.5), alpha=(.03, .1, .3, 1), density=(.01, .1, 1)) if logx else \
@@ -296,8 +297,8 @@ def main():
             a.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
         a.set_title(r"Read-out regularization $\lambda$")
         a.legend(handles=[plt.Line2D([], [], color=NEUTRAL, marker="p", ms=6, lw=1., markeredgecolor="k",
-                                     markeredgewidth=.5, label="logistic read-out"),
-                          plt.Line2D([], [], color=NEUTRAL, ls="--", lw=1., label="ridge read-out")],
+                                     markeredgewidth=.5, label="Logistic read-out"),
+                          plt.Line2D([], [], color=NEUTRAL, ls="--", lw=1., label="Ridge read-out")],
                  frameon=False, loc="lower right", bbox_to_anchor=(1., b0["joint_test"]), bbox_transform=on_joint(a),
                  handlelength=1.8, handletextpad=.5, labelspacing=.2, borderaxespad=0., borderpad=0.)
 
@@ -373,8 +374,8 @@ def main():
         a.set_xscale("log")
         a.set_xticks([1e-6, 1e-4, 1e-2, 1])
     a.set_title(r"Read-out regularization $\lambda$", fontsize=fs["title"] - 3)
-    a.legend(handles=[plt.Line2D([], [], color="k", marker="D", ms=4, lw=1.5, label="logistic read-out"),
-                      plt.Line2D([], [], color="k", ls="--", lw=1.3, label="ridge read-out")],
+    a.legend(handles=[plt.Line2D([], [], color="k", marker="D", ms=4, lw=1.5, label="Logistic read-out"),
+                      plt.Line2D([], [], color="k", ls="--", lw=1.3, label="Ridge read-out")],
              fontsize=fs["legend"] - 1, frameon=False, loc="lower left", handlelength=1.8)
 
     a = ax[4]

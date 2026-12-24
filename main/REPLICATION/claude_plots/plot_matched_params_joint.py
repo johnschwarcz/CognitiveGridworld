@@ -79,6 +79,20 @@ drawn at SUB_CAMERA, 5.5 x 3.15 in, the text width itself (at 8.5 in it went in 
 under the panels (key_grid): per row of panels its widths, each beside a swatch of its curve's colour, and their
 trainable parameters for Marginal and Joint belief updating (the joint panels train the same networks: one line for
 both). The version with the Trained N = 1k (_n1.png) keeps the 8.5 in layout.
+Keys in the panels again (John 12-22: "keep the legends in the panels themselves with the style the original has"):
+CAMERA_KEYS = "panel": key_table in each panel at 6.5 pt, the figure 5.5 x 3.6 in so the shared y-axis (3e-4 to .85)
+keeps every curve off the keys; CAMERA_KEYS = "table" restores the one table. Then (John 12-22: "in the new
+param_control_c I dont like the extra empty space"): the axis back to the data's range, the figure shorter. The keys'
+top right corner ('Trainable', where the trained curves fall fastest) set the floor: the keys at 6 pt (KEY_PANEL), 1.02
+line pitch, 'Trainable' flush right over 'params' (it overhung the key's right edge by 6 pt), 7 pt key lines, 2 / 1 pt
+from the left and bottom spines (KEY_MARGIN); margins and gaps trimmed (CAMERA_MARGINS), the titles 3 pt above the
+panels, the x label 1.5 pt under the ticks, the row titles 3 pt left of the tick labels drawn (the labels of ticks off
+the axis set them before, up to 10 pt further left); the figure 5.5 x 3.1 in (3.6 before): the shared y-axis .0050 to
+.80, about the data's own range (3.3e-4 to .85 before; the submitted figure .0056 to .77), the keys clear of every
+curve and key line. (Chosen from three approaches: one shared axis, an axis per row, free; the shared axis kept the
+rows comparable and left the least empty space for its key size.) And a y tick at 1 (John 12-22: "can we also add a
+ytick at 1"): the axis ends at CAMERA_YTOP = 1 (.80 before) and the figure is .1 in taller (3.2 in), so the curves keep
+their scale to 1%; the floor is .0049 (.0050 before).
 -> main/REPLICATION/figure_bin/compare_matched_params_loglog_joint_panels.png, _n1.png, _n1_no1k.png, _no500_no1k.png,
 param_control_b.pdf, param_control_b.svg (= _n1_no1k.png; John 11-10: "remove the 1k fully trained from the pdf and svg")
 The run logs and weights were on a desktop that is no longer available (12-17). Without them (no test logs under
@@ -136,6 +150,22 @@ SUB_RAMPS = (("Blues", .35, 1.), ("Reds", .3, .9))    # its rows' colours (Train
 # it printed at 4.5-5.8 pt). At 5.5 in a panel has no room for a 7 pt key: the six keys become one table under the
 # panels (key_grid), the height grows to SUB_CAMERA's
 SUB_CAMERA = (5.5, 3.15)                              # inches: the ICLR text width, unscaled
+# John 12-22: "With param_control_c i'd like to keep the legends in the panels themselves with the style the original
+# has": a key in each panel again, key_table as in the submission version ("Trainable" over "Widths / params", one line
+# per network, "width / params"), at SUB_FS["key_panel"] points; the panels taller (SUB_CAMERA_PANEL) so the y-axis can
+# drop far enough below the curves to keep them off the keys. CAMERA_KEYS = "table" gives the 12-17 version (key_grid).
+# Later (12-22, docstring): a compact key (KEY_PANEL, KEY_MARGIN) and trimmed margins (CAMERA_MARGINS) keep the axis at
+# the data's range in a shorter figure.
+CAMERA_KEYS = "panel"
+SUB_CAMERA_PANEL = (5.5, 3.2)                        # inches (12-22, later: 3.6 -> 3.1, + .1 for the tick at 1; docstring)
+SUB_FS["key_panel"] = 6.                             # points (6.5 before)
+KEY_PANEL = dict(pitch=1.02, hl=7, hgap=3, head_align="right", head_gap=.3)   # key_table's line pitch (x type size),
+#                                                       key line and its gap to the widths, 'Trainable' flush right, the
+#                                                       header's extra gap; points
+KEY_MARGIN = (2, 1)                               # the key's box from the panel's left and bottom spines, points
+CAMERA_MARGINS = (.57, .09, .275, .30, .10, .06)     # LM, RM, TM, BM, GX, GY with keys in the panels, inches
+CAMERA_TPAD, CAMERA_XLG = 3, 1.5                     # titles above the panels, x label under the tick labels, points
+CAMERA_YTOP = 1.                                     # the shared y-axis' top with keys in the panels (its tick at 1)
 
 
 PAPER_VALUES = os.path.join(cmp.DATA, "cache", "param_control_paper_values.npz")   # the paper's curves (docstring, 12-17)
@@ -227,16 +257,21 @@ def params_of(label):
     return re.search(r", ([\d.]+[kM]) trainable", label)[1]
 
 
-def key_table(ax, rows, head, fs, at=(.03, .02)):
+def key_table(ax, rows, head, fs, at=(.03, .02), pitch=1.15, hl=10, hgap=4, head_align="left", head_gap=1, margin=None):
     """a key as a small table with its lower-left corner at `at` (axes fraction): a line in the curve's colour, then
     'width / params', the slashes aligned (widths right-aligned before them, params left-aligned after), under the header
     'head[0] / head[1]' on the same slash (John 11-10), head[1] a text line per line break in it, the last beside head[0]
     and the others above it at the params' left edge (John 11-11: a narrower key; 11-13: head[0] on the last line);
     returns its artists; rows = (colour, width, params), the first on top; offsets in points, so the table keeps its
-    print size"""
+    print size. 12-22: pitch (line spacing, x fs), hl / hgap (the key line, its gap to the widths), head_align (the upper
+    header lines at the params' left edge, "left", or flush with their right end, "right"), head_gap (points between
+    the rows and the header); margin: (x, y) points from the panel's lower left corner to the key's box (its texts and
+    lines), in place of at"""
     fig = ax.figure
     r = fig.canvas.get_renderer()
-    pt = Affine2D().scale(1 / 72) + fig.dpi_scale_trans + ScaledTranslation(*at, ax.transAxes)
+    shift = Affine2D()                                                            # (margin: set once the key is drawn)
+    pt = shift + Affine2D().scale(1 / 72) + fig.dpi_scale_trans + ScaledTranslation(*(at if margin is None else (0, 0)),
+                                                                                    ax.transAxes)
 
     def wd(s):
         t = fig.text(0, 0, s, fontsize=fs)
@@ -244,10 +279,10 @@ def key_table(ax, rows, head, fs, at=(.03, .02)):
         t.remove()
         return w
 
-    hl, sp, sl = 10, wd("x") * .6, wd("/")                                        # handle length, space, slash width
-    xs = max(hl + 4 + max(wd(w) for _, w, _ in rows), wd(head[0]))                # the widths end here, the slash follows
+    sp, sl = wd("x") * .6, wd("/")                                                # space, slash width
+    xs = max(hl + hgap + max(wd(w) for _, w, _ in rows), wd(head[0]))             # the widths end here, the slash follows
     cols = ((xs, "right"), (xs + sp + sl / 2, "center"), (xs + 2 * sp + sl, "left"))
-    dy, base = 1.15 * fs, .25 * fs
+    dy, base = pitch * fs, .25 * fs
     kw = dict(transform=pt, fontsize=fs, va="baseline", clip_on=False)
     arts = []
     for i, (c, w, n) in enumerate(rows):                                          # the widest network last
@@ -256,9 +291,15 @@ def key_table(ax, rows, head, fs, at=(.03, .02)):
                                          solid_capstyle="butt", label="_key", clip_on=False)))
         arts += [ax.text(x, y, t, ha=ha, **kw) for (x, ha), t in zip(cols, (w, "/", n))]
     lines = head[1].split("\n")
-    low = len(rows) * dy + base + 1                                               # the header's last line
+    low = len(rows) * dy + base + head_gap                                        # the header's last line
     arts += [ax.text(x, low, t, ha=ha, **kw) for (x, ha), t in zip(cols, (head[0], "/", lines[-1]))]
-    arts += [ax.text(cols[2][0], low + i * dy, t, ha="left", **kw) for i, t in enumerate(lines[-2::-1], 1)]
+    hx = (cols[2][0], "left") if head_align == "left" else (cols[2][0] + wd(lines[-1]), "right")
+    arts += [ax.text(hx[0], low + i * dy, t, ha=hx[1], **kw) for i, t in enumerate(lines[-2::-1], 1)]
+    if margin is not None:                                                        # the key's box margin points from the
+        bb = [a.get_window_extent(r) for a in arts]                               # panel's lower left corner
+        p = ax.get_window_extent(r)
+        shift.translate((p.x0 - min(b.x0 for b in bb)) * 72 / fig.dpi + margin[0],
+                        (p.y0 - min(b.y0 for b in bb)) * 72 / fig.dpi + margin[1])
     return arts
 
 
@@ -310,11 +351,12 @@ def key_grid(fig, blocks, fs, top, center):
 
 
 def _hits(ax, pad=2, texts=None):
-    """texts in ax (the keys, the naive bound's label; or those given) whose box, padded by pad points, a curve passes
-    through"""
+    """texts in ax (the keys, the naive bound's label; or those given, 12-22: or the keys' lines) whose box, padded by pad
+    points, a curve passes through"""
     r = ax.figure.canvas.get_renderer()
     px = pad * ax.figure.dpi / 72
-    boxes = [(t.get_text(), t.get_window_extent(r).padded(px)) for t in (ax.texts if texts is None else texts) if t.get_text()]
+    boxes = [(t.get_text() if hasattr(t, "get_text") else "key line", t.get_window_extent(r).padded(px))
+             for t in (ax.texts if texts is None else texts) if not hasattr(t, "get_text") or t.get_text()]
     hit = []
     for ln in ax.get_lines():
         if ln.get_label().startswith("_"):
@@ -336,7 +378,10 @@ def _finish_submission(fig, axes, path, camera=False):
     fs = SUB_FS
     W, H = fig.get_size_inches()
     LM, RM, TM, BM, GX, GY = .68, .10, .34, .40, .10, .10                         # margins and gaps, inches
-    if camera:                                                                    # + key_grid's four lines and 6 pt of air
+    panel_keys = camera and CAMERA_KEYS == "panel"                                # (John 12-22: a key per panel again)
+    if panel_keys:
+        LM, RM, TM, BM, GX, GY = CAMERA_MARGINS
+    if camera and not panel_keys:                                                 # + key_grid's four lines and 6 pt of air
         BM += (4.86 * fs["key"] + 6) / 72
     pw, ph = (W - LM - RM - 2 * GX) / 3, (H - TM - BM - GY) / 2
     for i, row in enumerate(axes):
@@ -373,21 +418,25 @@ def _finish_submission(fig, axes, path, camera=False):
     bm, bj = r"$\mathbf{Marginal}$", r"$\mathbf{Joint}$"                        # bold (John 11-10): cmb10, as the text's cmr10
     for ax, t in zip(axes[0], (f"{bm} belief updating\n{bm} supervision", f"{bj} belief updating\n{bm} supervision",
                                f"{bj} belief updating\n{bj} supervision")):
-        ax.set_title(t, fontsize=fs["title"], pad=4, linespacing=1.15)
+        ax.set_title(t, fontsize=fs["title"], pad=CAMERA_TPAD if panel_keys else 4, linespacing=1.15)
     ys = np.concatenate([ln.get_ydata() for ax in axes.flat for ln in curves[ax]]).astype(float)
     ys = ys[np.isfinite(ys) & (ys > 0)]
     for ax, rows in keys:                                                         # at each panel's lower left (John 11-10)
         ax.set_autoscale_on(False)                                                # the keys' lines must not move the limits
-        if not camera:                                                            # camera: key_grid, below
+        if panel_keys:                                                            # 12-22: the compact key (docstring)
+            key_table(ax, rows, ("Widths", "Trainable\nparams"), fs["key_panel"], margin=KEY_MARGIN, **KEY_PANEL)
+        elif not camera:                                                          # camera, table keys: key_grid, below
             key_table(ax, rows, ("Widths", "Trainable\nparams"), fs["key"])
+    key_lines = {ax: [a for a in ax.lines if a.get_label() == "_key"] if panel_keys else [] for ax in axes.flat}
     h = 72 * ph                                                                   # a panel's height, points
     lo = ys.min() * (ys.min() / ys.max()) ** (SUB_YPAD / (h - 2 * SUB_YPAD))      # the shared y-axis (John 11-11): the data's
     while True:                                                                   # extremes SUB_YPAD points inside its ends;
         hi = ys.max() * (ys.max() / lo) ** (SUB_YPAD / (h - SUB_YPAD))            # the lower end drops while a curve passes
+        hi = max(hi, CAMERA_YTOP) if panel_keys else hi                           # (12-22: up to 1, for its tick)
         for ax in axes.flat:                                                      # within 2 pt of a key's text
             ax.set_ylim(lo, hi)
-        if lo < ys.min() / 100 or not any(_hits(ax) for ax in axes.flat):
-            break
+        if lo < ys.min() / 100 or not any(_hits(ax) or _hits(ax, 1.5, key_lines[ax]) for ax in axes.flat):
+            break                                                                 # (12-22: nor within 1.5 pt of a key line)
         lo /= SUB_YSTEP
     naive = next(ln for ln in axes[1, 0].get_lines() if ln.get_label().startswith("_") and ln.get_linestyle() == "--")
     axes[1, 0].text(.02, naive.get_ydata()[0] / 1.12, "Naive bound", fontsize=fs["key"], ha="left", va="top",   # once, under
@@ -395,18 +444,21 @@ def _finish_submission(fig, axes, path, camera=False):
     fig.canvas.draw()
     r = fig.canvas.get_renderer()
     inv = fig.transFigure.inverted()
-    x0 = min(inv.transform((t.get_window_extent(r).x0, 0))[0] for ax in axes[:, 0] for t in ax.get_yticklabels() if t.get_text())
+    lim = axes[0, 0].get_ylim()                                                   # (12-22, keys in the panels: the labels
+    x0 = min(inv.transform((tk.label1.get_window_extent(r).x0, 0))[0] for ax in axes[:, 0]   # drawn, inside the limits)
+             for tk in ax.yaxis.get_major_ticks()
+             if tk.label1.get_text() and (not panel_keys or lim[0] <= tk.get_loc() <= lim[1]))
     for ax, name in zip(axes[:, 0], ("Trained", "Echo")):
         p = ax.get_position()
         fig.text(x0 - 3 / 72 / W, p.y0 + p.height / 2, name, rotation=90, ha="right", va="center", fontsize=fs["row"],
                  fontfamily="cmb10")
     top, bot = axes[0, 0].get_position(), axes[1, 0].get_position()
-    fig.text(2 / 72 / W, (bot.y0 + top.y1) / 2, "Optimal $-$ Network Accuracy", rotation=90, ha="left", va="center",
+    fig.text(2 / 72 / W, (bot.y0 + top.y1) / 2, "Optimal $-$ Network accuracy", rotation=90, ha="left", va="center",
              fontsize=fs["label"])
     y0 = min(inv.transform((0, t.get_window_extent(r).y0))[1] for ax in axes[1] for t in ax.get_xticklabels() if t.get_text())
-    xl = fig.text((bot.x0 + axes[1, 2].get_position().x1) / 2, y0 - 2 / 72 / H, "Training Episode", ha="center",
-                  va="top", fontsize=fs["label"])
-    if camera:                                                                    # the keys: one table, 4 pt under the x label
+    xl = fig.text((bot.x0 + axes[1, 2].get_position().x1) / 2, y0 - (CAMERA_XLG if panel_keys else 2) / 72 / H,
+                  "Training episodes", ha="center", va="top", fontsize=fs["label"])
+    if camera and not panel_keys:                                                 # the keys: one table, 4 pt under the x label
         blocks = []
         for row, name in zip(axes, ("Trained", "Echo")):
             m, j, j2 = (dict(keys)[ax] for ax in row)                             # marginal, joint, joint belief updating
@@ -419,6 +471,8 @@ def _finish_submission(fig, axes, path, camera=False):
     for ax in axes.flat:
         for name in _hits(ax):
             print(f"  WARNING: a curve passes within 2 pt of the text {name!r}")
+        if _hits(ax, 1.5, key_lines[ax]):
+            print("  WARNING: a curve passes within 1.5 pt of a key line")
         bb = [(t.get_text(), t.get_window_extent(r)) for t in ax.texts if t.get_text()]
         for i, (s, b1) in enumerate(bb):
             for s2, b2 in bb[i + 1:]:
@@ -466,9 +520,12 @@ def figure(step=cmp.STEP, path=None, width_1k=True, n1=False, drop_trained=(), s
     if submission:
         plt.rcParams["mathtext.fontset"] = "cm"                                   # math in the text's typeface
         plt.rcParams["pdf.fonttype"] = 42                                         # PDF: TrueType fonts embedded, not Type 3
+    if camera:                                                                    # the layout measures its text with this: set
+        plt.rcParams["text.hinting"] = "no_hinting"                               # here, not left to a computer's matplotlibrc
     b = dict(np.load(cmp.BOUNDS_NPZ))
     J = b[f"{cmp.BOUND_KEY}_joint"][step - 1]
-    fig, axes = plt.subplots(2, 3, figsize=(SUB_CAMERA if camera else SUB_SIZE) if submission else (30, 10.4), sharex=True,
+    fig, axes = plt.subplots(2, 3, figsize=((SUB_CAMERA_PANEL if CAMERA_KEYS == "panel" else SUB_CAMERA) if camera else SUB_SIZE)
+                             if submission else (30, 10.4), sharex=True,
                              sharey=True)
     (t1, t2, t3), (e1, e2, e3) = axes                                             # rows: trained LSTMs, ESNs
     extra = [dict(pm.ESN2K)] if sv is not None or os.path.exists(os.path.join(cmp.DATA, pm.ESN2K["stem"] + "_net.pth")) else []
@@ -528,7 +585,7 @@ def figure(step=cmp.STEP, path=None, width_1k=True, n1=False, drop_trained=(), s
         at.set_title(title, fontsize=15)
     for ax in (t1, e1):
         pm._style(ax, J, b, step)
-        ax.set_ylabel("Optimal $-$ Network Accuracy")
+        ax.set_ylabel("Optimal $-$ Network accuracy")
     for ax in (t2, t3, e2, e3):
         pm._style(ax, J, b, step, label=False)
     if not submission:                                                            # John 11-10: not in the submission version

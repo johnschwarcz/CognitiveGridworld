@@ -36,7 +36,11 @@ Panel (a) comes from fig_fr_proxy_training.py's caches (build_big, build_dense: 
     python fig_fr_proxy.py [--rebuild]
     python fig_fr_proxy.py --big [--rebuild] [--vector]
     python fig_fr_proxy.py --paper        # the paper's Fig. 20 (paper_figure); without fr_proxy_big.npz it draws from
-                                          # fig_fr_proxy_big3_paper_values.npz (light: data_tools.py light-restore)
+                                          # fig_fr_proxy_big3_paper_values.npz and (b)'s maps from
+                                          # fig_fr_proxy_big3_example_maps.npz (light: data_tools.py light-restore)
+    python fig_fr_proxy.py --example-maps # those maps' values again (example_maps; 1 min on a CPU, archive's networks)
+    python fig_fr_proxy.py --paper --earlier   # its look before John's rounds of 12-19 to 12-23 (the exact file of 12-17:
+                                          # this script at commit 7c228e8)
 """
 import os, sys, argparse
 import numpy as np
@@ -232,7 +236,23 @@ A_TAG = ""                                                             # output-
 A_TITLE = "Early learning"                                             # panel (a)'s title
 C_DROP = (2493, 329)                                                   # one-row maps: examples left out (John 11-18)
 A_LEG = {}                                                             # panel (a) legend placement overrides
-A_LEG_TITLE = r"$D_{KL}(B^{\mathrm{Trained}}\,\|\,B^{\mathrm{Echo}})$ correlated with"   # John 11-18: math, one line
+KL_TEX = r"\mathcal{D}_{\mathrm{KL}}"                                   # the KL symbol as the paper writes it (text and
+                                                                       # captions, 12-20); r"D_{KL}" gives v8's labels
+A_LEG_TITLE = "$" + KL_TEX + r"(B^{\mathrm{Trained}}\,\|\,B^{\mathrm{Echo}})$ correlated with"   # John 11-18: math, one line
+B_UNIT = ""                                                            # unit on the correspondence panel's axes: none
+                                                                       # (John 12-20, after the ticks); " (nats)" = v11
+B_TICKS = True                                                         # its axes with a labelled tick at each decade (John
+                                                                       # 12-20: "clear that panels a and b are different
+                                                                       # axes"); False = v10
+B_TICK_KEEP = True                                                     # ... with its box as big as without them (John 12-20:
+                                                                       # "keep the actual panel of data as big as it was
+                                                                       # before"): their room comes from (c)'s width; False:
+                                                                       # the box like (c)'s (v11, v12)
+B_TICK_FS, B_TICK_LEN, B_TICK_PAD = 5.5, 1.2, .8                       # those tick labels (pt, smaller than the 7 pt elsewhere),
+B_TICK_FMT = "plain"                                                   # tick length and pad; "plain": 0.1, 1, 10; "pow": 10^k
+B_YT = .157                                                            # B_TICK_KEEP: the y tick labels' room (layout in)
+B_XLAB_DROP = .03                                                      # ... and its x label this much lower (layout in), clear
+                                                                       # of its x tick labels
 A_LABELS = {EARLY_R: "Factorization Regret", "count": "Observation count"}  # spelled out (John 11-18)
 A_CURVES = (EARLY_R, "count")                                          # (EARLY_R,): without the count curve
 A_YMAX = 1.                                                            # panel (a)'s R^2 axis top
@@ -261,7 +281,32 @@ B_TITLE = "Divergence correspondence"                                  # the his
 SAVE_TIGHT = False                                                     # crop the empty margins when saving
 PRINT_W = None                                                         # camera-ready: the saved width (in) at print size
 PRINT_PT = dict(tick=7, label=8, title=8.5, legend=7, letter=9)        # ... and the type then, points as printed
-C_TITLE = "Representative contexts"                                    # the maps' title (John 11-18)
+C_TITLE = "Representative examples"                                    # the maps' title (John 12-19: "change 'representative
+                                                                        # contexts' to 'representative examples'"; 11-18: contexts)
+C_VMIN = None                                                           # the maps' lowest colour, nats (None: the 2nd percentile
+                                                                        # of the maps shown)
+C_SMOOTH = 0.                                                           # C_FILL "smooth": the surface blurred further, a Gaussian of
+                                                                        # this s.d. in cells (John 12-19: "we can smooth a bit more";
+                                                                        # 0: exactly through every edge's value)
+C_BOX_STYLE = dict(edgecolor="0.72", linewidth=.6, facecolor="none", linestyle="-", rounding=.05)   # the border's look (John
+                                                                        # 12-19: "a bit more noticeable ... experiment ... line properties")
+A_PA_PAPER = 1.85                                                       # paper_figure: the width of the R^2 panel (in, before the
+                                                                        # print shrink; John 12-19: "panel c can be made a bit more thin")
+C_CB_LABEL = "Divergence (nats)"                                       # the maps' colour bar (John 12-19; "nats" lowercase
+                                                                       # as in the paper, 12-20)
+C_RC_BOTH = False                                                      # r_c under both rows of maps (John 12-19: "i wanted r_c labels
+                                                                        # in both rows"): between the rows and under the bottom one
+C_RC_MID, C_RC_MV = False, .22                                          # r_c between the example rows, not under the maps (John 12-19:
+                                                                        # "fit the r_c xlabel into the space in between the rows"): the
+                                                                        # rows that far apart, the maps down to the x-label line
+C_BOX_RC, C_BOX_RG = False, False                                     # the border around the r_c labels under its maps too (the top
+                                                                        # row's r_c then as far under its maps as the bottom row's), and
+                                                                        # around the r_g labels (John 12-20: "increase the space between
+                                                                        # the examples ... play around polishing")
+C_BOX, C_BOX_PAD, C_BOX_MV = False, .035, .17                          # a thin rounded border around each example's pair of maps
+                                                                        # (John 12-19: "a slight border around each pair to convey that
+                                                                        # there are 2 examples"): its padding, and the gap between the
+                                                                        # example rows then (in; MV, .07, otherwise)
 REP_CACHES = [os.path.join(ROOT, "main", "DATA", "experimental", "fr_proxy", f"fr_proxy_training_rep{r}.npz")
               for r in range(1, 9)]                                    # fig_fr_proxy_training.build_replicate(1..8)
 A_RUNS = "mean"                                                        # panel (a): "mean" = the original run and its
@@ -687,20 +732,128 @@ def _edge_grid(ax, vals, cm, norm, size_in):
 
 
 STYLE_C = "edges"                                                       # panel (c): "dots" or "warped"
+C_FILL = None                                                           # the maps without the lattice's holes (John
+                                                                        # 12-19: "making the grid without any holes"):
+                                                                        # "holes": each square between four states
+                                                                        # filled with the mean of its four edges, under
+                                                                        # the edges; "cells": each state a square tile,
+                                                                        # no edges (from the stored edge levels, a
+                                                                        # state's level fitted by least squares: an
+                                                                        # edge's level = the mean of its two states');
+                                                                        # "smooth" (John 12-19: "keep things simple ...
+                                                                        # just smoothly interpolate"): one smooth surface
+                                                                        # through every edge's value at its midpoint (a
+                                                                        # thin-plate spline, exact there), no edges
+
+
+def _lattice_edges(R_=10):
+    """_edge_grid's edges, in its order: (state, state) pairs, a state = g * R_ + c"""
+    idx = {(g, c): g * R_ + c for g in range(R_) for c in range(R_)}
+    return np.array([(k, idx[(g + dg, c + dc)]) for (g, c), k in idx.items() for dg, dc in ((1, 0), (0, 1))
+                     if (g + dg, c + dc) in idx])
+
+
+def _fill_grid(ax, mode, cm, norm, edge_vals=None, state_vals=None, R_=10):
+    """C_FILL for one map: "holes" (the (R_-1)^2 squares between states, each the mean of its four edges' values,
+    drawn under the edges) or "cells" (the R_^2 states as touching tiles; with only edge values, each state's value
+    fitted to them by least squares, an edge = the mean of its two states). edge_vals: the edges' values (in norm's
+    units: the stored FR_CMAP levels with Normalize(0, 255), or nats); state_vals: the states' (nats), when known"""
+    E = _lattice_edges(R_)
+    if state_vals is not None and edge_vals is None:
+        edge_vals = (state_vals[E[:, 0]] + state_vals[E[:, 1]]) / 2
+    if mode == "smooth":                                                   # through the edges' midpoints
+        from scipy.interpolate import RBFInterpolator
+        cells = np.array([(c, g) for g in range(R_) for c in range(R_)], float)   # x = r_c, y = r_g
+        mid = (cells[E[:, 0]] + cells[E[:, 1]]) / 2
+        logv = state_vals is not None                                      # nats on a log scale: interpolate logs
+        v = np.log(np.asarray(edge_vals, float)) if logv else np.asarray(edge_vals, float)
+        f = RBFInterpolator(mid, v, kernel="thin_plate_spline")
+        n = 24 * R_ + 1                                                    # samples over the square, clamped to the
+        g_ = np.linspace(-.5, R_ - .5, n)                                  # lattice outside it (the outer half cell
+        X, Y = np.meshgrid(np.clip(g_, 0, R_ - 1), np.clip(g_, 0, R_ - 1))   # repeats its border)
+        Z = f(np.c_[X.ravel(), Y.ravel()]).reshape(n, n)
+        if C_SMOOTH > 0:                                                   # smoother still (in the colour scale's units)
+            from scipy.ndimage import gaussian_filter
+            Z = gaussian_filter(Z, C_SMOOTH * (n - 1) / R_, mode="nearest")
+        Z = np.exp(Z) if logv else np.clip(Z, norm.vmin, norm.vmax)
+        for c_ in list(ax.collections):                                    # the surface only, no edges
+            c_.remove()
+        ax.imshow(Z, extent=(-.5, R_ - .5, -.5, R_ - .5), origin="lower", cmap=cm, norm=norm, interpolation="bilinear",
+                  zorder=2)
+        ax.set_xlim(-.5, R_ - .5), ax.set_ylim(-.5, R_ - .5)
+        return Z
+    if mode == "holes":
+        pos = {tuple(sorted(e)): k for k, e in enumerate(E.tolist())}
+        H = np.empty((R_ - 1, R_ - 1))
+        for g in range(R_ - 1):
+            for c in range(R_ - 1):
+                s0, s1, s2, s3 = g * R_ + c, g * R_ + c + 1, (g + 1) * R_ + c, (g + 1) * R_ + c + 1
+                H[g, c] = np.mean([edge_vals[pos[tuple(sorted(p))]] for p in ((s0, s1), (s2, s3), (s0, s2), (s1, s3))])
+        ax.pcolormesh(np.arange(R_), np.arange(R_), H, cmap=cm, norm=norm, edgecolors="face", linewidth=.3, zorder=2)
+        for c_ in ax.collections:                                          # square line ends: straight outer
+            if hasattr(c_, "set_capstyle") and c_.__class__.__name__ == "LineCollection":   # border, no
+                c_.set_capstyle("projecting")                              # scallops
+        return H
+    if state_vals is None:                                                 # states from the edges: A s = edges
+        A = np.zeros((len(E), R_ * R_))
+        A[np.arange(len(E)), E[:, 0]] = .5
+        A[np.arange(len(E)), E[:, 1]] = .5
+        state_vals, *_ = np.linalg.lstsq(A, np.asarray(edge_vals, float), rcond=None)
+        res = A @ state_vals - edge_vals
+        print(f"   cells from edges: residual rms {np.sqrt(np.mean(res ** 2)):.2f}, max {np.abs(res).max():.2f} "
+              f"(edge units)")
+        state_vals = np.clip(state_vals, norm.vmin, norm.vmax)
+    for c_ in list(ax.collections):                                        # the tiles only, no edges
+        c_.remove()
+    ax.pcolormesh(np.arange(R_ + 1) - .5, np.arange(R_ + 1) - .5, np.asarray(state_vals).reshape(R_, R_), cmap=cm,
+                  norm=norm, edgecolors="face", linewidth=.3, zorder=2)
+    ax.set_xlim(-.5, R_ - .5), ax.set_ylim(-.5, R_ - .5)
+    return state_vals
 
 
 def _example_cmap(S_ex):
-    """the paper's FR colour map (plotting_helpers.FR_CMAP: grey, peach, red, dark red) on a log scale from the 2nd to
-    the 98th percentile of the maps shown, the rest in the end triangles (John 11-18: "use this color map")"""
+    """the paper's FR colour map (plotting_helpers.FR_CMAP: grey, peach, red, dark red) on a log scale from the 2nd (C_VMIN,
+    if set) to the 98th percentile of the maps shown, the rest in the end triangles (John 11-18: "use this color map")"""
     from matplotlib.colors import LogNorm
     from plotting_helpers import FR_CMAP
     cm = FR_CMAP.copy()
     cm.set_under(FR_CMAP(0.)); cm.set_over(FR_CMAP(1.))
     lo_, hi_ = np.percentile(S_ex, [2, 98])
-    return cm, LogNorm(lo_, hi_)
+    return cm, LogNorm(C_VMIN or lo_, hi_)
 
 
 PAPER_VALUES = os.path.join(ROOT, "main", "DATA", "experimental", "fr_proxy", "fig_fr_proxy_big3_paper_values.npz")
+EXAMPLE_MAPS = os.path.join(os.path.dirname(PAPER_VALUES), "fig_fr_proxy_big3_example_maps.npz")
+
+
+def _example_map(EP, threads=2):
+    """environment EP's two maps in nats, FR and the network divergence -> (2, 100): build_big's trajectories (100 states x 50,
+    seed BIG_STREAM0 + EP), both networks replayed on the CPU; means of the two variables, the 30 steps and the 50 trajectories"""
+    import plot_fig1c_all as F
+    rec = F.record()                                                       # (the table comes back from the harvest's seeds)
+    L, g = F.env_side([EP, EP], F._gridworld(2))["ep_joint_likelihood"][0], int(rec["ep_goal_ind"][EP])
+    gi, (obs, cell_of) = [g, 1 - g], F.cell_streams(L, g, F.SCAN_CELLS, F.SCAN_M, BIG_STREAM0 + EP)
+    Z = np.repeat(np.asarray(rec["ep_active_Z"][EP:EP + 1]), len(obs), 0)
+    lT, lE = (replay_log(F, k, obs, Z, threads=threads)[:, :, gi] for k in ("trained", "echo"))
+    return np.array([np.bincount(cell_of, q.mean((1, 2)), 100) / np.bincount(cell_of)
+                     for q in (F.fr_streams(obs, L)[..., gi], _kl(np.exp(lT), lE))])
+
+
+def example_maps():
+    """panel (b)'s maps in nats -> EXAMPLE_MAPS, without BIG: _example_map of the paper figure's two environments, at the same time.
+    Checked against the submitted figure: every edge must fall on the colour level that PAPER_VALUES holds for it"""
+    from concurrent.futures import ProcessPoolExecutor
+    from multiprocessing import get_context
+    V, E = np.load(PAPER_VALUES), _lattice_edges()
+    with ProcessPoolExecutor(2, mp_context=get_context("spawn")) as pool:
+        S = np.array(list(pool.map(_example_map, V["eps"].tolist())))      # (environment, Bayes / Network, state)
+    lo, hi = np.log(np.percentile(S, [2, 98]))
+    level = np.clip(256 * (np.log((S[..., E[:, 0]] + S[..., E[:, 1]]) / 2) - lo) / (hi - lo), 0, 255).astype(int)
+    off = np.abs(level - V["edge_level"])
+    print(f"example maps: {(off == 0).sum()} of {off.size} edges on the submitted figure's colour level, largest distance {off.max()}")
+    assert off.max() <= 1
+    np.savez_compressed(EXAMPLE_MAPS, nats=S, eps=V["eps"], provenance="fig_fr_proxy.py --example-maps (2026-12-23). nats (environment "
+                        "eps, Bayes | Network, state r_g * 10 + r_c): " + " ".join(_example_map.__doc__.split()))
 
 
 def _paper_values(final):
@@ -708,15 +861,19 @@ def _paper_values(final):
     12-17 (BIG and the training caches were on a desktop that is no longer available; the file's "provenance" says what
     each field is). The histogram as colour levels (Normalize(0, max) puts level k back on viridis level k), the maps'
     edges as FR_CMAP levels (big_figure3 colours them directly; S_ex then only sets the tickless colour bar), the
-    curves with their SEM bands. paper_figure's settings only."""
+    curves with their SEM bands. paper_figure's settings only. With C_VMIN, the maps' own values (EXAMPLE_MAPS)"""
     V = np.load(PAPER_VALUES)
     lo, hi = B_LIM
     bins = np.logspace(np.log10(lo), np.log10(hi), int(round(B_BPD * np.log10(hi / lo))) + 1)
     if final or B_NORM != "linear" or E_MAX != V["E"][-1] or not np.allclose(bins, V["bins"]):
         raise FileNotFoundError(f"{BIG} is missing, and {PAPER_VALUES} holds paper_figure's values only")
-    return dict(H=2. * V["hist_level"] + 1, bins=bins, S_ex=np.tile(np.logspace(-1, 1, 100), (2, 2, 1)),
-                eps=[int(e) for e in V["eps"]], E=V["E"], edge_levels=V["edge_level"],
-                curves={EARLY_R: (V["r2_fr"], V["r2_fr_sem"]), "count": (V["r2_count"], V["r2_count_sem"])})
+    D = dict(H=2. * V["hist_level"] + 1, bins=bins, S_ex=np.tile(np.logspace(-1, 1, 100), (2, 2, 1)),
+             eps=[int(e) for e in V["eps"]], E=V["E"], edge_levels=V["edge_level"],
+             curves={EARLY_R: (V["r2_fr"], V["r2_fr_sem"]), "count": (V["r2_count"], V["r2_count_sem"])})
+    if C_VMIN is not None:                                                 # (the levels belong to the scale of 11-18)
+        D["S_ex"] = np.load(EXAMPLE_MAPS)["nats"]
+        del D["edge_levels"]
+    return D
 
 
 def _big3_inputs(final):
@@ -747,6 +904,27 @@ def _big3_inputs(final):
     ex = [e for e in (eT[0], eA[0], eT[1], eA[1]) if int(Z["eps"][e]) not in C_DROP]
     E, curves = early_series(final)
     return dict(H=H, bins=bins, S_ex=S[ex], eps=[int(Z["eps"][e]) for e in ex], E=E, curves=curves)
+
+
+def vector_bar(cb):
+    """a colour bar's fill as shapes: one per colour, each from where its colour begins to the bar's end, under all later ones, so that no
+    viewer shows seams (matplotlib draws it as a picture; John 12-22: "make sure that everything is high quality")"""
+    from matplotlib.collections import PolyCollection
+    m = cb.solids
+    m.update_scalarmappable()
+    q, c = np.asarray(m.get_coordinates()), m.get_facecolor()              # the slices' corners (n + 1, 2, 2), their colours
+    m.remove()
+    cb.ax.add_collection(PolyCollection([(a[0], a[1], q[-1, 1], q[-1, 0]) for a in q[:-1]], facecolors=c, edgecolors="none"), autolim=False)
+
+
+def vector_cells(ax, xb, yb, C, cmap, norm):
+    """a heat map (C[row, column] between the edges yb, xb) as shapes: a rectangle per cell, each reaching a little (.3 of a cell) under its
+    right and upper neighbours (no seams)"""
+    from matplotlib.collections import PolyCollection
+    ny, nx = C.shape
+    (x0, x1), (y0, y1) = ((b[:-1], np.append(b[1:-1] + .3 * np.diff(b)[1:], b[-1])) for b in (np.asarray(xb), np.asarray(yb)))
+    ax.add_collection(PolyCollection([[(x0[i], y0[j]), (x1[i], y0[j]), (x1[i], y1[j]), (x0[i], y1[j])] for j in range(ny) for i in range(nx)],
+                                     facecolors=cmap(norm(C)).reshape(-1, 4), edgecolors="none", zorder=0), autolim=False)
 
 
 def big_figure3(vector=False, final=False, style=None):
@@ -805,21 +983,29 @@ def big_figure3(vector=False, final=False, style=None):
                                                                       A_TOP, .09, .37, .14, .22)
     BOT += .06 if PRINT_W else 0.                                          # camera-ready: room for the 9 pt letters
     PS = A_PH if BOX_ALIGN else 1.36                                       # (a)'s height; tops of (a), (b), (c) at BOT + PS
-    PB = PS if BOX_ALIGN and not B_FILL else PS + XL - XB                  # (b): no tick labels, so it reaches its x label
+    B_SMALL = B_TICKS and not B_TICK_KEEP                                  # the box like (c)'s (v11, v12)
+    PB = PS if (BOX_ALIGN and not B_FILL) or B_SMALL else PS + XL - XB     # (b): no tick labels, so it reaches its x label
+    PB_IN = XL - XB if B_SMALL and BOX_ALIGN and B_FILL else 0.           # B_SMALL: its box like (c)'s, the same right edge
+    if B_TICKS and B_TICK_KEEP:                                            # the box as before; the tick labels' room from (c)
+        PB_IN, PA = B_YT, PA - B_YT
     yb0 = BOT + PS - PB
     nC = len(eps_ex)
     ncol, nrow = (2, nC) if C_SWAP else (nC, 2)                            # C_SWAP: examples as rows
     CL = .17 if C_SWAP and not BOX_ALIGN else 0.                           # room for the Bayes | Network labels
     G2 = .34 if C_SWAP else G2                                             # no rotated row labels then
+    MV = C_RC_MV if (C_RC_MID or C_RC_BOTH) else (C_BOX_MV if C_BOX else MV)   # C_BOX: room between the examples' borders (and r_c)
+    CBG_M = CBG + (C_BOX_PAD if C_BOX else 0.)                             # the maps' colour bar, clear of a border
     MS = (PS - CL + (0. if BOX_ALIGN and not B_FILL else XL - (RCL if BOX_ALIGN else RC)) - (nrow - 1) * MV) / nrow
+    if C_RC_MID and not C_RC_BOTH and BOX_ALIGN and B_FILL:                # the maps down to the x-label line (their border
+        MS = (PS - CL + XL - (C_BOX_PAD if C_BOX else 0.) - (nrow - 1) * MV) / nrow   # just above it)
                                                                            # BOX_ALIGN: the maps span the boxes' height;
                                                                            # B_FILL: down to the shared x-label line
     Hh = BOT + PS + TOP
     if A_LAST:                                                             # histogram | maps | R^2 curves
-        xb = .42                                                           # room for (b)'s y label
+        xb = .42 + PB_IN                                                   # room for (b)'s y label (and tick labels)
         xc = xb + PB + CBG
         xm = xc + CB + CBL + (G2 if GAP_AB is None else GAP_AB)            # GAP_AB / GAP_BC: John 11-18, tighter gaps
-        xa = xm + ncol * MS + (ncol - 1) * MG + CBG + CB + .22 + GAP_BC    # the Nats label, then (a)'s y axis
+        xa = xm + ncol * MS + (ncol - 1) * MG + CBG_M + CB + .22 + GAP_BC  # the Nats label, then (a)'s y axis
         W = xa + PA + .22                                                  # (a)'s last tick label
     else:
         fixed = LM + PA + G1 + CBG + CB + CBL + G2 + (ncol - 1) * MG + CBG + CB + .22
@@ -867,20 +1053,31 @@ def big_figure3(vector=False, final=False, style=None):
     Hb = H if B_SWAP else H.T                                              # H[FR bin, network bin]
     from matplotlib.colors import Normalize
     nrm = LogNorm(B_VMIN, H.max()) if B_NORM == "log" else Normalize(0, H.max())   # B_NORM "linear": John's comparison
-    pm = ab.pcolormesh(bins, bins, np.where(Hb > 0, Hb, B_VMIN / 2) if B_NORM == "log" else Hb, cmap=cmap, norm=nrm,
-                       rasterized=True)
+    pm = plt.cm.ScalarMappable(norm=nrm, cmap=cmap)
+    vector_cells(ab, bins, bins, np.where(Hb > 0, Hb, B_VMIN / 2) if B_NORM == "log" else Hb, cmap, nrm)
     ab.set(xscale="log", yscale="log", xlim=(lo, hi), ylim=(lo, hi))
-    ab.tick_params(which="both", left=False, bottom=False, labelleft=False, labelbottom=False)  # John 11-18
-    lab_fr, lab_net = (r"$D_{KL}(B^{\mathrm{Joint}}\,\|\,B^{\mathrm{Naive}})$",
-                       r"$D_{KL}(B^{\mathrm{Trained}}\,\|\,B^{\mathrm{Echo}})$")
+    if B_TICKS:                                                            # a labelled tick at each decade, no minor ticks
+        for ax_ in (ab.xaxis, ab.yaxis):
+            ax_.set_major_locator(mt.LogLocator(base=10, numticks=12))
+            ax_.set_minor_locator(mt.NullLocator())
+            if B_TICK_FMT == "plain":
+                ax_.set_major_formatter(mt.FuncFormatter(lambda v, _: f"{v:g}"))
+        if B_TICK_KEEP:
+            ab.tick_params(which="major", labelsize=B_TICK_FS, length=B_TICK_LEN, pad=B_TICK_PAD)
+    else:
+        ab.tick_params(which="both", left=False, bottom=False, labelleft=False, labelbottom=False)  # John 11-18
+    lab_fr, lab_net = ("$" + KL_TEX + r"(B^{\mathrm{Joint}}\,\|\,B^{\mathrm{Naive}})$" + B_UNIT,
+                       "$" + KL_TEX + r"(B^{\mathrm{Trained}}\,\|\,B^{\mathrm{Echo}})$" + B_UNIT)
     ab.set_xlabel(lab_net if B_SWAP else lab_fr)
     ab.set_ylabel(lab_fr if B_SWAP else lab_net)
     ab.spines[["top", "right"]].set_visible(True)
-    for ax_, y_ in ((aa, -XL / PSa), (ab, -XB / PB if BOX_ALIGN else (BOT - XL - yb0) / PB)):   # x-label baselines
+    for ax_, y_ in ((aa, -XL / PSa), (ab, (BOT - XL - yb0) / PB if B_SMALL or not BOX_ALIGN
+                                      else -(XB + (B_XLAB_DROP if B_TICKS and B_TICK_KEEP else 0.)) / PB)):   # x-label baselines
         ax_.xaxis.set_label_coords(.5, y_)
         ax_.xaxis.label.set_va("baseline")
     cax = fig.add_axes([xc / W, yb0 / Hh, CB / W, PB / Hh])
     cb = fig.colorbar(pm, cax=cax, extend="neither" if B_UNDER == "min" else "min", extendfrac=.05)
+    vector_bar(cb)
     cb.set_label("Density" if B_NORM == "linear" else "Counts", labelpad=2)
     cb.set_ticks([])                                                       # John 11-18: no tick labels
     cb.minorticks_off()
@@ -888,7 +1085,7 @@ def big_figure3(vector=False, final=False, style=None):
     cb.outline.set_linewidth(.5)
     cm, norm = _example_cmap(S_ex)
     top_c = BOT + PS - CL                                                  # the maps' top
-    map_axes = []
+    map_axes, rc_texts, rg_labels = [], {}, {}
     for i in range(nC):
         for j in range(2):                                                 # j: Bayes, Network
             col, row = (j, i) if C_SWAP else (i, j)
@@ -902,13 +1099,25 @@ def big_figure3(vector=False, final=False, style=None):
                 if "edge_levels" in D:                                     # _paper_values: the edges' stored levels
                     a.collections[-1].set_norm(Normalize(0, 255))          # (level k -> FR_CMAP level k)
                     a.collections[-1].set_array(D["edge_levels"][i, j].astype(float))
+                if C_FILL:                                                 # without the lattice's holes
+                    if "edge_levels" in D:
+                        _fill_grid(a, C_FILL, cm, Normalize(0, 255), edge_vals=D["edge_levels"][i, j].astype(float))
+                    else:
+                        _fill_grid(a, C_FILL, cm, norm, state_vals=S_ex[i, j])
             else:
                 _dot_lattice(a, S_ex[i, j], cm, norm, MS)
-            if row == nrow - 1:                                            # on (a) and (b)'s x-label baseline
-                fig.text((x0 + MS / 2) / W, (BOT - (RCL if BOX_ALIGN and not B_FILL else XL)) / Hh, "$r_c$", ha="center",
-                         va="baseline", fontsize=FS)
+            if C_BOX_RC and C_RC_BOTH and C_SWAP and row < nrow - 1:          # under its maps as far as the bottom row's
+                rc_off = (top_c - nrow * MS - (nrow - 1) * MV) - (BOT - (RCL if BOX_ALIGN and not B_FILL else XL))
+                rc_texts.setdefault(row, []).append(fig.text((x0 + MS / 2) / W, (y0 - rc_off) / Hh, "$r_c$", ha="center", va="baseline",
+                                                             fontsize=FS))
+            elif (C_RC_MID or C_RC_BOTH) and C_SWAP and row == 0 and nrow > 1:   # r_c between the rows
+                fig.text((x0 + MS / 2) / W, (y0 - MV / 2) / Hh, "$r_c$", ha="center", va="center", fontsize=FS)
+            if row == nrow - 1 and (C_RC_BOTH or not C_RC_MID):            # on (a) and (b)'s x-label baseline
+                rc_texts.setdefault(row, []).append(fig.text((x0 + MS / 2) / W, (BOT - (RCL if BOX_ALIGN and not B_FILL else XL)) / Hh,
+                                                             "$r_c$", ha="center", va="baseline", fontsize=FS))
             if col == 0:
-                a.set_ylabel("$r_g$", labelpad=2, rotation=0, va="center", ha="right")
+                a.set_ylabel("$r_g$", labelpad=2 + (C_BOX_PAD * 72 + 1.5 if C_BOX and not C_BOX_RG else 0), rotation=0, va="center", ha="right")
+                rg_labels[row] = a.yaxis.label
             if C_SWAP and row == 0:                                        # column labels above the maps
                 fig.text((x0 + MS / 2) / W, (BOT + PS + TP if BOX_ALIGN else top_c + .04) / Hh, ("Bayes", "Network")[j],
                          ha="center", va="baseline", fontsize=FS)          # BOX_ALIGN: in the title band
@@ -916,6 +1125,18 @@ def big_figure3(vector=False, final=False, style=None):
                 fig.text((xm - .2) / W, (y0 + MS / 2) / Hh, ("Bayes", "Network")[j], rotation=90, ha="right",
                          va="center", fontsize=FS)
     x_end = xm + ncol * MS + (ncol - 1) * MG
+    boxes = []
+    if C_BOX:                                                              # each example's pair in a thin rounded border
+        from matplotlib.patches import FancyBboxPatch
+        yb_ = top_c - nrow * MS - (nrow - 1) * MV                          # the maps' bottom
+        for i in range(nC):
+            y0 = top_c - (i + 1) * MS - i * MV if C_SWAP else yb_
+            x0, w_, h_ = (xm, x_end - xm, MS) if C_SWAP else (xm + i * (MS + MG), MS, top_c - yb_)
+            st = dict(C_BOX_STYLE); rnd = st.pop("rounding")
+            pb = FancyBboxPatch(((x0 - C_BOX_PAD) / W, (y0 - C_BOX_PAD) / Hh), (w_ + 2 * C_BOX_PAD) / W, (h_ + 2 * C_BOX_PAD) / Hh,
+                                boxstyle=f"round,pad=0,rounding_size={rnd / W}" if rnd else "square,pad=0", mutation_aspect=W / Hh,
+                                transform=fig.transFigure, zorder=0, **st)
+            fig.add_artist(pb); boxes.append((i, pb))
     titles = ((xa, PA, A_TITLE), (xb, PB, B_TITLE), (xm, x_end - xm, C_TITLE))
     FTI = PRINT_PT["title"] if PRINT_W else FS
     if BOX_ALIGN:                                                          # titles top-aligned, lines LH apart; (b)'s
@@ -928,9 +1149,10 @@ def big_figure3(vector=False, final=False, style=None):
         for x0, w, t in titles:
             fig.text((x0 + w / 2) / W, (BOT + PS + TP) / Hh, t, ha="center", va="baseline", fontsize=FTI)  # one baseline
     yb = top_c - nrow * MS - (nrow - 1) * MV
-    cax2 = fig.add_axes([(x_end + CBG) / W, yb / Hh, CB / W, (top_c - yb) / Hh])
+    cax2 = fig.add_axes([(x_end + CBG_M) / W, yb / Hh, CB / W, (top_c - yb) / Hh])
     cb2 = fig.colorbar(plt.cm.ScalarMappable(cmap=cm, norm=norm), cax=cax2, extend="both", extendfrac=.04)
-    cb2.set_label("Nats", labelpad=2)
+    vector_bar(cb2)
+    cb2.set_label(C_CB_LABEL, labelpad=2)
     cb2.set_ticks([])
     cb2.minorticks_off()
     cb2.ax.tick_params(labelsize=FT, length=0)
@@ -957,19 +1179,38 @@ def big_figure3(vector=False, final=False, style=None):
         for a in map_axes:
             for c in a.collections:
                 c.set_linewidth(np.asarray(c.get_linewidth()) * k)
+        for _, pb in boxes:                                                # the borders' lines too
+            pb.set_linewidth(pb.get_linewidth() * k)
+    if boxes and (C_BOX_RC or C_BOX_RG):                                   # borders out to the labels they hold (their size
+        fig.draw_without_rendering(); inv = fig.transFigure.inverted()     # as printed, after the shrink)
+        for i, pb in boxes:
+            x0_, y0_, w_, h_ = pb.get_x(), pb.get_y(), pb.get_width(), pb.get_height()
+            if C_BOX_RC and i in rc_texts:
+                yl = min(t.get_window_extent().transformed(inv).y0 for t in rc_texts[i]) - C_BOX_PAD / Hh
+                h_, y0_ = h_ + (y0_ - yl), yl
+            if C_BOX_RG and i in rg_labels:
+                xl = rg_labels[i].get_window_extent().transformed(inv).x0 - C_BOX_PAD / W
+                w_, x0_ = w_ + (x0_ - xl), xl
+            pb.set_bounds(x0_, y0_, w_, h_)
     out = fig_path(f"fig_fr_proxy_big3{dict(warped='w', edges='e').get(style, '')}{'_T' if final else ''}{A_TAG}.png")
     tight = {"bbox_inches": "tight", "pad_inches": pad} if SAVE_TIGHT else {}   # SAVE_TIGHT: no empty margins
     fig.savefig(out, dpi=dpi, **tight)
     if vector:
         for ext in ("pdf", "svg"):
-            fig.savefig(out[:-3] + ext, **tight, **({"dpi": dpi} if PRINT_W else {}))   # the rasters (histogram)
+            fig.savefig(out[:-3] + ext, **tight, **({"dpi": 1600} if PRINT_W else {}))   # the smooth maps' resolution
     print(out, f"squares {MS:.2f} in; right edge {x_end + CBG + CB:.2f} in; examples", eps_ex)
 
 
 GAP_AB_PAPER, GAP_BC_PAPER = .22, .44                                  # the tighter gaps of paper_figure
 
 
-def paper_figure(vector=True):
+POLISHED = dict(C_FILL="smooth", C_SMOOTH=.4, C_RC_BOTH=True, C_RC_MV=.30, C_BOX=True,     # paper_figure's look since John's rounds
+                C_BOX_STYLE=dict(edgecolor="0.62", linewidth=.6, facecolor="0.93", linestyle="-", rounding=.07),   # of 12-19 to 12-23
+                GAP_AB_PAPER=.36, GAP_BC_PAPER=.52, A_PA_PAPER=1.63,       # (v13: smooth maps in shaded cards, wider gaps, thinner (c))
+                C_VMIN=.07)                                                # (12-23: colours from .07 nats, was .12: less of the maps gray)
+
+
+def paper_figure(vector=True, polished=True):
     """John 11-18 ~19:40 ET, the version he picked ("let's go with this version"), then polished until ~21:45 ET:
     (a) the density of every step of the fully trained pair (FR on y against the network divergence on x, linear
     density colour, plain viridis, axes 10^-1.5 to 10^1.75 nats: 3.4% of steps outside), (b) two representative contexts
@@ -981,10 +1222,13 @@ def paper_figure(vector=True):
     size (PRINT_W: the saved PDF is 5.5 in, the ICLR \\textwidth, for width=\\textwidth at scale 1) with the type at
     PRINT_PT (7 / 8 / 8.5 / 9 pt; it printed at 4.2-7.6 pt, scaled by 0.80); the layout, curves and map edges shrink as
     before, the histogram is rasterized at 400 dpi; the legend title in two lines (at 7 pt one line crosses the y axis).
-    Without fr_proxy_big.npz (its desktop is gone, 12-17) it draws from PAPER_VALUES (_paper_values): the same figure"""
+    Without fr_proxy_big.npz (its desktop is gone, 12-17) it draws from PAPER_VALUES (_paper_values): the same figure.
+    polished: the look of POLISHED (John 12-19 to 12-23); False: the look before them (its labels, ticks and vector histogram stay)"""
+    if polished:
+        globals().update(POLISHED)
     global E_MAX, A_LAST, B_SWAP, A_PA, A_LEG, A_YMAX, A_TAG, B_LIM, GAP_AB, GAP_BC, BOX_ALIGN, B_TITLE, SAVE_TIGHT, A_TOP, \
         A_ZERO, A_XMIN, A_LW, B_FILL, A_TITLE, A_LEG_TITLE, A_TALL, PRINT_W
-    E_MAX, A_LAST, B_SWAP, A_PA, A_YMAX, A_TAG = 3000, True, True, 1.85, .65, "_final"
+    E_MAX, A_LAST, B_SWAP, A_PA, A_YMAX, A_TAG = 3000, True, True, A_PA_PAPER, .65, "_final"
     B_LIM = (10 ** -1.5, 10 ** 1.75)                                       # John 11-18 ~19:50 ET: from 10^-1.5
     GAP_AB, GAP_BC = GAP_AB_PAPER, GAP_BC_PAPER                            # John: "reduce the space between panels"
     BOX_ALIGN, SAVE_TIGHT, A_TOP = True, True, .46                         # John 11-18 ~19:45 ET: boxes line up, no margins
@@ -993,7 +1237,7 @@ def paper_figure(vector=True):
     A_LW, B_FILL = .8, True                                                # John 11-18 21:30 ET: thinner curves; (a), (b)
                                                                            # grown to fill the space below them
     A_TITLE, A_TALL = "Early learning", True                               # John 21:50 ET: back to the one-line title and
-    A_LEG_TITLE = r"$D_{KL}(B^{\mathrm{Trained}}\,\|\,B^{\mathrm{Echo}})$ correlated with"   # the legend title (the 21:40
+    A_LEG_TITLE = "$" + KL_TEX + r"(B^{\mathrm{Trained}}\,\|\,B^{\mathrm{Echo}})$ correlated with"   # the legend title (the 21:40
     A_LEG = dict(loc="upper right", borderaxespad=.1)                      # two-line title dropped), R^2 to .65; (c) taller,
                                                                            # up to where its title ends
     B_TITLE = "Correspondence between\nnetwork and Bayes divergences"     # John's title, two lines (order swapped 11-18)
@@ -1070,9 +1314,13 @@ def main():
     ap.add_argument("--vector", action="store_true", help="with --big: also PDF + SVG")
     ap.add_argument("--final", action="store_true", help="with --big: every panel at the final step T only")
     ap.add_argument("--paper", action="store_true", help="the version John picked 11-18 (paper_figure)")
+    ap.add_argument("--earlier", action="store_true", help="with --paper: before the polish of 12-19 to 12-23 (POLISHED)")
+    ap.add_argument("--example-maps", action="store_true", help="the values of the paper figure's maps again (example_maps)")
     args = ap.parse_args()
+    if args.example_maps:
+        return example_maps()
     if args.paper:
-        return paper_figure()
+        return paper_figure(polished=not args.earlier)
     if args.big:
         if args.rebuild or not os.path.exists(BIG):
             build_big()

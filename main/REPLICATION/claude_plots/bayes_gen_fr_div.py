@@ -128,6 +128,8 @@ ORIG_SIZES = (400, 800)      # the paper's Generator: the only stored runs of th
 TEXTWIDTH = 5.5                                                  # inches
 BAND_H = 2.1                                                     # inches: the smallest at which the y label fits
 PRINT = dict(tick=7, label=8, title=8, suptitle=9, legend=7, letter=9)    # points, as printed
+PANEL_C_INSIDE = True                               # (d)'s dashed line labelled inside (d); False: in the key below
+
 BAND_XLABELS = (25, 100, 250, 1000)          # labelled |S| ticks (every size run keeps a tick mark and a grid line)
 BAND_VALUES = "bayes_gen_fr_div_band_e30k_values.json"   # the paper band figure's values (plot_band, 12-17)
 
@@ -312,7 +314,7 @@ def plot(tag="", pdf=False):
         a.set_title(title[0].upper() + title[1:], fontsize=fs["title"] - 3)
         a.set_xticks(range(len(SIZES)))
         a.set_xticklabels([str(S) for S in SIZES], rotation=90)
-        a.set_xlabel(r"number of variables $|\mathcal{S}|$")
+        a.set_xlabel(r"Number of variables $|\mathcal{S}|$")
     ax[0].set_yticks(range(NQ))
     ax[0].set_yticklabels(names)
     ax[0].set_ylabel(fr_label)
@@ -378,7 +380,7 @@ def plot(tag="", pdf=False):
         n_runs = sum(len(runs[S].get("runs", [0])) for S in xs) if lab == "rcc" else len(xs)
         print(f"lines figure, {lab}: {n_runs} runs at {len(xs)} sizes")             # for the caption
         a.set_title(LINE_TITLES[lab], fontsize=fs["title"] - 4)
-        a.set_xlabel(r"number of variables $|\mathcal{S}|$" + "\n" +           # + the paper's panel letter, sans-serif
+        a.set_xlabel(r"Number of variables $|\mathcal{S}|$" + "\n" +           # + the paper's panel letter, sans-serif
                      rf"$\mathsf{{({'abcd'[COLS.index((lab, title))]})}}$")
         a.grid(alpha=.25, lw=.6)
         a.spines["top"].set_visible(False)
@@ -422,6 +424,7 @@ def plot_band(tag="", pdf=False, pct=1., step=10, fr_min=None, fr_max=None, ylin
     # camera-ready: printed sizes (TEXTWIDTH, PRINT); math in Computer Modern, so |S|, P, Z, o and r match the serif text
     # and the paper's own symbols (mathtext's default set them in DejaVu Sans / STIX)
     plt.rcParams.update({
+        "text.hinting": "no_hinting",       # the layout measures its text with this: not left to a computer's matplotlibrc
         "font.size": PRINT["label"], "axes.labelsize": PRINT["label"], "axes.titlesize": PRINT["title"],
         "legend.fontsize": PRINT["legend"], "xtick.labelsize": PRINT["tick"], "ytick.labelsize": PRINT["tick"],
         "mathtext.fontset": "cm", "axes.linewidth": .6, "lines.linewidth": 1.,
@@ -505,8 +508,12 @@ def plot_band(tag="", pdf=False, pct=1., step=10, fr_min=None, fr_max=None, ylin
             a.plot(common, m_joint, color="k", ls="--", lw=1.1, zorder=5)
             # camera-ready: at ~1 in wide, (d) has no empty corner as wide as "Generalization error" (61 pt at 7 pt): its
             # legend goes on one line under (d), in the row of the shared x label (placed after the layout, below)
-            gap_handles = [plt.Rectangle((0, 0), 1, 1, color=GAIN, alpha=.3, lw=0, label="Generalization error"),
-                           plt.Line2D([], [], color="k", ls="--", lw=1.1, label="Panel c")]
+            gap_handles = [plt.Rectangle((0, 0), 1, 1, color=GAIN, alpha=.3, lw=0, label="Generalization error")]
+            if PANEL_C_INSIDE:                           # John 12-20: the "Panel c" key in (d) itself, at its empty top
+                a.legend(handles=[plt.Line2D([], [], color="k", ls="--", lw=1.1, label="Panel c")],   # left, styled
+                         loc="upper left", frameon=False, handlelength=1.6)                      # like (a)'s key
+            else:
+                gap_handles.append(plt.Line2D([], [], color="k", ls="--", lw=1.1, label="Panel c"))
         a.set_xscale("log")
         if ylog:                                         # (John 11-14: "how about log-log scaling?": pure log, no 0 tick)
             a.set_yscale("log")
@@ -539,7 +546,7 @@ def plot_band(tag="", pdf=False, pct=1., step=10, fr_min=None, fr_max=None, ylin
     # camera-ready: "(nats)" on a second line; on one line the label (111 pt at 8 pt) outgrew the panels' height
     ax[0].set_ylabel(r"$-\mathrm{KL}\,(P_Z(\mathbf{o} \mid \mathbf{r}) \,\|\, \hat{P}_{\hat{Z}}(\mathbf{o} \mid \mathbf{r}))$"
                      + "\n(nats)")
-    ax[0].legend(handles=[plt.Line2D([], [], color="k", lw=1.1, label="mean over\nepisodes")],   # (one line outgrew (a))
+    ax[0].legend(handles=[plt.Line2D([], [], color="k", lw=1.1, label="Mean over\nepisodes")],   # (one line outgrew (a))
                  loc="upper left", frameon=False, handlelength=1.6)
     from matplotlib.colors import ListedColormap, BoundaryNorm
     sm = plt.cm.ScalarMappable(norm=BoundaryNorm(np.arange(K + 1), K), cmap=ListedColormap(cmap_cols))
@@ -567,7 +574,7 @@ def plot_band(tag="", pdf=False, pct=1., step=10, fr_min=None, fr_max=None, ylin
     pt = 1 / (72 * BAND_H)                              # one point in figure fraction (vertical)
     low = min(a.get_tightbbox(rend).y0 for a in ax) / fig.bbox.height
     xl = fig.text((ax[0].get_position().x0 + ax[-1].get_position().x1) / 2, low - pt,
-                  r"number of variables $|\mathcal{S}|$", ha="center", va="top", fontsize=PRINT["label"])
+                  r"Number of variables $|\mathcal{S}|$", ha="center", va="top", fontsize=PRINT["label"])
     xb = xl.get_window_extent(rend)                     # (d)'s legend: that row, flush with the figure's right edge
     fig.legend(handles=gap_handles, loc="center right", ncol=2, frameon=False, handlelength=1.4, handletextpad=.5,
                columnspacing=1.2, borderpad=0., borderaxespad=0., bbox_transform=fig.transFigure,

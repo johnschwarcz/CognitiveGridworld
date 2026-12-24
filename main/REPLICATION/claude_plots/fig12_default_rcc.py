@@ -18,7 +18,7 @@ DATA/experimental/fig12_default_rcc/zflow_s0_net.pth.
 use all S that we trained": all 12 again, 25-1000); the look of the
 manuscript's embeddings_learning_2.pdf (Version C plus its hand edits): no header (the data counts go in the caption),
 |S| labels in both rows of (a) (11-16, John: "put the |S| = ... slightly above the top row so we dont need it twice":
-now once, just above the top row), "Training Set" / "Testing Set" inside (a) and (b), the 3-D panels' names at their top
+now once, just above the top row), "Training set" / "Testing set" inside (a) and (b), the 3-D panels' names at their top
 left, panel letters "(a)"-"(d)" centred under the panels; 24 x 18.5 in (the paper's aspect) -> fig12_default_rcc_paper.pdf
 (TrueType fonts) + .png preview. 11-14 (John: "the spacing of the 3D panels are still a bit off"): 3-D boxes zoomed 1.1x
 and spread over the whole bottom half, titles tilted 15 degrees as in the paper. --top-only (John: "should we remove these
@@ -26,8 +26,16 @@ panels and stick to just the top row?"): (a) and (b) alone, 24 x 9.4 in -> fig12
 11-16 (John: "put the 'Training progress' under the relevant ticks"): the label sits under the first column, where the
 progress ticks are; the ticks now sit at their true positions, 10% / 50% / 100% (Version C labelled the first point,
 taken at 10% of training, "0%" and the 60% point "50%").
-12-17 (camera-ready, top_print): --top-only is drawn at its printed size, 5.5 x 2.3 in (the ICLR \\textwidth), for
+12-17 (camera-ready, top_print): --top-only is drawn at its printed size, 5.5 in wide (the ICLR \\textwidth), for
 \\includegraphics[width=\\textwidth]; its type prints at 7-9 pt (it was 24 x 9.4 in at 0.23 scale: 2.3-5 pt).
+12-23 (John: "this one still needs a good bit more polish", "the x-axis of panel A still looks pretty meh"): top_print in the
+type of the other camera-ready figures, 5.5 x 2.85 in; no dividers, grid lines or boxes, (b)'s fills and their key in the same
+colours. 12-24, the version John chose: (a) and (b) equally wide, on one y axis, with one name per row, "Training" / "Testing",
+between them. In (a), every curve's x axis runs from 0% to 100% of training, with a tick every 10% (the first dot, at 10%, stands
+a tenth in); one of these axes is enlarged ("the training progress indicator can be coming from below the top row"); the sizes
+under the curves, in both rows. In (b), the sizes in equal steps, so that each has its number ("i dont think we should be
+skipping ticks here"; on the log axis 100-500 were too close together); one key with a colour per tenth of training, upright
+like the data, without ticks; its title "Training progress overlaid".
 12-17, data: the logs and the |S| 500 net were on a desktop that is no longer available. The values the figure plots
 (every |S|, training and testing accuracy at the 10 checkpoints; recovered exactly from the paper's vector figure) are
 in fig12_default_rcc_paper_values.json (light: python main/data_tools.py light-restore), which run_curves reads for
@@ -98,8 +106,8 @@ def curves(state_nums, n_eps=10):
 # Camera-ready (John 12-17: "polish this figure for the camera ready version. Particularly the readability"): --top-only
 # is drawn at its printed size, the ICLR \textwidth, for \includegraphics[width=\textwidth] (scale 1), so the sizes below
 # are the printed ones in points. Drawn at 24 x 9.4 in and scaled by 0.23 it printed its text at 2.3-5 pt (caption: 10 pt)
-TEXTWIDTH, TOP_H = 5.5, 2.3                                    # in
-PRINT = dict(tick=7, label=8, title=8.5, legend=7, letter=9)   # pt, as printed
+TOP_W, TOP_H = 396., 205.                                      # pt
+PRINT = dict(tick=7, label=8, title=9, letter=9)               # pt, as printed
 
 
 def ink(c, target=4.6):
@@ -115,136 +123,103 @@ def ink(c, target=4.6):
 
 
 def top_print(state_nums, Z_train, Z_test):
-    """--top-only at its printed size: (a) the learning curve of every |S| (training row above, testing row below), (b)
-    the curves overlaid against |S|. Version C's content, colours and placements, with what 7-9 pt type needs: the |S|
-    values alone above the columns ("S =" once, before the first), one "Accuracy" per panel (a row is shorter than
-    "Training Set Accuracy"), y labels every 0.2 (grid every 0.1), (a)'s progress labels 10% / 100%, (b)'s |S| labels
-    25 ... 1000 with a tick at every |S| run, and (b)'s ten-entry legend as a ten-step colour bar where the legend was"""
+    """--top-only at its printed size: (a) the learning curve of every |S| (training row above, testing row below), (b) the
+    curves overlaid against |S|, a step per size; both on (a)'s y axis, with one name per row between them. Version C's colours
+    and line styles, in the type of the paper's other figures. (a): a row is one axes with its curves side by side, a dot per
+    training level; every curve has its own x axis, the training progress with a tick every 10%; one of the top row's is drawn
+    enlarged in the empty part below it, with its numbers; the sizes stand under the curves, as in (b). (b): between two
+    progress levels, the colour that Version C's ten fills of .25 opacity add up to there, so its key (where the legend was)
+    shows the fills themselves; a dot at every |S| run"""
     import matplotlib as mpl
     import matplotlib.pyplot as plt
     import seaborn as sns
     n_states, n_eps = Z_train.shape
-    x_pct = np.linspace(100 / n_eps, 100, n_eps)
-    colors_eps = plt.get_cmap("plasma")(np.linspace(0, 1, n_eps))          # Version C's colours, unchanged
-    colors_states = plt.get_cmap("plasma")(np.linspace(0, 1, n_eps + 6))
-    colors_sub = [sns.desaturate(plt.get_cmap("cool")(x), 0.4) for x in np.linspace(0, 1, n_states)]
+    plasma = plt.get_cmap("plasma")
+    colors_sub = [np.array(sns.desaturate(plt.get_cmap("cool")(x), 0.4)[:3]) for x in np.linspace(0, 1, n_states)]
+    colors_states = plasma(np.linspace(0, 1, n_eps + 6))                    # Version C's colours, unchanged
+    colors_eps = plasma(np.linspace(0, 1, n_eps))[:, :3]
+    fills, below = [None] * n_eps, np.ones(3)
+    for e in reversed(range(n_eps)):                                        # (100% lies at the bottom of the pile)
+        fills[e] = below = .75 * below + .25 * colors_eps[e]
+    mpl.rcdefaults()                                                        # nothing is left to a computer's matplotlibrc
     plt.rcParams.update({
-        "pdf.fonttype": 42, "font.size": PRINT["label"], "axes.labelsize": PRINT["label"],
-        "xtick.labelsize": PRINT["tick"], "ytick.labelsize": PRINT["tick"], "legend.fontsize": PRINT["legend"],
-        "mathtext.fontset": "cm", "axes.linewidth": .6, "lines.linewidth": .6, "grid.linewidth": .35,
-        "xtick.major.width": .6, "ytick.major.width": .6, "xtick.minor.width": .45, "ytick.minor.width": .45,
-        "xtick.major.size": 2.5, "ytick.major.size": 2.5, "xtick.minor.size": 1.5, "ytick.minor.size": 1.5,
-        "xtick.major.pad": 1.5, "ytick.major.pad": 1.5, "axes.labelpad": 2})
-    W, H = TEXTWIDTH * 72, TOP_H * 72                              # pt
-    fig = plt.figure(figsize=(TEXTWIDTH, TOP_H))
-    pt = lambda x, y, w, h: [x / W, y / H, w / W, h / H]            # an axes rectangle given in points
-    L, G, R = 27., 36., 13.                  # left of (a), between (a) and (b), right of (b): their axis labels
-    B, T, GAP = 36., 27., 2.                 # below the rows (ticks, labels, letters), above (titles, |S|), between rows
-    span = W - L - G - R
-    wa = span * 2.15 / 3.15                  # Version C: (a) twice (b)'s width
-    cw, wb, hr = wa / n_states, span - wa, (H - B - T - GAP) / 2
-    xb = L + wa + G
-    yrows = (B + hr + GAP, B)                # training row above, testing row below
-    major_y = mpl.ticker.FixedLocator([.2, .4, .6, .8])
-    minor_y = mpl.ticker.FixedLocator([.1, .3, .5, .7])
-    fmt = mpl.ticker.FuncFormatter(lambda v, _: f"{v:g}")
+        "font.family": "cmr10", "mathtext.fontset": "cm", "axes.formatter.use_mathtext": True, "axes.unicode_minus": False,
+        "figure.dpi": 200, "text.hinting": "no_hinting", "pdf.fonttype": 42, "font.size": PRINT["label"],
+        "xtick.labelsize": PRINT["tick"], "ytick.labelsize": PRINT["tick"], "xtick.labelcolor": "k", "ytick.labelcolor": "k",
+        "axes.edgecolor": "0.15", "xtick.color": "0.15", "ytick.color": "0.15", "axes.linewidth": .5, "axes.facecolor": "none",
+        "axes.spines.top": False, "axes.spines.right": False, "xtick.major.width": .5, "ytick.major.width": .5,
+        "xtick.major.size": 2.2, "ytick.major.size": 2.2, "xtick.minor.width": .4, "xtick.minor.size": 1.3,
+        "xtick.major.pad": 2, "ytick.major.pad": 2})
+    fig = plt.figure(figsize=(TOP_W / 72, TOP_H / 72))
+    at = lambda x, y: (x / TOP_W, 1 - y / TOP_H)                            # points from the figure's top left corner
 
-    def style(ax):
-        ax.set_ylim(0.08, 0.8)
-        ax.yaxis.set_major_locator(major_y)
-        ax.yaxis.set_minor_locator(minor_y)
-        ax.yaxis.set_major_formatter(fmt)
-        ax.grid(True, which="both", linestyle="--", alpha=0.4, zorder=0)
-        ax.spines["top"].set_visible(False)
-        ax.spines["right"].set_visible(False)
+    def axes(x, y, w, h):
+        return fig.add_axes((*at(x, y + h), w / TOP_W, h / TOP_H))
 
-    above = mpl.transforms.ScaledTranslation(0, 3.5 / 72, fig.dpi_scale_trans)   # the |S| row, clear of the 0.8 label
-    # (a): one column per |S|
-    A = np.empty((2, n_states), dtype=object)
-    for s in range(n_states):
-        for row, Z in enumerate((Z_train, Z_test)):
-            ax = A[row, s] = fig.add_axes(pt(L + s * cw, yrows[row], cw, hr),
-                                          sharey=None if s == 0 else A[row, 0], sharex=None if row == 0 else A[0, s])
-            c = colors_sub[s]
-            ax.plot(x_pct, Z[s], "-", color=c, zorder=10, lw=.6)
-            ax.scatter(x_pct, Z[s], color=c, s=4, linewidths=0, zorder=11)
-            ax.fill_between(x_pct, Z[s], 0.05, color=c, alpha=0.15, zorder=-s, linewidth=0)
-            style(ax)
-            ax.set_xlim(x_pct[0], x_pct[-1])
-            ax.tick_params(labelbottom=False, labelleft=s == 0)
-        # John 11-16: the |S| values once, just above the top row (the value alone: "S = 1000" is wider than a column)
-        A[0, s].text(0.5, 1, f"{state_nums[s]}", transform=A[0, s].transAxes + above, ha="center", va="bottom",
-                     fontsize=PRINT["tick"], fontweight="bold", color=ink(colors_sub[s]), zorder=20)
-    A[0, 0].text(-0.08, 1, r"$\mathcal{S} =$", transform=A[0, 0].transAxes + above, ha="right", va="bottom",
-                 fontsize=PRINT["tick"], color="0.2")
-    # 11-16: the progress ticks at their true positions under the first column; labelled at the ends, the unit on the
-    # last ("10%" and "100%" run together under an 18 pt column)
-    A[1, 0].set_xticks([x_pct[0], 50, 100], labels=[f"{x_pct[0]:.0f}", "", "100%"])
-    A[1, 0].tick_params(labelbottom=True)
-    for row, name in enumerate(("Training Set", "Testing Set")):            # the paper's set names inside (a)
-        r = A[row, 0].get_position()
-        fig.text((A[0, 0].get_position().x0 + A[0, -1].get_position().x1) / 2, r.y0 + 0.92 * r.height, name,
-                 ha="center", va="top", fontsize=PRINT["tick"], fontweight="bold", zorder=21,
-                 bbox=dict(facecolor="white", edgecolor="none", pad=.8))   # 7 pt is a sixth of a row: higher than
-                                                                            # Version C's 0.8, clear of |S| 125's curve
+    def text(x, y, s, size="label", **kw):
+        return fig.text(*at(x, y), s, **{"ha": "center", "va": "baseline", "fontsize": PRINT[size], **kw})
 
-    # (b): every progress level against |S|
-    Bx = [fig.add_axes(pt(xb, yrows[0], wb, hr))]
-    Bx.append(fig.add_axes(pt(xb, yrows[1], wb, hr), sharex=Bx[0]))
-    for i, Z in enumerate((Z_train, Z_test)):
-        ax = Bx[i]
-        for e in range(n_eps):
-            ax.plot(state_nums, Z[:, e], ":", color=colors_states[e], lw=.6, zorder=10)
-            ax.scatter(state_nums, Z[:, e], color=colors_states[e], s=4, linewidths=0, zorder=11)
-            ax.fill_between(state_nums, Z[:, e], 0.01, color=colors_eps[e], alpha=0.25, zorder=-e, linewidth=0)
-        ax.set_xscale("log")
-        ax.set_xlim(state_nums[0], state_nums[-1])
-        style(ax)
-    shown = [s for s in (25, 50, 100, 200, 500, 1000) if s in state_nums]
-    Bx[1].xaxis.set_major_locator(mpl.ticker.FixedLocator(shown))
-    Bx[1].xaxis.set_minor_locator(mpl.ticker.FixedLocator([s for s in state_nums if s not in shown]))
-    Bx[1].xaxis.set_major_formatter(fmt)
-    Bx[1].xaxis.set_minor_formatter(mpl.ticker.NullFormatter())
-    Bx[0].tick_params(labelbottom=False)
-    Bx[1].set_xlabel(r"$\mathcal{S}$")
-    for i, name in enumerate(("Training Set", "Testing Set")):              # the set names of (b), at its right
-        Bx[i].text(1.04, 0.5, name, transform=Bx[i].transAxes, ha="left", va="center", rotation=-90,
-                   fontsize=PRINT["tick"], fontweight="bold")
-    # the legend (ten progress levels) as a ten-step colour bar, where the legend was: (b)'s testing row, top left
-    cax = Bx[1].inset_axes([0.1, 0.42, 0.3, 0.08])
-    for e in range(n_eps):
-        cax.add_patch(mpl.patches.Rectangle((e, 0), 1, 1, color=colors_states[e], linewidth=0))
-    cax.set_xlim(0, n_eps)
-    cax.set_ylim(0, 1)
-    cax.set_yticks([])
-    cax.set_xticks([0.5, n_eps - 0.5], labels=[f"{x_pct[0]:.0f}%", "100%"])
-    cax.tick_params(axis="x", length=1.5, pad=1, labelsize=PRINT["legend"])
-    for sp in cax.spines.values():
-        sp.set_linewidth(.4)
-    cax.set_title("Training\nProgress", fontsize=PRINT["legend"], pad=2, loc="left", linespacing=1.1)
+    def line(points, lw=.5):
+        xs, ys = zip(*(at(*p) for p in points))
+        fig.add_artist(plt.Line2D(xs, ys, color="0.15", lw=lw, solid_capstyle="butt", solid_joinstyle="miter"))
 
-    # labels shared by a panel's two rows, titles, letters
-    for axes_col, x in ((A[:, 0], L), (Bx, xb)):
-        top, bot = axes_col[0].get_position(), axes_col[1].get_position()
-        lab = fig.text(0, (top.y1 + bot.y0) / 2, "Accuracy", rotation=90, ha="center", va="center", fontsize=PRINT["label"])
-        lab.set_x((x - 22) / W)
-    xa = (A[0, 0].get_position().x0 + A[0, -1].get_position().x1) / 2
-    xbm = (Bx[0].get_position().x0 + Bx[0].get_position().x1) / 2
-    ty = 1 - 2 / H
-    fig.text(xa, ty, r"Learning curves per $\mathcal{S}$", ha="center", va="top", fontsize=PRINT["title"],
-             fontweight="bold")
-    tb = fig.text(xbm, ty, "Overlaid learning curves", ha="center", va="top", fontsize=PRINT["title"], fontweight="bold")
-    fig.canvas.draw()
-    rend = fig.canvas.get_renderer()
-    over = tb.get_window_extent(rend).x1 - (fig.bbox.width - 1)   # keep (b)'s title inside the figure
-    if over > 0:
-        tb.set_x(xbm - over / fig.bbox.width)
-    p0 = A[1, 0].get_position()
-    fig.text(p0.x0, p0.y0 - 13 / H, "Training Progress", ha="left", va="top", fontsize=PRINT["tick"])  # 11-16: under its ticks
-    fig.canvas.draw()
-    low = min(t.get_window_extent(rend).y0 for t in fig.texts + [Bx[1].xaxis.label]) / fig.bbox.height - 2 / H
-    for x, letter in ((xa, "a"), (xbm, "b")):
-        fig.text(x, low, f"({letter})", ha="center", va="top", family="DejaVu Sans", fontsize=PRINT["letter"])
+    def progress(x, y, w):                                                  # (a)'s x axis: 0% to 100% of training, a tick per 10%
+        line([(x + .25, y + 2.2), (x + .25, y), (x + w - .25, y), (x + w - .25, y + 2.2)])
+        for t in np.arange(1, n_eps) / n_eps:
+            line([(x + w * t, y), (x + w * t, y + 1.3)], .4)
+
+    xa, wa, xb, wb, top, h, step = 14.6, 180.4, 208.1, 180.4, 26., 59., 83.  # left edges and widths of (a) and (b); the two rows
+    first, between = 2.5, 3.4                                               # (a): a column of width cw per |S|
+    cw = (wa - first + between) / n_states - between
+    bottom = top + step + h
+    low, high = .07, .8                                                     # accuracy: from just below chance (0.1); lowest: 0.087
+    for row, (name, Z) in enumerate((("Training", Z_train), ("Testing", Z_test))):
+        y = top + row * step
+        ax, bx = axes(xa, y, wa, h), axes(xb, y, wb, h)
+        for s, c in enumerate(colors_sub):                                  # (a)
+            left = first + s * (cw + between)
+            x = left + cw * np.arange(1, n_eps + 1) / n_eps                 # 0% to 100%: the first dot, at 10%, a tenth in
+            ax.fill_between(x, Z[s], low, color=1 - .2 * (1 - c), linewidth=0, zorder=1)
+            ax.plot(x, Z[s], "o-", color=c, lw=.55, ms=1.7, mew=0, clip_on=False, zorder=3)
+            progress(xa + left, y + h, cw)
+            text(xa + left + cw / 2, y + h + 9.1, f"{state_nums[s]}", "tick", color=ink(c))    # |S|, in the curve's hue
+        ax.set(xlim=(0, wa), xticks=[])
+        ax.spines["bottom"].set_visible(False)
+        steps = range(n_states)                                             # (b): a step per size, as in (a), so that every
+        for e in reversed(range(n_eps)):                                    # number has room (on a log axis 100-500 do not)
+            below = Z[:, e - 1] - .05 if e else low                         # reaches a little below the level before it: no seams
+            bx.fill_between(steps, Z[:, e], below, color=fills[e], linewidth=0, zorder=1 - e / 100)
+            bx.plot(steps, Z[:, e], "o:", color=colors_states[e], lw=.55, ms=1.9, mew=0, clip_on=False, zorder=3 + e / 100)
+        bx.set_xlim(0, n_states - 1)
+        bx.set_xticks(steps, state_nums)
+        bx.spines["bottom"].set_zorder(5)
+        for q, numbers in ((ax, ["0.1", "0.8"]), (bx, [])):                 # one y axis for both panels: its numbers are at (a)
+            q.set(ylim=(low, high), yticks=[.1, .8], yticklabels=numbers)
+        text(xa - 5.4, y + h * (high - .45) / (high - low), "Accuracy", rotation=90, ha="right", va="center")
+        text((xa + xb + wb) / 2, y - 4, name, family="cmb10")               # one name for both panels, between them
+    for x, w, title, letter in ((xa, wa, r"Learning curves per $|\mathcal{S}|$", "a"), (xb, wb, "Training progress overlaid", "b")):
+        text(x + w / 2, 10, title, "title")
+        text(x + w / 2, bottom + 19, r"$|\mathcal{S}|$")
+        text(x + w / 2, bottom + 34, f"({letter})", "letter", family="DejaVu Sans")   # the paper's panel letters
+
+    x, wide = xa + first + 2 * (cw + between), 54                           # (a)'s third x axis, enlarged from the top row
+    y0, y, left = top + h, top + step + 22, x + cw / 2 - wide / 2
+    fig.add_artist(plt.Polygon([at(x, y0), at(x + cw, y0), at(left + wide, y), at(left, y)], fc="0.94", lw=0, zorder=-1))
+    progress(left, y, wide)
+    text(left, y + 9.1, "0%", "tick")
+    text(left + wide, y + 9.1, "100%", "tick")
+    text(left + wide / 2, y + 18.2, "Training progress", "tick")
+    x, y0, y1 = xb + 27, top + step + 12, top + step + 43                   # (b)'s fills, in the empty part of the testing set
+    key = axes(x, y0, 5, y1 - y0)
+    for e, c in enumerate(fills):                                           # each reaches a little under the next: no seams; the
+        end = (e + 1) / n_eps + .04 if e < n_eps - 1 else 2                 # axes cut the outer ones: straight edges
+        key.axhspan(e / n_eps if e else -1, end, -1, 2, color=c, linewidth=0)
+    key.set(xlim=(0, 1), ylim=(0, 1), xticks=[], yticks=[])
+    key.spines[:].set_visible(False)
+    text(x + 2.5, y0 - 3, "100%", "tick")
+    text(x + 2.5, y1 + 7.6, "0%", "tick")
+    for y, word in ((y0 + 13.8, "Training"), (y0 + 21.8, "progress")):
+        text(x + 9, y, word, "tick", ha="left")
     out = fig_path("fig12_default_rcc_paper_top.pdf")
     fig.savefig(out)
     fig.savefig(out[:-4] + ".png", dpi=400)
@@ -306,7 +281,7 @@ def main():
     ax_curves_sub = np.empty((2, n_states), dtype=object)
     mid_idx = n_states // 2
     # --paper (John 11-14: "(a) and [the set names] can be centered better"): 10 columns have no middle one, so the progress
-    # ticks go under the first column and "Training Progress" / the set names are centred on the whole block, like "(a)"
+    # ticks go under the first column and "Training progress" / the set names are centred on the whole block, like "(a)"
     tick_idx = 0 if paper else mid_idx
     for s in range(n_states):
         if s == 0:
@@ -350,7 +325,7 @@ def main():
                 if n_states > 9:                                # narrower columns (--small): smaller progress labels
                     ax_curves_sub[1, s].tick_params(axis='x', labelsize=12 if paper else 11)
                 if not paper:                                   # --paper: centred on the block below
-                    ax_curves_sub[1, s].set_xlabel("Training Progress", fontsize=16)
+                    ax_curves_sub[1, s].set_xlabel("Training progress", fontsize=16)
                 ax_curves_sub[1, s].tick_params(labelbottom=True)
             ax_curves_sub[row, s].set_xlim(x_pct[0], x_pct[-1])
         if s != tick_idx:
@@ -389,18 +364,18 @@ def main():
         ax_curves_conglom[1].set_xticklabels([str(s) for s in state_nums], fontsize=14, rotation=90 if n_states > 9 else 0)
     ax_curves_conglom[1].set_xlabel("$\\mathcal{S}$", fontsize=16)
     if paper:                                           # the paper's set names inside (b)
-        for i, name in enumerate(("Training Set", "Testing Set")):
+        for i, name in enumerate(("Training set", "Testing set")):
             ax_curves_conglom[i].text(0.5, 0.95, name, transform=ax_curves_conglom[i].transAxes, ha='center', va='top',
                                       fontsize=15, fontweight='bold', zorder=21)
     legend_elements = [mpl.lines.Line2D([0], [0], color=colors_states[e], ls='-', lw=2, label=f'{int(x_pct[e])}%')
                        for e in reversed(range(n_eps))]
     ax_curves_conglom[1].legend(handles=legend_elements, loc='upper left', frameon=True, ncol=1, fontsize=14,
-                                title="Training Progress")
+                                title="Training progress")
 
     gs_bottom = gs_main[1].subgridspec(1, 2, wspace=0.05)
     X_3d, Y_log_3d = np.meshgrid(x_pct, np.log10(state_nums))
     axes_3d = []
-    for k, (Z, title, col) in enumerate(((Z_train, "Training Set", '#D9E8D9'), (Z_test, "Testing Set", '#EDD9D9'))):
+    for k, (Z, title, col) in enumerate(((Z_train, "Training set", '#D9E8D9'), (Z_test, "Testing set", '#EDD9D9'))):
         ax3 = fig.add_subplot(gs_bottom[0, k], projection='3d')
         axes_3d.append(ax3)
         ax3.set_box_aspect((1 / 2, 1, 1 / 2), zoom=1.1 if paper else 1)
@@ -415,7 +390,7 @@ def main():
                        rotation=15)
         else:
             ax3.set_title(title, fontsize=20, fontweight='bold', pad=-5)
-        ax3.set_xlabel("Training Progress (%)", fontsize=14, labelpad=5)
+        ax3.set_xlabel("Training progress (%)", fontsize=14, labelpad=5)
         ax3.set_ylabel("$\\mathcal{S}$", fontsize=14, labelpad=5)
         ax3.set_zlabel("Accuracy", fontsize=14, labelpad=5)
         ax3.set_zlim(0.08, 0.8)
@@ -441,10 +416,10 @@ def main():
     # the paper's panel letters: "(a)" plain, centred under each panel
     p0, p1, q = ax_curves_sub[1, 0].get_position(), ax_curves_sub[1, -1].get_position(), ax_conglom_bot.get_position()
     x_a = (p0.x0 + p1.x1) / 2                           # the centre of (a)'s block of columns
-    for row, name in enumerate(("Training Set", "Testing Set")):        # the paper's set names inside (a)
+    for row, name in enumerate(("Training set", "Testing set")):        # the paper's set names inside (a)
         r = ax_curves_sub[row, 0].get_position()
         fig.text(x_a, r.y0 + 0.8 * r.height, name, ha='center', va='top', fontsize=15, fontweight='bold', zorder=21)
-    fig.text((p0.x0 + p0.x1) / 2, p0.y0 - 0.3 / fig_h, "Training Progress", ha='center', va='top', fontsize=16)  # 11-16: under its ticks
+    fig.text((p0.x0 + p0.x1) / 2, p0.y0 - 0.3 / fig_h, "Training progress", ha='center', va='top', fontsize=16)  # 11-16: under its ticks
     y_ab = p0.y0 - 0.925 / fig_h                        # 0.925 in below the bottom row of (a)
     fig.text(x_a, y_ab, "(a)", ha='center', va='top', fontsize=20)
     fig.text((q.x0 + q.x1) / 2, y_ab, "(b)", ha='center', va='top', fontsize=20)

@@ -10,7 +10,7 @@ of fig_fr_threshold and fig_fr_candidates (fr_theory_additions.py); the panels o
     python fr_theory_figure.py      seconds.  Reads the caches of fr_theory.py and fr_theory_additions.py and never rebuilds one:
                                     a missing or stale cache stops it (run `fr_theory.py all` / `fr_theory_additions.py data` first).
     outputs: figure_bin/fig_fr_theory_all.png + .pdf; the same and 300-dpi crops per row in main/DATA/experimental/fr_theory.
-    python fr_theory_figure.py 4x4  the paper's figure (fig_fr_theory_all_4x4), camera-ready (12-17): drawn at its printed size, 5.5 x 6.19 in
+    python fr_theory_figure.py 4x4  the paper's figure (fig_fr_theory_all_4x4), camera-ready (12-20, 12 panels a-l): drawn at its printed size, 5.5 x 6.14 in
                                     (PRINT_4x4), for \\includegraphics[width=\\textwidth]; `4x4 wide`: the 8.09 x 7.70 in drawing of 11-16.
                                     Without the caches (12-17: the desktop that held them is gone) it draws from PAPER_VALUES, the
                                     values of the paper's figure in DATA_light (`python main/data_tools.py light-restore` first).
@@ -155,7 +155,7 @@ from matplotlib.colors import to_rgb                                            
 from matplotlib.lines import Line2D                                                        # noqa: E402
 from matplotlib.legend_handler import HandlerTuple                                         # noqa: E402
 from matplotlib.patches import Patch                                                       # noqa: E402
-from matplotlib.ticker import FuncFormatter, LogLocator, NullFormatter, NullLocator       # noqa: E402
+from matplotlib.ticker import FixedLocator, FuncFormatter, LogLocator, NullFormatter, NullLocator      # noqa: E402
 import fr_theory as F                                                                      # noqa: E402
 import fr_theory_additions as A                                                            # noqa: E402
 import fr_theory_additions_plot as AP                                                      # noqa: E402
@@ -271,6 +271,108 @@ LAM_LABELS = [rf"$\lambda={LAMS[0]:g}$"] + [rf"${lam:g}$" for lam in LAMS[1:]]
 # helpers
 # ============================================================================================================
 THIN, SIM_MS = F.LW * 0.5, F.MS * 1.3      # John 11-12: thin theory lines in k-m, o, t; ONE size for every simulation marker (4.4 pt)
+SIM_MEW, RED_LW = 0.5, 1.0                 # the markers' white ring; the red zero line
+DECLUTTER = False                          # John 12-19 ("still looks very very cluttered ... ease the cognitive load (without removing
+                                           # any content)"): no background grid, smaller simulation markers with thinner rings, legend
+                                           # keys as colour lines (the Theory / Simulation key says what a marker is), thinner zero lines,
+                                           # every second decade labelled on crowded log axes; every curve, marker, label and key kept
+XTHIN = ("sw_time_scale", "sw_mixture", "synergy", "horizon")   # DECLUTTER: their log x axes labelled every second decade
+CAPS19 = {"step $t$": "Step $t$", r"episodes averaged, $E$": r"Episodes averaged, $E$",   # DECLUTTER 19: the labels it capitalizes
+          r"observables $d_o$": r"Observables $d_o$", "density": "Density"}           # ("nats", "nats/step": units, unchanged)
+DECLUTTER_SIZES = (3.2, 0.35, 0.6)         # DECLUTTER: SIM_MS, SIM_MEW, RED_LW (4.4, 0.5, 1.0 otherwise)
+KEY_LW = 1.6                               # DECLUTTER: the least width of a legend key's line
+PRINT_AXES = False                         # print every panel's y range and ticks (layout work)
+MAIN_LINE_0 = None                         # (set below: the published dashed line, restored when DECLUTTER < 3)
+MAIN_LINE_3 = dict(color="#e8741a", lw=0.6, ls=(0, (2.6, 1.6)), zorder=1)   # DECLUTTER 3 (John 12-19: "pick a better color for the
+                                           # vertical dashed lines so they stand out a bit more ... more thin"): the main text's settings
+YT3 = dict(sw_anatomy_k0=[-1.0, 0.0, 0.5], sw_mixture=[0.0, 0.4], qsd_0=[0, 100], qsd_2=[0, 100], linear=[0, 40], synergy=[1e-4, 1e2],
+           horizon=[0, 1000], observables=[0.0, 0.08], dips_T=[0.0, 1.0], dips_q=[0.0, 1.0])
+                                           # DECLUTTER 3 (John: "y-axis ticks only at the min and max so that the y-label can be pushed
+                                           # closer"): these panels' y ticks; zero stays where a red line marks it (e, f) and in (a),
+                                           # whose point is the return to 0
+SHARE3 = ("qsd_2", "qstep_2", "avg_hi", "dips_q")   # DECLUTTER 3: the second of a pair on its neighbour's y scale: no tick labels
+YT4 = dict(YT3, sw_anatomy_k0=[-1.0, 0.0], qstep_0=[0, 2], qstep_2=[0, 2])   # DECLUTTER 4 (John 12-19, his list): (a) without its inset
+                                           # on a shorter y range; (i, j) without the "decreases" keys
+DFR = r"$\mathbb{E}[\Delta\mathrm{FR}]$ (nats)"   # DECLUTTER 4: the y label of (l), (m, n) (John: "is E[Delta FR] a better ylabel?")
+LEG4_W = 0.30                              # DECLUTTER 4: (p) narrower by this (in), its key in a column to its right
+PAIR_GAP5 = 0.10                           # DECLUTTER 5 (John 12-19: "combine the labels ... for a and b, e and f, i and j, and m and n
+                                           # ... tighten the spacing between the pairs and increase spacing between columns"): one letter and
+                                           # one x label per pair; in rows 2-4 the pair this close (no tick labels between), the room saved
+                                           # before the third column (columns 3 and 4 stay where they are)
+C5_DLAB = ((True, (0, 3), "center"), (False, (-1, 3), "right"), (False, (-1, 6), "right"))   # DECLUTTER 5, (c): each bump's delta (lambda
+                                           # 1, 2, 3: right, middle, left bump): written in full ("delta = ...") or as the value alone,
+                                           # its offset from the peak (pt) and alignment: above the right bump, above-left of the other two
+                                           # (the bumps stand too close for three full labels side by side)
+A5_YLIM = (-0.25, 0.125)                   # DECLUTTER 5, (a): y range (John 12-19: "tighten the ylim more and emphasize the bump")
+H5_YTOP = 1450                             # DECLUTTER 5, (k): y top, the key's second row clear of the dotted Chernoff line
+KEY_GAP5 = 0.2                             # DECLUTTER 5: least room (in) between row 1's title and the Theory / Simulation key
+C5_MSD = (900, -0.3, "right")              # DECLUTTER 5, (m): where "mean +- s.d." stands (E, nats, alignment): under the band, at the right
+PROB5 = 1.6                               # DECLUTTER 5: (o), (p) full width, their keys inside on two rows (John: "squeeze the legends inside
+                                           # the panels so that the visuals are not thinner than others")
+YT5 = dict(YT4, sw_anatomy_k0=[-0.2, 0.0, 0.1], sw_anatomy_k1=[-1.0, 0.0, 2.0], sw_time_scale=[1e-4, 1e0], avg_lo=[-0.4, 0.0, 0.6],
+           avg_hi=[-0.4, 0.0, 0.6])        # DECLUTTER 5: fewer ticks where a y label "nats" goes between them
+YT6 = dict(YT5)
+YT9 = dict(YT6, horizon=[0, 500, 1000])
+YT11 = dict(YT9, avg_lo=[-0.4, 0.0, 1.0], avg_hi=[-0.4, 0.0, 1.0])
+YT12 = dict(YT11, avg_lo=[-0.4, 1.0], avg_hi=[-0.4, 1.0])   # DECLUTTER 12: (m, n) "nats/step" between its ticks (0: the red line)   # DECLUTTER 11: (m, n) up to 1.05, "nats" between 0 and 1    # DECLUTTER 9: (k) with a middle tick  # DECLUTTER 6: (a) right on its shorter range
+GAP_A6 = 0.24                              # DECLUTTER 6 (John 12-20: "have the width of panel a align with the widths of those below"):
+                                           # row 1's pair spans what the pairs below span, its two panels this far apart (in; room for
+                                           # the second's y tick labels, written as integers) and narrower by as much
+LIN6 = "key2"                              # DECLUTTER 6, (a) right: "key2", the key on two lines; "along", the band named inside it
+K1_YLIM6 = (-1.25, 2.05)                    # DECLUTTER 6, (a) right: y range (the Joint term's first steps below it, as on the left)
+LIN6_AT, LIN6_OFF = 0.62, 2.4              # DECLUTTER 6, (a) right: "linear term t E[Delta]" centred at this share of the steps, this far (pt)
+                                           # under the E[FR_t] line, inside the blue band
+KEY_GAP6 = 0.3                             # DECLUTTER 6 (John 12-20: the Theory / Simulation key "to the left instead of the right"): least
+                                           # room (in) between it and row 1's title
+G7_COL2 = 0.42                             # DECLUTTER 7 (John 12-20: "make the figure width a bit smaller, we dont need so much space between
+                                           # the first and second column"): the gap (in) between the pairs and the next column; the figure
+                                           # narrower by as much as it shrinks
+PROB7 = 1.33                               # DECLUTTER 7 (John 12-20: "polish the formatting and spacing of panels k and l a good bit more"):
+                                           # (o), (p) with one row of key above 1 (T in its colours; q as the strip of its colours)
+RM9 = 0.13                                 # DECLUTTER 9: right margin (in): room for (p)'s longer title
+D9_MSD = (0.035, 0.76)                     # DECLUTTER 9, (e) left (John 12-20: "panel d could match panel j ... put the mean +- sd into the
+                                           # panel"): "mean +- s.d." under the q tag (axes fraction, its top left)
+PROB10, K10_XHI = 1.05, 3000               # DECLUTTER 10 (John 12-20: "flipping the legends vertical again (within the panels) so we can tighten
+                                           # the ylim"): (o), (p) up to just above 1, their keys in a column at the right; (o)'s x axis to 3,000
+                                           # for its column (its curves end by 700)
+P10_KX, P10_MAIN = 0.985, 0.35             # DECLUTTER 10, (p): its key's right edge (axes fraction); the dashed line at 8,000 up to this P,
+                                           # under the key (as in (k), (l): a mark where the curves are, not a wall)
+P10_UNUSED = 0.915                             # DECLUTTER 10, (p): its key's right edge (axes fraction), left of the dashed line at 8,000
+H11_COLS = ["#ed549d", "#c01588", "#840178", "#56006d"]   # DECLUTTER 11 (John 12-20: "for panel h maybe we could use a color gradient and
+                                           # borrow the legend style from panel k"): p = 10, 50, 90, 99% light to dark (RdPu; no other panel
+                                           # uses magenta: blue is q, green T, violet lambda, grey R; the lightest 3.3:1 on white as text)
+H11_YTOP = 1300                            # DECLUTTER 11, (k): y top (its key on two rows, as text)
+J11_TOP = 1.05                              # DECLUTTER 11, (m, n): y top, room for q at the upper left as in (e, f) and (i, j) (John 12-20:
+                                           # "make consistent the location of the q label in d, g, j")
+L11_XHI, L11_KX = 2.5e5, 0.995             # DECLUTTER 11, (p) (John 12-20: "change the xlim so we can put the legend on the right of the
+                                           # vertical bar so we can keep it going to the top"): x to 1.5e5, its key's right edge (axes fraction)
+NOTE11 = r"(a{c): $d_o=1$, $R=3$" + "      " + r"(d{h, j{l): $d_o=5$, $R=10$"   # ("{" is cmr10's en dash: TeX's encoding)   # DECLUTTER 11 (John 12-20: "put all of the d_o, R
+                                           # specificity at the top"): the top line, right of the Theory / Simulation key; (i) varies both
+NOTE12 = r"(a{c): $d_o=1$, $R=3$" + "   " + r"(d{h, j{l): $d_o=5$, $R=10$"   # DECLUTTER 12 (John 12-20: "bring the top annotation closer
+                                           # together")
+RM12, H12_YTOP, L12_XHI = 0.17, 1150, 1e5  # DECLUTTER 12: right margin (room for (f)'s longer title); (k)'s y top, its key on one row; (p)'s x
+                                           # axis (its key in a column of values, narrower than the strip)
+UNIT12 = "nats/step"                       # DECLUTTER 12 (John 12-20: "for the Delta FR units, should we make it nats / t?"): Delta FR is a
+                                           # change per step (i, j, l)
+LM13, RM13, G13_COL2, G13_COL3 = 0.34, 0.15, 0.33, 0.36   # DECLUTTER 13 (John 12-20: "make sure we dont have any extra space on the left
+                                           # side ... reduce the width of the figure even further"): margins and the gaps before columns 3, 4
+                                           # (the room their tick labels, y labels and the titles above need); the PDF cropped to its ink
+A13 = dict(joint="#2a8f86", naive="#f2d9a8", linear="#c9dbe9")   # DECLUTTER 13 (John 12-20: "make the colors in panel a more aesthetically
+                                           # pleasing"): the Joint term's line, the Naive and linear terms' bands
+B13_TOP = 10 ** 1.4                        # DECLUTTER 13, (c): y top, room for its key at the upper left (as (g))
+G14_COL2, G14_COL3 = 0.40, 0.43            # DECLUTTER 14 (John 12-20: "a y-tick label looks like it could be from either the left or right panel
+                                           # ... the 10^- messes with the spacing"): the gaps before columns 3, 4 wide enough that a wide tick label
+                                           # (10^-4 in (c), (h)) stands clearly nearer its own axis than its neighbour's last points
+A15 = dict(joint="#3a6fb0", naive="#f3c1bc", linear="#cfe6cf")   # DECLUTTER 15 (John 12-20, from the options sheet: no. 4, "naive term
+                                           # reddish, joint term a more appealing blue and the linear term a more appealing green")
+MAIN_LINE_15 = dict(color="#e8741a", lw=0.95, ls=(0, (3.2, 1.8)), zorder=2.5)   # DECLUTTER 15 (John 12-20: "stylistic consistency the dashed
+                                           # paper setting lines, it looks too thin in some places"): one weight everywhere, over the bands
+                                           # (under the curves: cut by them it read thinner in (k), (l) than alone in (p))
+PW17, G17_COL2, G17_COL3 = 1.0055, 0.47, 0.50   # DECLUTTER 17 (John 12-20: "add a bit more space between the 3 columns, or make the individual
+                                           # panels a bit wider"): both, the figure back to the text width (5.5 in): panels 0.99 in wide (0.91),
+                                           # the gaps before columns 3, 4 a little wider
+PROB_TOP2 = 1.3                            # DECLUTTER 2 (John 12-19: "a deeper polish pass"): (o), (p) with one row of key above 1
+LAB = dict(fontsize=F.FS["key"], ha="right", va="bottom")   # DECLUTTER 2: a curve's name written beside it (g, h: no key box)
 GRID_DEV = []                              # how far the markers chosen by on_log_grid sit from their even grid (decades)
 
 
@@ -279,11 +381,72 @@ def theory(ax, x, y, color, lw=F.LW, **kw):
     return ax.plot(x, y, color=color, lw=lw, solid_capstyle="round", solid_joinstyle="round", zorder=3, **kw)
 
 
-def simulated(ax, x, y, yerr, color, filled=True, ms=SIM_MS, clip=False):
+def simulated(ax, x, y, yerr, color, filled=True, ms=None, clip=False):
     """Simulation: always a marker (+- 2 SEM bar; the white ring keeps it legible on its own theory line)."""
+    ms = SIM_MS if ms is None else ms
     if yerr is not None: ax.errorbar(x, y, yerr=yerr, fmt="none", ecolor=color, elinewidth=0.7, capsize=0, zorder=4)
     return ax.plot(x, y, ls="none", marker="o", ms=ms, mfc=color if filled else "white", mec="white" if filled else color,
-                   mew=0.5 if filled else 0.8, zorder=5, clip_on=clip)
+                   mew=SIM_MEW if filled else 0.8, zorder=5, clip_on=clip)
+
+
+def fcols():
+    """(a, b): the colours of E[FR_t] and of the Joint term (DECLUTTER 16, John 12-20: "swap the colors of E[FR_t] and Joint")"""
+    return (acols()["joint"], F.INK) if DECLUTTER >= 16 else (F.INK, acols()["joint"] if DECLUTTER >= 13 else F.AQUA)
+
+
+def acols():
+    """DECLUTTER 13+: the colours of (a, b): the Joint term's line, the Naive and linear terms' bands"""
+    return A15 if DECLUTTER >= 15 else A13
+
+
+def colour_key(ax, lead, items, sep=3.4, loc="upper left"):
+    """DECLUTTER 7: a key on one row, its values written in their curves' colours (no handles): lead (black), then (text, colour)."""
+    from matplotlib.offsetbox import AnchoredOffsetbox, HPacker, TextArea
+    tp = lambda c: dict(fontsize=F.FS["key"], color=c)
+    box = HPacker(children=[TextArea(lead, textprops=tp(F.INK))] + [TextArea(t, textprops=tp(c)) for t, c in items], align="baseline", pad=0, sep=sep)
+    ab = AnchoredOffsetbox(loc=loc, child=box, pad=0.0, borderpad=0.25, frameon=False); ax.add_artist(ab); return ab
+
+
+def strip_key(ax, left, cols, right, seg=3.6, gap=1.0, loc="upper left"):
+    """DECLUTTER 7: a key on one row for an evenly spaced, ordered family: left, a short dash in each curve's colour, right."""
+    from matplotlib.offsetbox import AnchoredOffsetbox, DrawingArea, HPacker, TextArea
+    fs = F.FS["key"]; tp = dict(fontsize=fs, color=F.INK); w = len(cols) * seg + (len(cols) - 1) * gap; da = DrawingArea(w, 0.7 * fs, 0, 0)
+    for i, c in enumerate(cols): da.add_artist(Line2D([i * (seg + gap), i * (seg + gap) + seg], [0.35 * fs] * 2, color=c, lw=KEY_LW, solid_capstyle="butt"))
+    box = HPacker(children=[TextArea(left, textprops=tp), da, TextArea(right, textprops=tp)], align="center", pad=0, sep=2.6)
+    ab = AnchoredOffsetbox(loc=loc, child=box, pad=0.0, borderpad=0.25, frameon=False); ax.add_artist(ab); return ab
+
+
+def colour_key_v(ax, head, items, loc="upper right", bbox=None, sep=0.7):
+    """DECLUTTER 10: a key in a column, a black head over values written in their curves' colours (no handles)."""
+    from matplotlib.offsetbox import AnchoredOffsetbox, TextArea, VPacker
+    tp = lambda c: dict(fontsize=F.FS["key"], color=c)
+    box = VPacker(children=[TextArea(head, textprops=tp(F.INK))] + [TextArea(t, textprops=tp(c)) for t, c in items], align="left", pad=0, sep=sep)
+    kw = dict(bbox_to_anchor=bbox, bbox_transform=ax.transAxes) if bbox else {}
+    ab = AnchoredOffsetbox(loc=loc, child=box, pad=0.0, borderpad=0.25, frameon=False, **kw); ax.add_artist(ab); return ab
+
+
+def colour_key_grid(ax, head, items, ncol=2, loc="upper left", bbox=None, sep=3.4, vsep=0.7):
+    """DECLUTTER 11: a key as text in its curves' colours on ncol columns (read row by row), a black head before the first row."""
+    from matplotlib.offsetbox import AnchoredOffsetbox, HPacker, TextArea, VPacker
+    tp = lambda c: dict(fontsize=F.FS["key"], color=c)
+    cols = [VPacker(children=[TextArea(t, textprops=tp(c)) for t, c in items[j::ncol]], align="left", pad=0, sep=vsep) for j in range(ncol)]
+    box = HPacker(children=[TextArea(head, textprops=tp(F.INK))] + cols, align="top", pad=0, sep=sep)
+    kw = dict(bbox_to_anchor=bbox, bbox_transform=ax.transAxes) if bbox else {}
+    ab = AnchoredOffsetbox(loc=loc, child=box, pad=0.0, borderpad=0.25, frameon=False, **kw); ax.add_artist(ab); return ab
+
+
+def strip_key_v(ax, head, cols, top, bottom, seg=6.0, pitch=3.4, gap=1.6, lab_w=9.6, loc="upper right", bbox=None):
+    """DECLUTTER 10: a key in a column for an evenly spaced, ordered family: a head over a short dash in each curve's colour, top to
+    bottom, the first and last named beside them."""
+    from matplotlib.offsetbox import AnchoredOffsetbox, DrawingArea, TextArea, VPacker
+    from matplotlib.text import Text
+    fs = F.FS["key"]; n = len(cols); Hd = (n - 1) * pitch + fs; da = DrawingArea(seg + gap + lab_w, Hd, 0, 0)
+    for i, c in enumerate(cols):
+        y = Hd - fs / 2 - i * pitch; da.add_artist(Line2D([0, seg], [y, y], color=c, lw=KEY_LW, solid_capstyle="butt"))
+    for y, t in ((Hd - fs / 2, top), (fs / 2, bottom)): da.add_artist(Text(seg + gap, y, t, fontsize=fs, color=F.INK, va="center", ha="left"))
+    box = VPacker(children=[TextArea(head, textprops=dict(fontsize=fs, color=F.INK)), da], align="left", pad=0, sep=0.8)
+    kw = dict(bbox_to_anchor=bbox, bbox_transform=ax.transAxes) if bbox else {}
+    ab = AnchoredOffsetbox(loc=loc, child=box, pad=0.0, borderpad=0.25, frameon=False, **kw); ax.add_artist(ab); return ab
 
 
 def on_log_grid(x, step, base=1.0):
@@ -298,10 +461,10 @@ def on_log_grid(x, step, base=1.0):
 DOUBLING = np.log10(2.0)                                                               # one marker per doubling: integers can sit on it exactly
 
 
-def h_both(color, label, lw=F.LW, ms=SIM_MS): return Line2D([], [], color=color, lw=lw, marker="o", ms=ms, mfc=color, mec="white", mew=0.5, label=label)
+def h_both(color, label, lw=F.LW, ms=None): return Line2D([], [], color=color, lw=lw, marker="o", ms=SIM_MS if ms is None else ms, mfc=color, mec="white", mew=SIM_MEW, label=label)
 def h_line(color, label, **kw): return Line2D([], [], color=color, lw=kw.pop("lw", F.LW), label=label, **kw)
 def h_dot(color, label, filled=True):
-    return Line2D([], [], ls="none", marker="o", ms=SIM_MS, mfc=color if filled else "white", mec="white" if filled else color, mew=0.5 if filled else 0.8, label=label)
+    return Line2D([], [], ls="none", marker="o", ms=SIM_MS, mfc=color if filled else "white", mec="white" if filled else color, mew=SIM_MEW if filled else 0.8, label=label)
 def pastel(c): return tuple(0.30 * np.array(to_rgb(c)) + 0.70)                        # the anatomy bands, opaque: they meet without a seam
 def decimals(ax, d, axis="y"): (ax.yaxis if axis == "y" else ax.xaxis).set_major_formatter(FuncFormatter(lambda v, _: f"${v:.{d}f}$"))
 def se_p(p, n): return np.sqrt(np.maximum(p * (1 - p), 1.0 / n) / n)                 # binomial SEM (floored at one count)
@@ -326,7 +489,8 @@ def axsize(ax):
 
 def qtag(ax, q, right=False):
     """The trapped fraction of a panel, written inside it where the row title stands on the panel-title line (CTX, set by make())."""
-    if CTX["inlabel"]: ax.text(0.965 if right else 0.035, 0.955, rf"$q={q:.2f}$", transform=ax.transAxes, ha="right" if right else "left", va="top", fontsize=F.FS["title"], color=F.INK)
+    if CTX["inlabel"]: ax.text(0.965 if right else 0.035, 0.955, rf"$q={q:.2f}$", transform=ax.transAxes, ha="right" if right else "left", va="top",
+                               fontsize=F.FS["key"] if DECLUTTER >= 13 else F.FS["title"], color=F.INK)   # (13: John, "all in panel legends and text the same fontsize")
 
 
 def qlab(r, first=False):
@@ -504,12 +668,14 @@ def _sw_anatomy(ax, C, key):
     S = C["A"]["small"]; e = S["an"][key]; an, st = e["an"], e["st"]; T = len(an["FR"]) - 1; t = np.arange(T + 1); base = -an["Lam"]; mid = base + an["N"]
     assert np.abs(an["FR"] - (t * st["Delta"].mean() + an["N"] - an["Lam"])).max() < 1e-9, "E[FR_t] = t E[Delta] + N~_t - Lambda_t fails"
     ax.axhline(0, color=F.AXIS, lw=0.6, zorder=1)
-    ax.fill_between(t, base, mid, color=pastel(F.ORANGE), lw=0, zorder=2)
-    if st["k"]: ax.fill_between(t, mid, an["FR"], color=pastel(F.BLUE), lw=0, zorder=2)
-    theory(ax, t, base, F.AQUA); theory(ax, t, an["FR"], F.INK, lw=F.LW * 1.15)
+    cj, cn, cl = (acols()["joint"], acols()["naive"], acols()["linear"]) if DECLUTTER >= 13 else (F.AQUA, pastel(F.ORANGE), pastel(F.BLUE))   # (13: new palette)
+    cf, cj = fcols()                                                                       # (16: E[FR_t] in the Joint term's colour, and back)
+    ax.fill_between(t, base, mid, color=cn, lw=0, zorder=2)
+    if st["k"]: ax.fill_between(t, mid, an["FR"], color=cl, lw=0, zorder=2)
+    theory(ax, t, base, cj); theory(ax, t, an["FR"], cf, lw=F.LW * 1.15)
     sm = S["sims"][("free" if key == "a" else "one", S["lam"])]; ts = S["ts"]; mf = np.isin(ts, S["t_lin"]); mj = np.isin(ts, S["t_log"]) & (ts >= 20) & (ts <= T // 2)
-    simulated(ax, ts[mj], -sm[mj, 2], 2 * sm[mj, 3], F.AQUA); simulated(ax, ts[mf], sm[mf, 0], 2 * sm[mf, 1], F.INK)
-    ax.set_xlabel("step $t$"); ax.set_ylabel("nats" if key == "a" else ""); ax.set_xlim(0, T); ax.set_xticks(np.linspace(0, T, 5)); decimals(ax, 1)   # (b): as (a)
+    simulated(ax, ts[mj], -sm[mj, 2], 2 * sm[mj, 3], cj); simulated(ax, ts[mf], sm[mf, 0], 2 * sm[mf, 1], cf)
+    ax.set_xlabel("step $t$"); ax.set_ylabel("nats" if key == "a" else ""); ax.set_xlim(0, T); ax.set_xticks(np.arange(0, T + 1, 200) if DECLUTTER >= 12 else np.linspace(0, T, 5)); decimals(ax, 1)   # (b): as (a); 12: round hundreds
     return S, an, sm, mf
 
 
@@ -518,8 +684,28 @@ def p_sw_anatomy_k0(ax, C):
     .072 at step 500, .031 at 1,000, 1e-3 at 3,000 (the return to zero is on the log axes of the third and fourth panels; 500 steps keep
     the two terms, which resolve within 200 steps, legible).  Inset: E[FR_t] magnified, with every second marker."""
     S, an, sm, mf = _sw_anatomy(ax, C, "a"); ax.set_ylim(-1.15, pr(0.95, 1.65)); ax.set_yticks([-1.0, -0.5, 0.0, 0.5]); T = len(an["FR"]) - 1
+    if DECLUTTER >= 4:                                                                     # John 12-19: no inset, the key at the lower
+        ax.set_ylim(*(A5_YLIM if DECLUTTER >= 5 else (-1.15, 0.3)))                  # right, a shorter y range (5: the bump larger,
+                                                                                           # the Joint term's first steps below the axis)
+        eq = DECLUTTER >= 5                                                                # 5: the sum as an equation (narrower: the key
+        c13 = DECLUTTER >= 13
+        if DECLUTTER >= 17:                                                                # 17 (John 12-20: "put naive term above joint term,
+            ax.legend(handles=[h_both(fcols()[0], r"$\mathbb{E}[\mathrm{FR}_t]$"), Patch(color=acols()["naive"], lw=0, label="Naive term"),   # ... we dont
+                               h_both(fcols()[1], "Joint term")], loc="lower right", handlelength=0.75, handletextpad=0.3, borderaxespad=0.05,   # need the
+                      labelspacing=0.16)                                                   # '=' or '+'")
+        else: ax.legend(handles=[h_both(fcols()[0], r"$\mathbb{E}[\mathrm{FR}_t]$ =" if eq else r"$\mathbb{E}[\mathrm{FR}_t]$ = sum of"), h_both(fcols()[1], "Joint term"),
+                           Patch(color=acols()["naive"] if c13 else pastel(F.ORANGE), lw=0, label="+ Naive term" if eq else "Naive term")], loc="lower right", handlelength=0.75,
+                  handletextpad=0.3, borderaxespad=0.05 if eq else 0.1, labelspacing=0.16 if eq else None)                                    # clear of the Joint term's first steps)
+        if eq:                                                                             # markers beyond the shorter y range left out
+            lo_, hi_ = A5_YLIM                                                             # (they are drawn unclipped)
+            for ln in ax.lines:
+                if ln.get_marker() == "o" and not ln.get_clip_on():
+                    x_, y_ = (np.asarray(v, float) for v in ln.get_data()); keep = (y_ >= lo_) & (y_ <= hi_); ln.set_data(x_[keep], y_[keep])
+        return
     ax.legend(handles=[h_both(F.INK, r"$\mathbb{E}[\mathrm{FR}_t]$ = sum of"), h_both(F.AQUA, "Joint term"),
-                       Patch(color=pastel(F.ORANGE), lw=0, label="Naive term")], loc="upper right", handlelength=pr(1.7, 1.3))
+                       Patch(color=pastel(F.ORANGE), lw=0, label="Naive term")], loc="upper right",
+              handlelength=0.75 if DECLUTTER >= 3 else pr(1.7, 1.3), handletextpad=0.3 if DECLUTTER >= 3 else None,
+              borderaxespad=0.05 if DECLUTTER >= 3 else None)                                  # (3: clear of the y axis)
     w, h = axsize(ax); IW, IH = pr((0.70, 0.50), (0.42, 0.24)); ins = ax.inset_axes([1 - IW / w - 0.03, 0.045, IW / w, IH / h]); ins.grid(False)       # in the empty lower right
     theory(ins, np.arange(T + 1), an["FR"], F.INK); m2 = mf & (S["ts"] % (2 * S["t_lin"][0]) == 0); simulated(ins, S["ts"][m2], sm[m2, 0], 2 * sm[m2, 1], F.INK)
     tick = float(f"{an['FR'].max():.1g}"); ins.set_xlim(0, T); ins.set_ylim(0, 1.3 * max(an["FR"].max(), tick)); ins.set_xticks(np.linspace(0, T, 5)); ins.set_xticklabels([]); ins.set_yticks([0, tick])
@@ -531,8 +717,25 @@ def p_sw_anatomy_k0(ax, C):
 def p_sw_anatomy_k1(ax, C):
     """The interaction set with one trapped joint realization of nine (lambda = 2): the linear term t E[Delta] (Delta = .0335 at the
     trapped realization: E[Delta] = .0037 nats a step)."""
-    S, an, sm, mf = _sw_anatomy(ax, C, "b"); top = an["FR"].max(); ax.set_ylim(-1.25, pr(1.22, 1.5) * top); ax.set_yticks(np.arange(-1, top + 0.5, 1.0)); decimals(ax, 1)
-    ax.legend(handles=[Patch(color=pastel(F.BLUE), lw=0, label=r"linear term $t\,\mathbb{E}[\Delta]$")], loc="upper left")
+    S, an, sm, mf = _sw_anatomy(ax, C, "b"); top = an["FR"].max(); ax.set_ylim(-1.25, (1.08 if DECLUTTER >= 4 else pr(1.22, 1.5)) * top)
+    if DECLUTTER >= 5: ax.set_ylim(*(K1_YLIM6 if DECLUTTER >= 6 else (-1.25, 2.05))); ax.set_ylabel("nats")   # (John 12-19: "nats" into the
+                                                                                           # tick region, as (a); 6: the band taller for its label)
+    ax.set_yticks(np.arange(-1, top + 0.5, 1.0)); decimals(ax, 0 if DECLUTTER >= 6 else 1)   # (6: integers, narrower: row 1's pair closer)
+    if DECLUTTER >= 6 and LIN6 == "key2":                                                  # the key on two lines (the panel is narrower)
+        ax.legend(handles=[Patch(color=acols()["linear"] if DECLUTTER >= 13 else pastel(F.BLUE), lw=0, label=("" if DECLUTTER >= 18 else "linear term " if DECLUTTER >= 17 else "linear term\n")   # (17: John,
+                                 + r"$t\,\mathbb{E}[\Delta]$")], loc="lower right", borderaxespad=0.1, handlelength=0.75, handletextpad=0.3,   # "make the linear term
+                  **(dict(handleheight=2.2) if 16 <= DECLUTTER < 17 else {}))                       # legend 1 line": the panels are wider)   # (16: John, "the label
+                                                                                           # looks a little wonky": the swatch as tall as its two lines)
+        return
+    if DECLUTTER >= 6:                                                                     # the band named inside it, along E[FR_t] (its
+        T = len(an["FR"]) - 1; (x1, y1), (x2, y2) = ax.transData.transform([(0.4 * T, an["FR"][int(0.4 * T)]), (0.9 * T, an["FR"][int(0.9 * T)])])   # top edge; the
+        ang = np.arctan2(y2 - y1, x2 - x1); t0 = int(LIN6_AT * T); off = LIN6_OFF * np.array([np.sin(ang), -np.cos(ang)])   # key no longer fits the
+        ax.annotate(r"linear term $t\,\mathbb{E}[\Delta]$", (t0, an["FR"][t0]), xytext=tuple(off), textcoords="offset points", color=F.INK,   # narrower panel)
+                    fontsize=F.FS["key"], ha="center", va="top", rotation=np.degrees(ang), rotation_mode="anchor", gid="inband")
+        return
+    ax.legend(handles=[Patch(color=pastel(F.BLUE), lw=0, label=r"linear term $t\,\mathbb{E}[\Delta]$")],
+              loc="lower right" if DECLUTTER >= 4 else "upper left", borderaxespad=0.1 if DECLUTTER >= 4 else None,   # (4: as (a))
+              handlelength=0.75 if DECLUTTER >= 4 else None, handletextpad=0.3 if DECLUTTER >= 4 else None)
 
 
 def p_sw_time_scale(ax, C):
@@ -555,6 +758,21 @@ def p_sw_time_scale(ax, C):
         ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: rf"$\mathdefault{{10^{{{int(round(np.log10(v)))}}}}}$" if round(np.log10(v)) % 2 == 0 else ""))
     ax.legend(handles=hnd, loc="upper left", ncol=pr(3, 1), handlelength=1.1, columnspacing=1.0, handletextpad=0.3, labelspacing=0.12)   # a table: each lambda over its
     ax.set_xlabel("step $t$")                                                              # delta, the pull of the weakest distractor (caption, Details); y as (d)
+    if DECLUTTER >= 13:                                                                    # 13 (John 12-20: "panel b can borrow the legend style
+        ax.get_legend().remove(); ax.set_ylim(floor, B13_TOP); ax.set_ylabel("nats")        # from panel e"): delta in a column, top to bottom as
+        items = sorted(((S["temp"][lam]["efr"].max(), rf"${dl(S['temp'][lam]['st']['delta'])}$", col) for lam, col in zip(S["lams"], F.VIOLETS3)), reverse=True)
+        colour_key_v(ax, r"$\delta$", [(t_, c_) for _, t_, c_ in items], loc="upper left")   # the bumps stand (the highest first)
+        return
+    if DECLUTTER >= 5:                                                                     # John 12-19 ("polish the ylabel and yticks ...
+        ax.get_legend().remove(); ax.set_ylim(floor, 10); ax.set_ylabel("nats")             # improve the legend ... do we need delta"): each
+        for i, (lam, col) in enumerate(zip(S["lams"], F.VIOLETS3)):                        # bump named by its delta (the margin of the
+            efr = S["temp"][lam]["efr"]; k = int(np.argmax(efr))                            # distractors; lambda in the caption, colours as
+            full, off, ha = C5_DLAB[i]; d = dl(S['temp'][lam]['st']['delta'])           # in (g))
+            ax.annotate(rf"$\delta={d}$" if full else rf"${d}$", (S["tl"][k], efr[k]), xytext=off, textcoords="offset points",
+                        color=col, fontsize=F.FS["key"], ha=ha, va="bottom")
+        return
+    if DECLUTTER >= 4 and CTX["ylab"]:                                                     # (John 12-19: "panel c needs a ylabel"),
+        ax.set_ylabel(r"$\mathbb{E}[\mathrm{FR}_t]$ (nats)")                              # ((b)'s key moved down out of its way)
 
 
 def p_sw_mixture(ax, C):
@@ -572,8 +790,10 @@ def p_sw_mixture(ax, C):
         hnd.append(Line2D([], [], color=QCOL[r], marker="o", ms=SIM_MS, mfc=QCOL[r], mec="white", mew=0.5, label=labels[r], **kw))
     ax.set_xscale("log"); ax.set_xlim(0.8, 1.3 * xmax); ax.set_ylim(-0.012, 0.52); ax.set_yticks([0, 0.1, 0.2, 0.3, 0.4]); decimals(ax, 1)
     ax.xaxis.set_major_locator(LogLocator(numticks=6)); ax.xaxis.set_minor_formatter(NullFormatter()); ax.axhline(0, color=F.AXIS, lw=0.6, zorder=1)
-    ax.legend(handles=hnd, loc="upper left", alignment="left", handlelength=1.9, borderaxespad=0.15)
-    ax.set_xlabel("step $t$"); ax.set_ylabel(r"$\mathbb{E}[\mathrm{FR}_t]$ (nats)")
+    ax.legend(handles=hnd[::-1] if DECLUTTER >= 11 else hnd, loc="upper left", alignment="left", handlelength=1.9, borderaxespad=0.15)   # (11: kept: its dashed q* needs a line
+                                                                                           # sample, and a black q* read as the key's head;
+                                                                                           # top to bottom as the curves stand, as every key)
+    ax.set_xlabel("step $t$"); ax.set_ylabel("nats" if DECLUTTER >= 5 else r"$\mathbb{E}[\mathrm{FR}_t]$ (nats)")   # (5: the row title names it)
 
 
 def p_sw_critical(ax, C):
@@ -598,7 +818,7 @@ def _meansd(ax, C, lam):
     realizations): t E[Delta] and sqrt(t^2 Var(Delta) + t E[v]) (the line omits the bounded remainder of eq. fr_linear, a fraction of a
     nat).  Simulation: mean and mean +- s.d. over 2,000 sets x 50 episodes (2 SEM by resampling sets)."""
     SP = C["D"]["spread"][lam]; col = F.VIOLETS3[LAMS.index(lam)]; t = np.r_[0, SP["t"]]; m = np.r_[0, SP["mean_th"]]; s = np.r_[0, SP["th"]]
-    ax.axhline(0, color=RED, lw=1.0, zorder=2.6)
+    ax.axhline(0, color=RED, lw=RED_LW, zorder=2.6)
     ax.fill_between(t, m - s, m + s, color=col, alpha=0.15, lw=0, zorder=2)
     for e in (m - s, m + s): theory(ax, t, e, col, lw=F.LW * 0.5)
     theory(ax, t, m, col)
@@ -627,6 +847,7 @@ def p_meansd_3(ax, C): _meansd(ax, C, LAMS[2])
 # is 30 exp(-N I) = 7e-53, and every band of (s) is at zero in theory (q = .2: 2e-10 at N = 10^4) and simulation.
 MAIN = dict(d_o=5, N=8000, T=30)
 MAIN_LINE = dict(color=F.MUTED, lw=0.9, ls=(0, (2, 1.6)), zorder=1)                    # (0.6 pt until the marks of s and t: too faint at 69%)
+MAIN_LINE_0 = dict(MAIN_LINE)
 
 
 OBS_RS = (2, 3, 4, 5)        # (j): realizations per variable drawn (John 11-12: "can we try 2,3,4,5?"; 10 and 20 are in the caches too)
@@ -647,13 +868,23 @@ def p_observables(ax, C):
     for R_, col in zip(OBS_RS, GRAYS4):
         theory(ax, xs, [OP[(R_, d)]["ed"][0] for d in xs], col)
         simulated(ax, xm, [OP[(R_, d)]["slope"][0] for d in xm], [2 * OP[(R_, d)]["slope"][1] for d in xm], col)
-    ax.axvline(MAIN["d_o"], ymax=pr(0.84, 0.6), **MAIN_LINE)                          # the main text's five observables (ends under the key)
+    top_l = 1.5 if DECLUTTER >= 2 else pr(1.32, 1.6)                                     # DECLUTTER 2: the key in the empty upper right, the line as high
+    ax.axvline(MAIN["d_o"], ymax=pr(0.84, 0.6) * pr(1.32, 1.6) / top_l, **MAIN_LINE)     # the main text's five observables (ends under the key)
     ax.set_xscale("log"); ax.set_xticks([1, 2, 5, 10, 30]); ax.set_xticklabels(["1", "2", "5", "10", "30"]); ax.set_xlim(0.9, 33)
     ax.xaxis.set_minor_formatter(NullFormatter())
-    ax.set_ylim(0, pr(1.32, 1.6) * max(max(v["ed"][0], v["slope"][0]) for v in OP.values()))  # from the curves drawn
-    ax.legend(handles=rowwise([h_both(col, (r"$R=" if i == 0 else "$") + f"{R_}$") for i, (R_, col) in enumerate(zip(OBS_RS, GRAYS4))], 2), loc=pr("upper center", "upper right"), ncol=pr(4, 2),
-              columnspacing=0.7, handlelength=1.2, handletextpad=0.3, borderaxespad=0.1)
-    ax.set_xlabel(r"observables $d_o$"); ax.set_ylabel(pr(r"$\mathbb{E}[\Delta]$ (nats / step)", "nats / step"))   # (print: the title names E[Delta])
+    ax.set_ylim(0, top_l * max(max(v["ed"][0], v["slope"][0]) for v in OP.values()))  # from the curves drawn
+    if DECLUTTER >= 2:
+        ax.set_yticks([0, 0.05]); decimals(ax, 2)
+        if DECLUTTER >= 11:                                                                # 11: as (k): R's values in their colours, the top
+            if DECLUTTER >= 12: colour_key(ax, r"$R=$", [(f"${R_}$", col) for R_, col in list(zip(OBS_RS, GRAYS4))[::-1]], loc="upper right")   # 12: one row
+            else: colour_key_grid(ax, r"$R=$", [(f"${R_}$", col) for R_, col in list(zip(OBS_RS, GRAYS4))[::-1]], ncol=2, loc="upper right")   # curve first
+        else: ax.legend(handles=rowwise([h_line(col, (r"$R=" if i == 0 else "$") + f"{R_}$", lw=KEY_LW) for i, (R_, col) in enumerate(zip(OBS_RS, GRAYS4))], 2), loc="upper right", ncol=2,
+                  columnspacing=0.6, handlelength=0.9, handletextpad=0.3, borderaxespad=0.05)
+    else:
+        ax.legend(handles=rowwise([h_both(col, (r"$R=" if i == 0 else "$") + f"{R_}$") for i, (R_, col) in enumerate(zip(OBS_RS, GRAYS4))], 2), loc=pr("upper center", "upper right"), ncol=pr(4, 2),
+                  columnspacing=0.7, handlelength=1.2, handletextpad=0.3, borderaxespad=0.1)
+    ax.set_xlabel(r"observables $d_o$")
+    ax.set_ylabel(UNIT12 if DECLUTTER >= 12 else "nats" if DECLUTTER >= 5 else (DFR if DECLUTTER >= 4 else pr(r"$\mathbb{E}[\Delta]$ (nats / step)", "nats / step")))   # (5: the title names it)
 
 
 def p_linear(ax, C):
@@ -664,8 +895,19 @@ def p_linear(ax, C):
         cv = D["curve"][lam]; line = np.r_[0, tt] * S[lam]["EDelta"]
         theory(ax, np.r_[0, tt], line, col); simulated(ax, tt[tm], cv["mean"][tm], 2 * cv["se"][tm], col)
         pts += [np.c_[np.r_[0, tt], line], np.c_[tt[tm], cv["mean"][tm] + 2 * cv["se"][tm]]]; top = max(top, cv["mean"][-1] + 2 * cv["se"][-1], T * S[lam]["EDelta"])
+    ax.set_xlabel("step $t$"); ax.set_ylabel("nats" if DECLUTTER >= 4 else r"$\mathbb{E}[\mathrm{FR}_t]$ (nats)"); ax.set_xlim(0, T)   # (4: the title
+    ax.set_xticks(np.arange(0, T + 1, 100))                                                # names E[FR_t])
+    if DECLUTTER >= 12:                                                                    # 12: as (o): a column at the upper left, top to
+        colour_key_v(ax, r"$\lambda$", [(rf"${lam:g}$", col) for lam, col in list(zip(LAMS, F.VIOLETS3))[::-1]], loc="upper left")   # bottom as the lines
+        ax.set_ylim(0, 1.07 * top)
+        return {}
+    if DECLUTTER >= 2:                                                                     # each line named at its end, above it
+        for lam, col in zip(LAMS, F.VIOLETS3):
+            ax.annotate(rf"$\lambda={lam:g}$", (0.97 * T, 0.97 * T * S[lam]["EDelta"]), xytext=(0, 3.5), textcoords="offset points", color=col, **LAB)
+        ax.set_ylim(0, 1.2 * top)
+        return {}
     leg = ax.legend(handles=[h_both(col, s) for s, col in zip(LAM_LABELS, F.VIOLETS3)], loc="upper left", ncol=3, columnspacing=0.8, handlelength=1.3)
-    ax.set_xlabel("step $t$"); ax.set_ylabel(r"$\mathbb{E}[\mathrm{FR}_t]$ (nats)"); ax.set_xlim(0, T); ax.set_ylim(0, 1.07 * top); ax.set_xticks(np.arange(0, T + 1, 100))
+    ax.set_ylim(0, 1.07 * top)
     return dict(headroom=([leg], pts))
 
 
@@ -692,7 +934,7 @@ def _step(ax, C, lam):
     ST = C["D"]["step_lam"][lam]; ed = ST["edges"]; mid = 0.5 * (ed[1:] + ed[:-1]); col = F.VIOLETS3[LAMS.index(lam)]
     ax.stairs(ST["dens"], ed, fill=True, color=col, alpha=0.14, lw=0, zorder=2); ax.stairs(ST["dens"], ed, color=col, lw=F.LW, zorder=3)
     simulated(ax, mid, ST["sim"], ST["sim_2se"], col)
-    ax.axvline(0, color=RED, lw=1.0, zorder=2.6); ax.set_xlim(-ST["xmax"], ST["xmax"])
+    ax.axvline(0, color=RED, lw=RED_LW, zorder=2.6); ax.set_xlim(-ST["xmax"], ST["xmax"])
     top = max(max(S["dens"].max(), S["sim"].max()) for S in C["D"]["step_lam"].values()); ax.set_ylim(0, 1.12 * top)
     ax.text(0.97, 0.97, f"decreases:\n{100 * ST['p_pred']:.0f}% theory\n{100 * ST['p_sim']:.0f}% simulation", transform=ax.transAxes,
             va="top", ha="right", linespacing=1.15, fontsize=F.FS["key"], color=F.INK)
@@ -710,16 +952,20 @@ def _avg(ax, C, k):
     mu +- sigma / sqrt(N), mu and sigma the exact moments of one step X; the bulk is above zero once N > (sigma / mu)^2.  Simulation:
     mean +- s.d. over independent groups of N simulated episodes (2 SEM by bootstrap over groups)."""
     FN = C["D"]["fan3"][k]; col = F.BLUES3[k]; mu, sg = FN["mean"], FN["sigma"]; Nf = np.logspace(0, np.log10(1300), 300)
-    ax.axhline(0, color=RED, lw=1.0, zorder=2.6)
+    ax.axhline(0, color=RED, lw=RED_LW, zorder=2.6)
     ax.fill_between(Nf, mu - sg / np.sqrt(Nf), mu + sg / np.sqrt(Nf), color=col, alpha=0.16, lw=0, zorder=2)
     for e in (mu - sg / np.sqrt(Nf), mu + sg / np.sqrt(Nf)): theory(ax, Nf, e, col, lw=F.LW * 0.8)
     for j in (0, 1): simulated(ax, FN["Ns"], FN["msd"][:, j], 2 * FN["msd_se"][:, j], col)
-    log_n_axis(ax, 0.8, 1300); ax.set_ylim(-0.5, 0.72); ax.set_yticks([-0.4, -0.2, 0, 0.2, 0.4, 0.6]); decimals(ax, 1)
-    ax.set_ylabel(pr(r"$\widehat{\mathrm{FR}}_{t+1}-\widehat{\mathrm{FR}}_t$ (nats)", "step (nats)") if k == 0 else "")
-    if k == 0:                                                                             # band = theory, markers = simulation: the figure's key says so
+    log_n_axis(ax, 1.0 if DECLUTTER >= 9 else 0.8, 1300); ax.set_ylim(-0.5, J11_TOP if DECLUTTER >= 11 else 0.72)   # (9: John, "remove that empty space at the beginning")
+    if DECLUTTER >= 9 and k: ax.set_xticklabels([""] + [t.get_text() for t in ax.get_xticklabels()][1:])   # (its 10^0 would meet the 10^3 of the first); ax.set_yticks([-0.4, -0.2, 0, 0.2, 0.4, 0.6]); decimals(ax, 1)
+    ax.set_ylabel((UNIT12 if DECLUTTER >= 12 else "nats" if DECLUTTER >= 5 else DFR if DECLUTTER >= 4 else pr(r"$\widehat{\mathrm{FR}}_{t+1}-\widehat{\mathrm{FR}}_t$ (nats)", "step (nats)"))
+                  if k == 0 else "")
+    if 5 <= DECLUTTER < 12 and k == 0:                                                     # John 12-19: no key box: the band named beside it (12: title)
+        ax.text(*C5_MSD[:2], r"mean $\pm$ s.d.", transform=ax.transData, color=F.INK2, fontsize=F.FS["key"], ha=C5_MSD[2], va="center")
+    elif k == 0 and DECLUTTER < 12:                                                        # band = theory, markers = simulation: the figure's key says so
         ax.legend(handles=[(Patch(facecolor=col, alpha=0.16, edgecolor=col, lw=0.8), h_dot(col, ""))], labels=[r"mean $\pm$ s.d."],
                   handler_map={tuple: HandlerTuple(ndivide=None, pad=0.3)}, loc="lower right", handlelength=2.2, borderaxespad=0.2)
-    qtag(ax, FN["q"], right=True)                                                          # (the band is widest at the left)
+    qtag(ax, FN["q"], right=DECLUTTER < 11)                                                # (the band is widest at the left; 11: left, as (e, f), (i, j))
 
 
 def p_avg_lo(ax, C): _avg(ax, C, 0)
@@ -761,11 +1007,33 @@ def p_dips_T(ax, C):
     Z = np.load(os.path.join(A.OUT, "horizon_scaling.npz")); Zt = list(Z["Ts"]); S = np.load(os.path.join(A.OUT, "dip_sim.npz")); St = list(S["Ts"])
     Nf = np.logspace(np.log10(8), np.log10(1500), 400); sh = on_log_grid(S["Ns"], 1 / 6, base=10)   # N = 10, 15, 22 ... 681: every second simulated N
     for T_, col in zip(U_TS, GREENS4U):
-        theory(ax, Nf, _cloglog_curve(Z["Ns"], Z["Pd"][:, Zt.index(T_)], Nf), col, lw=THIN)
+        theory(ax, Nf, _cloglog_curve(Z["Ns"], Z["Pd"][:, Zt.index(T_)], Nf), col, lw=F.LW if DECLUTTER >= 10 else THIN)   # (10: as (p))
         k = St.index(T_); m = sh & (S["P"][:, k] > 0) & (S["P"][:, k] < 1)
         simulated(ax, S["Ns"][m], S["P"][m, k], 2 * S["se"][m, k], col)
-    log_n_axis(ax, 8, 1500); prob_axis(ax, PROB_TOP)
-    lab = lambda T_: "1" if T_ == 1 else ("10" if T_ == 10 else rf"10^{{{int(np.log10(T_))}}}")
+    log_n_axis(ax, 8, 1500); prob_axis(ax, 1.05 if DECLUTTER >= 4 else PROB_TOP)          # (DECLUTTER 2: as published; one row of key fits
+    lab = lambda T_: "1" if T_ == 1 else ("10" if T_ == 10 else rf"10^{{{int(np.log10(T_))}}}")   # here but not in (p), and the two share a scale)
+    if DECLUTTER >= 10:                                                                    # 10: a column at the right, T in its colours
+        log_n_axis(ax, 8, K10_XHI); prob_axis(ax, PROB10)                                 # (top to bottom as the curves stand)
+        colour_key_v(ax, r"$T$", [(rf"$10^{{{int(round(np.log10(T_)))}}}$" if DECLUTTER >= 12 else "$" + lab(T_) + "$", col) for T_, col in list(zip(U_TS, GREENS4U))[::-1]])   # (12: 10^x all)
+        if CTX["ylab"]: ax.set_ylabel("P(Dip)")
+        return
+    if DECLUTTER >= 7:                                                                     # 7: one row, T in its colours
+        prob_axis(ax, PROB7)
+        colour_key(ax, r"$T=$", [("$" + lab(T_) + "$", col) for T_, col in zip(U_TS, GREENS4U)])
+        if CTX["ylab"]: ax.set_ylabel("P(Dip)" if DECLUTTER >= 9 else "probability" if DECLUTTER >= 8 else "P(dip)")   # (8: the title names
+                                                                                           # P(dip); 9: John, "fit the ylabel into the panel")
+        return
+    if DECLUTTER >= 5:                                                                     # full width, the key inside on two rows
+        prob_axis(ax, PROB5)
+        ax.legend(handles=rowwise([h_line(col, (r"$T=" if i == 0 else "$") + lab(T_) + "$", lw=KEY_LW) for i, (T_, col) in enumerate(zip(U_TS, GREENS4U))], 2),
+                  loc="upper right", ncol=2, columnspacing=0.5, handlelength=0.6, handletextpad=0.2, borderaxespad=0.1)
+        if CTX["ylab"]: ax.set_ylabel("P(dip)")
+        return
+    if DECLUTTER >= 4:                                                                     # John 12-19: "shrink the ylim down to near 1,
+        ax.legend(handles=[h_line(col, "$" + lab(T_) + "$", lw=KEY_LW) for T_, col in zip(U_TS, GREENS4U)], title=r"$T$", loc="upper left",
+                  bbox_to_anchor=(1.03, 1.0), ncol=1, handlelength=0.8, handletextpad=0.3, labelspacing=0.12, borderaxespad=0.0, alignment="left")
+        if CTX["ylab"]: ax.set_ylabel("P(dip)")                                            # and make the legend a column legend"
+        return
     ax.legend(handles=rowwise([h_both(col, (r"$T=" if i == 0 else "$") + lab(T_) + "$", lw=THIN) for i, (T_, col) in enumerate(zip(U_TS, GREENS4U))], 2), loc="upper right", ncol=pr(4, 2),
               columnspacing=0.6, handlelength=1.0, handletextpad=0.3, borderaxespad=0.1)
     if CTX["ylab"]: ax.set_ylabel("P(dip)")                                                                   # (the next panel shares it)
@@ -786,6 +1054,32 @@ def p_dips_q(ax, C):
     for i, (B, col) in enumerate(zip(C["A"]["qbands"]["bands"], F.BLUES5)):
         theory(ax, B["Nth"], B["theory"], col); simulated(ax, B["Ns"], B["sim"], 2 * B["se"], col)
         hnd.append(h_both(col, ("$q=" if CTX.get("print") and i == 0 else "$") + f"{B['center']:g}$"))   # q (the title says so; print: the key)
+    if DECLUTTER >= 10:                                                                    # 10: a column left of the dashed line, q from
+        xhi, mtop, kx = (L12_XHI if DECLUTTER >= 12 else L11_XHI, 0.96, L11_KX) if DECLUTTER >= 11 else (1.3e4, P10_MAIN, P10_KX)   # its lightest curve (top) to its darkest
+        log_n_axis(ax, 8, xhi); prob_axis(ax, PROB10); ax.axvline(MAIN["N"], ymax=mtop / PROB10, **MAIN_LINE)   # (11: right of the line)
+        B = C["A"]["qbands"]["bands"]; cs = list(F.BLUES5)[:len(B)]
+        if DECLUTTER >= 12: colour_key_v(ax, r"$q$", [(rf"${b['center']:g}$", c) for b, c in zip(B, cs)], bbox=(kx, 1.0), sep=0.2)   # 12 (John: "the same style
+        else: strip_key_v(ax, r"$q$", cs, rf"${B[0]['center']:g}$", rf"${B[-1]['center']:g}$", bbox=(kx, 1.0), **(dict(seg=4.6, gap=1.3, lab_w=9.4) if DECLUTTER >= 11 else {}))   # as in k")
+        if CTX["ylab"]: ax.set_ylabel("P(Dip)")
+        return
+    if DECLUTTER >= 7:                                                                     # 7: one row, q from its darkest curve (left)
+        log_n_axis(ax, 8, 1.3e4); prob_axis(ax, PROB7); ax.axvline(MAIN["N"], ymax=0.96 / PROB7, **MAIN_LINE)   # to its lightest
+        B = C["A"]["qbands"]["bands"]; cs = list(F.BLUES5)[:len(B)]
+        strip_key(ax, rf"$q={B[-1]['center']:g}$", cs[::-1], rf"${B[0]['center']:g}$")
+        if DECLUTTER >= 8 and CTX["ylab"]: ax.set_ylabel("P(Dip)" if DECLUTTER >= 9 else "probability")   # 8: its own y label, tick labels
+        return
+    if DECLUTTER >= 5:                                                                     # full width, the key inside on two rows
+        log_n_axis(ax, 8, 1.3e4); prob_axis(ax, PROB5); ax.axvline(MAIN["N"], ymax=0.96 / PROB5, **MAIN_LINE)
+        for h in hnd: h.set_marker("None"); h.set_linewidth(KEY_LW)
+        ax.legend(handles=rowwise(hnd, 3), loc="upper center", ncol=3, columnspacing=0.3, handlelength=0.55, handletextpad=0.15, borderaxespad=0.1)
+        return
+    if DECLUTTER >= 4:                                                                     # as (o); narrower, its key in its own column
+        b = ax.get_position(); ax.set_position([b.x0, b.y0, b.width - LEG4_W / ax.figure.get_figwidth(), b.height])
+        log_n_axis(ax, 8, 1.3e4); prob_axis(ax, 1.05); ax.axvline(MAIN["N"], ymax=0.96 / 1.05, **MAIN_LINE)
+        ax.legend(handles=[h_line(col, f"${B['center']:g}$", lw=KEY_LW) for B, col in zip(C["A"]["qbands"]["bands"], F.BLUES5)], title=r"$q$",
+                  loc="upper left", bbox_to_anchor=(1.03, 1.0), ncol=1, handlelength=0.8, handletextpad=0.3, labelspacing=0.12, borderaxespad=0.0,
+                  alignment="left")
+        return
     log_n_axis(ax, 8, 1.3e4); prob_axis(ax, PROB_TOP)                                      # to 10^4: the theory lines end there
     ax.axvline(MAIN["N"], ymax=pr(0.80, 0.62), **MAIN_LINE)                               # the main text's batch (ends under the key): no dips left
     ax.legend(handles=rowwise(hnd, 3), loc="upper center", ncol=pr(5, 3), columnspacing=0.4, handlelength=0.7, handletextpad=0.2, borderaxespad=0.1)   # y as (q)
@@ -798,17 +1092,20 @@ def _qsd(ax, C, k):
     episodes per set from step 0 (2 SEM by resampling sets).  One y-range for the three thirds; red: zero.  No key: the row title says
     "Mean +- s.d. of FR_t" (thick line: the mean; thin lines and band: mean +- s.d.)."""
     Q = C["D"]["by_q"][k]; col = F.BLUES3[k]; t = np.r_[0, Q["t"]]; m = np.r_[0, Q["mean_th"]]; s = np.r_[0, Q["sd_th"]]
-    ax.axhline(0, color=RED, lw=1.0, zorder=2.6)
+    ax.axhline(0, color=RED, lw=RED_LW, zorder=2.6)
     ax.fill_between(t, m - s, m + s, color=col, alpha=0.16, lw=0, zorder=2)
     for e in (m - s, m + s): theory(ax, t, e, col, lw=F.LW * 0.5)
-    theory(ax, t, m, col)
-    simulated(ax, Q["tm"], Q["mean_m"], 2 * Q["mean_se"], col)
+    if DECLUTTER < 12:                                                                     # 12: the band and its edges, as (m, n)
+        theory(ax, t, m, col)
+        simulated(ax, Q["tm"], Q["mean_m"], 2 * Q["mean_se"], col)
     for v, e in (("lo_m", "lo_se"), ("hi_m", "hi_se")): simulated(ax, Q["tm"], Q[v], 2 * Q[e], col)
     allq = C["D"]["by_q"]; top = max(max((P["mean_th"] + P["sd_th"]).max(), P["hi_m"].max()) for P in allq); bot = min(min((P["mean_th"] - P["sd_th"]).min(), P["lo_m"].min()) for P in allq)
     ax.set_xlim(0, C["cfg"]["T"]); ax.set_xticks(np.arange(0, C["cfg"]["T"] + 1, 100)); ax.set_ylim(bot - 0.06 * (top - bot), top + 0.06 * (top - bot))
-    ax.set_xlabel("step $t$"); ax.set_ylabel(r"$\mathrm{FR}_t$ (nats)")
+    ax.set_xlabel("step $t$"); ax.set_ylabel("nats" if DECLUTTER >= 5 else r"$\mathrm{FR}_t$ (nats)")   # (5: the row title names FR_t)
     if k: ax.set_ylabel("")                                                            # one y label per triplet: the three panels share the range
     qtag(ax, C["D"]["by_q"][k]["q"])
+    if 9 <= DECLUTTER < 12 and k == 0 and CTX["inlabel"]:                                  # 9: the band named in the panel, as in (m) (12: the title)
+        ax.text(*D9_MSD, r"mean $\pm$ s.d.", transform=ax.transAxes, color=F.INK2, fontsize=F.FS["key"], ha="left", va="top")
 
 
 def p_qsd_0(ax, C): _qsd(ax, C, 0)
@@ -833,11 +1130,12 @@ def _qstep(ax, C, k):
     ST = C["D"]["by_q"][k]["step"]; ed = ST["edges"]; mid = 0.5 * (ed[1:] + ed[:-1]); col = F.BLUES3[k]
     ax.stairs(ST["dens"], ed, fill=True, color=col, alpha=0.16, lw=0, zorder=2); ax.stairs(ST["dens"], ed, color=col, lw=THIN, zorder=3)
     sh = _thin(mid); simulated(ax, mid[sh], ST["sim"][sh], ST["sim_2se"][sh], col)                  # every third bin: the law stays visible
-    ax.axvline(0, color=RED, lw=1.0, zorder=2.6); ax.set_xlim(-ST["xmax"], ST["xmax"])
-    top = max(max(P["step"]["dens"].max(), P["step"]["sim"].max()) for P in C["D"]["by_q"]); ax.set_ylim(0, pr(1.12, 1.6) * top)
-    ax.legend(handles=[h_line(col, "", lw=F.LW * 0.8), h_dot(col, "")], labels=[f"{100 * ST['p_pred']:.0f}%", f"{100 * ST['p_sim']:.0f}%"], title="decreases",
-              loc="upper right", handlelength=1.1, handletextpad=0.4, borderaxespad=0.2)   # line: the law; marker: simulation (the figure's key)
-    ax.set_xlabel(r"$\mathrm{FR}_{t+1}-\mathrm{FR}_t$ (nats)"); ax.set_ylabel("density")
+    ax.axvline(0, color=RED, lw=RED_LW, zorder=2.6); ax.set_xlim(-ST["xmax"], ST["xmax"])
+    top = max(max(P["step"]["dens"].max(), P["step"]["sim"].max()) for P in C["D"]["by_q"]); ax.set_ylim(0, (1.12 if DECLUTTER >= 4 else pr(1.12, 1.6)) * top)
+    if DECLUTTER < 4:                                                                      # (4, John 12-19: "we dont need the 'decreases x %' legend")
+        ax.legend(handles=[h_line(col, "", lw=F.LW * 0.8), h_dot(col, "")], labels=[f"{100 * ST['p_pred']:.0f}%", f"{100 * ST['p_sim']:.0f}%"], title="decreases",
+                  loc="upper right", handlelength=1.1, handletextpad=0.4, borderaxespad=0.2)   # line: the law; marker: simulation (the figure's key)
+    ax.set_xlabel(r"$\mathrm{FR}_{t+1}-\mathrm{FR}_t$" + (f" ({UNIT12})" if DECLUTTER >= 12 else " (nats)")); ax.set_ylabel("density")
     if k: ax.set_ylabel("")
     qtag(ax, C["D"]["by_q"][k]["q"])
 
@@ -876,7 +1174,13 @@ def p_synergy(ax, C):
     ok = sh & (S["Syn"] > 2 * S["Syn_se"]); simulated(ax, t[ok], S["Syn"][ok], 2 * S["Syn_se"][ok], col_s, clip=True)
     ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(0.8, 1.3e4); ax.set_ylim(1e-4, 3e3); ax.set_yticks([1e-4, 1e-2, 1e0, 1e2])
     ax.xaxis.set_major_locator(LogLocator(numticks=6)); ax.xaxis.set_minor_formatter(NullFormatter()); ax.yaxis.set_minor_formatter(NullFormatter())
-    ax.legend(handles=[h_both(col_f, r"$\mathbb{E}[\mathrm{FR}_t]$"), h_dot(col_s, r"$\mathrm{Syn}_t$")], loc="upper left", handlelength=1.3, borderaxespad=0.15)
+    if DECLUTTER >= 2:                                                                     # each series named beside it: the line above
+        xl = 80 if DECLUTTER >= 3 else 30                                                  # (3: clear of the y axis)
+        ax.annotate(r"$\mathbb{E}[\mathrm{FR}_t]$", (xl, xl * S["EDelta"]), xytext=(-3, 3), textcoords="offset points", color=col_f, **LAB)   # its middle,
+        k = int(np.argmin(np.abs(t - 100)))                                                # the synergy right of its marker at t = 100
+        ax.annotate(r"$\mathrm{Syn}_t$", (t[k], S["Syn"][k]), xytext=(4, 0), textcoords="offset points", color=col_s, fontsize=F.FS["key"], ha="left", va="center")
+    else:
+        ax.legend(handles=[h_both(col_f, r"$\mathbb{E}[\mathrm{FR}_t]$"), h_dot(col_s, r"$\mathrm{Syn}_t$")], loc="upper left", handlelength=1.3, borderaxespad=0.15)
     ax.set_xlabel("step $t$"); ax.set_ylabel("nats")
 
 
@@ -909,10 +1213,11 @@ def p_horizon(ax, C):
     fr_theory_dipsim.py).  N on a linear axis: the lines are straight in ln T (N at T = 10^4: 311, 433, 576, 733)."""
     Z = np.load(os.path.join(A.OUT, "horizon_scaling.npz")); Ns, Ia = Z["Ns"], float(Z["Ia"]); S = np.load(os.path.join(A.OUT, "dip_sim.npz"))
     keepT = Z["Ts"] <= 10 ** 4; Ts, Pd = Z["Ts"][keepT].astype(float), Z["Pd"][:, keepT]; Tf = np.logspace(0, 4, 60); hnd = []
-    for P, col in zip(HORIZON_P, GRAYS4):
+    hcols = H11_COLS if DECLUTTER >= 11 else GRAYS4; lw_h = F.LW if DECLUTTER >= 11 else THIN   # (11: a colour gradient; the lines as in (o, p))
+    for P, col in zip(HORIZON_P, hcols):
         X = 1 - P                                                                       # the matching chance of a dip
-        n = np.array([_n_at(Ns, Pd[:, j], X) or np.nan for j in range(len(Ts))]); ok = np.isfinite(n); theory(ax, Ts[ok], n[ok], col, lw=THIN)
-        if P == max(HORIZON_P): theory(ax, Tf, np.log(Tf / X) / Ia, col, lw=THIN * 1.3, ls=(0, (1, 1.4)))          # its guarantee
+        n = np.array([_n_at(Ns, Pd[:, j], X) or np.nan for j in range(len(Ts))]); ok = np.isfinite(n); theory(ax, Ts[ok], n[ok], col, lw=lw_h)
+        if P == max(HORIZON_P): theory(ax, Tf, np.log(Tf / X) / Ia, col, lw=F.LW * 0.85 if DECLUTTER >= 11 else THIN * 1.3, ls=(0, (1, 1.4)))   # its guarantee
         xs, ys, lo, hi = [], [], [], []
         for j in np.flatnonzero(on_log_grid(S["Ts"], 1 / 3)):                         # T = 1, 2, 5, 10, 22 ... 10^4
             T_ = S["Ts"][j]; y, e = S["P"][:, j], 2 * S["se"][:, j]; c = _n_at(S["Ns"], y, X)
@@ -921,17 +1226,41 @@ def p_horizon(ax, C):
         if xs: simulated(ax, xs, ys, np.abs(np.vstack([lo, hi])), col)
         hnd.append(h_both(col, (r"$P=$" if P == max(HORIZON_P) else "") + f"{100 * P:g}%", lw=THIN))
     ax.set_xscale("log"); ax.set_xlim(0.7, 1.5e4); ax.set_xticks([1e0, 1e1, 1e2, 1e3, 1e4]); ax.xaxis.set_minor_formatter(NullFormatter())
-    ytop = pr(1150, 1500); ax.set_ylim(0, ytop); ax.set_yticks([0, 250, 500, 750, 1000])
-    ax.axvline(MAIN["T"], ymax=np.log(MAIN["T"] / (1 - max(HORIZON_P))) / Ia / ytop, **MAIN_LINE)   # the main text's horizon, up to the guarantee
-    leg = ax.legend(handles=[hnd[3], hnd[1], hnd[2], hnd[0]], loc="upper left", ncol=2, columnspacing=0.7, handlelength=1.2,
-                    handletextpad=0.35, borderaxespad=0.15)                                # row-wise: 99, 90 / 50, 10%
+    ytop = H12_YTOP if DECLUTTER >= 12 else H11_YTOP if DECLUTTER >= 11 else H5_YTOP if DECLUTTER >= 5 else 1300 if DECLUTTER >= 2 else pr(1150, 1500); ax.set_ylim(0, ytop); ax.set_yticks([0, 250, 500, 750, 1000])
+    if 9 <= DECLUTTER < 11: ax.yaxis.set_minor_locator(FixedLocator([250, 750]))          # (11: John, "yticks without numbers ... wonky": none)                # John 12-20: "a few more yticks without pushing the
+                                                                                           # ylabel out": 0, 500, 10^3 and minor 250, 750
+    if 8 <= DECLUTTER < 13:                                                                # John 12-20: "change the 1000 to 10^3" (13: back to 1000:
+                                                                                           # 10^x only on log axes, so the notation says the scale)
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: "$0$" if v == 0 else rf"$10^{{{int(round(np.log10(v)))}}}$" if v > 0 and abs(np.log10(v) - round(np.log10(v))) < 1e-9 else f"${v:g}$"))
+    if DECLUTTER < 16: ax.axvline(MAIN["T"], ymax=np.log(MAIN["T"] / (1 - max(HORIZON_P))) / Ia / ytop, **MAIN_LINE)   # the main text's horizon, up to the
+                                                                                           # guarantee (16: John, "remove the vertical dashed line from h")
+    if DECLUTTER >= 11:                                                                    # 11: the key as text in the curves' colours, row
+        if DECLUTTER >= 12:                                                                # 12 (John: "make the legends 1 line", "back to P ="):
+            kv = list(zip(HORIZON_P, hcols))[::-1]                                         # one row, the % once, after the last
+            colour_key(ax, r"$P=$", [(f"{100 * P:g}" + ("%" if i == len(kv) - 1 else ""), c) for i, (P, c) in enumerate(kv)], sep=3.0)
+        else: colour_key_grid(ax, r"$p=$", [(f"{100 * P:g}%", c) for P, c in list(zip(HORIZON_P, hcols))[::-1]], ncol=2, loc="upper left")   # by row
+        yb = lambda T_: np.log(T_ / (1 - max(HORIZON_P))) / Ia; (x1, y1), (x2, y2) = ax.transData.transform([(10.0, yb(10.0)), (100.0, yb(100.0))])
+        ax.annotate("Chernoff", (10 ** 1.15, yb(10 ** 1.15)), xytext=(0, 2.2), textcoords="offset points", color=hcols[-1], fontsize=F.FS["key"],
+                    ha="center", va="bottom", rotation=np.degrees(np.arctan2(y2 - y1, x2 - x1)), rotation_mode="anchor")   # (the 99% guarantee: its colour)
+        ax.set_xlabel(r"$T$" if DECLUTTER >= 12 else r"$T$ (steps)"); ax.set_ylabel(r"$E$" if CTX["ylab"] else "")   # (John 12-20: "take out 'horizon'";
+                                                                                           # 12: "drop the (steps)", as E; t a step, T a number of steps)
+        return
+    leg = ax.legend(handles=[hnd[3], hnd[1], hnd[2], hnd[0]], loc="upper left", ncol=2, columnspacing=0.5 if DECLUTTER >= 5 else 0.7,
+                    handlelength=0.8 if DECLUTTER >= 5 else 1.2, handletextpad=0.35, borderaxespad=0.15)   # (5: within the panel)                                # row-wise: 99, 90 / 50, 10%
+    if DECLUTTER >= 2:                                                                     # the Chernoff bound named along its dotted line
+        yb = lambda T_: np.log(T_ / (1 - max(HORIZON_P))) / Ia                             # (a row of key less): above it, at its slope,
+        (x1, y1), (x2, y2) = ax.transData.transform([(10.0, yb(10.0)), (100.0, yb(100.0))])   # under the key
+        ax.annotate("Chernoff", (10 ** 1.15, yb(10 ** 1.15)), xytext=(0, 2.2), textcoords="offset points", color=F.INK2, fontsize=F.FS["key"],
+                    ha="center", va="bottom", rotation=np.degrees(np.arctan2(y2 - y1, x2 - x1)), rotation_mode="anchor")
+        ax.set_xlabel(r"horizon $T$ (steps)"); ax.set_ylabel((r"$E$" if DECLUTTER >= 4 else r"episodes $E$") if CTX["ylab"] else "")
+        return
     ax.add_artist(leg); fig = ax.figure; fig.draw_without_rendering()                      # the Chernoff key: a third row right under that key, clear of
     bb = leg.get_window_extent(fig.canvas.get_renderer()).transformed(ax.transAxes.inverted())   # every line and marker (John 11-12: at the lower
     rc = plt.rcParams; fs = leg.get_texts()[0].get_fontsize()                              # right the 10% markers covered its dotted sample)
     up = (2 * rc["legend.borderpad"] - rc["legend.labelspacing"]) * fs / 72 / (ax.get_position().height * fig.get_figheight())   # same row spacing
     ax.legend(handles=[Line2D([], [], color=GRAYS4[-1], lw=THIN * 1.3, ls=(0, (1, 1.4)), label="Chernoff")], loc="upper left",
               bbox_to_anchor=(bb.x0, bb.y0 + up), handlelength=1.6, handletextpad=0.35, borderaxespad=0.0)
-    ax.set_xlabel(r"horizon $T$ (steps)"); ax.set_ylabel(r"episodes $E$" if CTX["ylab"] else "")   # (in a column without room for a y label the title names it)
+    ax.set_xlabel(r"horizon $T$ (steps)"); ax.set_ylabel((r"$E$" if DECLUTTER >= 4 else r"episodes $E$") if CTX["ylab"] else "")   # (4: John, "just write E")
 
 
 PANELS = {k[2:]: v for k, v in globals().items() if k.startswith("p_") and callable(v)}
@@ -954,6 +1283,65 @@ def ink_rows(ink, dpi, x0, x1, y0, y1):
     """The runs of rows holding ink in a box of a rendered page (inches from its left and top; ink: boolean pixels) -> (first, last + 1) in inches."""
     dark = np.r_[False, ink[int(y0 * dpi):int(y1 * dpi), int(x0 * dpi):int(x1 * dpi)].any(1), False]
     return int(y0 * dpi) / dpi + np.flatnonzero(dark[1:] != dark[:-1]).reshape(-1, 2) / dpi
+
+
+def line_checks(fig, rows, pad_pt=0.5):
+    """DECLUTTER 5: a panel's words (keys, labels written in it) over one of its curves, markers or bands; a key reaching past its panel."""
+    from matplotlib.collections import PolyCollection
+    fig.draw_without_rendering(); R = fig.canvas.get_renderer(); pt = fig.dpi / 72; n = 0
+    for row in rows:
+        for ax in row:
+            name = ax.letter.get_text() if ax.letter is not None else "?"; ab = ax.bbox
+            texts = [t for t in ax.texts if t.get_visible() and t.get_text().strip()]
+            from matplotlib.offsetbox import AnchoredOffsetbox
+            from matplotlib.text import Text as _Text
+            for ob in [a for a in ax.artists if isinstance(a, AnchoredOffsetbox)]:              # (7: the one-row keys)
+                texts += [t for t in ob.findobj(_Text) if t.get_text().strip()]; lb = ob.get_window_extent(R)
+                over = max(ab.x0 - lb.x0, lb.x1 - ab.x1, ab.y0 - lb.y0, lb.y1 - ab.y1) / fig.dpi
+                if over > 0.005: print(f"   check: {name} key reaches {over:.3f} in past its panel"); n += 1
+                for ln in [l for l in ob.findobj(Line2D) if l not in ax.lines]:                 # its dashes clear of the curves
+                    bb_ = ln.get_window_extent(R).padded(1.0 * pt)
+                    for cl in ax.lines:
+                        xy = cl.get_transform().transform(np.column_stack([np.asarray(v, float) for v in cl.get_data()])); xy = xy[np.isfinite(xy).all(1)]
+                        if len(xy) > 1 and cl.get_linestyle() not in ("None", "", " "):         # (every 0.5 px of the curve)
+                            xy = np.vstack([np.linspace(a, b, max(2, int(np.hypot(*(b - a)) * 2))) for a, b in zip(xy[:-1], xy[1:])])
+                        if len(xy) and ((xy[:, 0] > bb_.x0) & (xy[:, 0] < bb_.x1) & (xy[:, 1] > bb_.y0) & (xy[:, 1] < bb_.y1)).any():
+                            print(f"   check: {name} key dash over a curve"); n += 1; break
+            lg = ax.get_legend()
+            if lg is not None:
+                texts += [t for t in lg.get_texts() if t.get_text().strip()]; lb = lg.get_window_extent(R)
+                over = max(ab.x0 - lb.x0, lb.x1 - ab.x1, ab.y0 - lb.y0, lb.y1 - ab.y1) / fig.dpi
+                if over > 0.005: print(f"   check: {name} key reaches {over:.3f} in past its panel"); n += 1
+            for t in texts:
+                rot = t.get_rotation() % 360; xy0 = np.asarray(t._get_xy_display(), float)
+                if rot:                                                                    # rotated: its unrotated box, every point turned back about its anchor
+                    t.set_rotation(0); bb = t.get_window_extent(R).padded(-pad_pt * pt); t.set_rotation(rot); c, s_ = np.cos(np.radians(-rot)), np.sin(np.radians(-rot))
+                    back = lambda q: xy0 + (q - xy0) @ np.array([[c, s_], [-s_, c]])
+                else:
+                    bb = t.get_window_extent(R).padded(-pad_pt * pt); back = lambda q: q
+                for ln in ax.lines:
+                    if not ln.get_visible(): continue
+                    xy = ln.get_transform().transform(np.column_stack([np.asarray(v, float) for v in ln.get_data()])); xy = xy[np.isfinite(xy).all(1)]
+                    inside = lambda q: (q[:, 0] >= ab.x0) & (q[:, 0] <= ab.x1) & (q[:, 1] >= ab.y0) & (q[:, 1] <= ab.y1)
+                    hit = False
+                    if ln.get_linestyle() not in ("None", "", " ") and len(xy) > 1:                  # the line, every 0.5 px
+                        seg = [np.linspace(a, b, max(2, int(np.hypot(*(b - a)) * 2))) for a, b in zip(xy[:-1], xy[1:])]
+                        q = np.vstack(seg); q = back(q[inside(q)])
+                        hit = bool(((q[:, 0] > bb.x0) & (q[:, 0] < bb.x1) & (q[:, 1] > bb.y0) & (q[:, 1] < bb.y1)).any())
+                    if not hit and ln.get_marker() not in ("None", "", " ", None):                   # the markers, as discs
+                        r = 0.5 * ln.get_markersize() * pt; q = back(xy[inside(xy)])
+                        dx = np.maximum(0, np.maximum(bb.x0 - q[:, 0], q[:, 0] - bb.x1)); dy = np.maximum(0, np.maximum(bb.y0 - q[:, 1], q[:, 1] - bb.y1))
+                        hit = bool((np.hypot(dx, dy) < r).any())
+                    if hit: print(f"   check: {name} {t.get_text()!r} over a curve or its markers ({ln.get_label()!r})"); n += 1
+                for pc in ax.collections if t.get_gid() != "inband" else []:                   # (a label meant to stand in its band)
+                    if isinstance(pc, PolyCollection) and pc.get_visible():
+                        for path in pc.get_paths():
+                            P = path.transformed(pc.get_transform())
+                            corners = np.array([(bb.x0, bb.y0), (bb.x1, bb.y0), (bb.x0, bb.y1), (bb.x1, bb.y1), ((bb.x0 + bb.x1) / 2, (bb.y0 + bb.y1) / 2)])
+                            if rot: corners = xy0 + (corners - xy0) @ np.linalg.inv(np.array([[c, s_], [-s_, c]]))   # the box turned to the display
+                            if any(P.contains_point(c_) for c_ in corners):
+                                print(f"   check: {name} {t.get_text()!r} over a band"); n += 1; break
+    print(f"   line checks: {n} problem(s)")
 
 
 def text_checks(fig, rows, heads, merged=None):
@@ -1021,14 +1409,77 @@ class _geometry:
 def make(C, layout=LAYOUT, name=NAME, titles=None, gaps=None, ylab_cols=None, geom=None):
     """gaps: the gaps between the columns (default GXS for four columns); ylab_cols: the columns with room for a y label (default: with
     GXS the first and the last, else all); geom: a geometry for _geometry (PRINT_4x4: the camera-ready 4 x 4), its own gaps and titles"""
+    if DECLUTTER >= 4 and geom:                                                            # John 12-19: (g) titled by E[FR_t]; rows 3, 4
+        geom = dict(geom, titles=TITLES18 if DECLUTTER >= 18 else TITLES13 if DECLUTTER >= 13 else TITLES12 if DECLUTTER >= 12 else TITLES11 if DECLUTTER >= 11 else TITLES10 if DECLUTTER >= 10 else TITLES9 if DECLUTTER >= 9 else TITLES8 if DECLUTTER >= 8 else TITLES6 if DECLUTTER >= 6 else TITLES5 if DECLUTTER >= 5 else TITLES4,   # renamed (5: row 1, (c), (l) too)
+                    headers={**(geom.get("headers") or {}), **HEADERS4, **(HEADERS5 if DECLUTTER >= 5 else {}), **(HEADERS6 if DECLUTTER >= 6 else {}), **(HEADERS9 if DECLUTTER >= 9 else {}), **(HEADERS11 if DECLUTTER >= 11 else {}), **(HEADERS12 if DECLUTTER >= 12 else {})}, **({"LM": LM13, "RM": RM13, **({"PW": PW17} if DECLUTTER >= 17 else {})} if DECLUTTER >= 13 else {"RM": RM12 if DECLUTTER >= 12 else RM9} if DECLUTTER >= 9 else {}))
     with _geometry(geom):
         return _make(C, layout, name, (geom or {}).get("titles", titles), (geom or {}).get("GXS", gaps), ylab_cols, (geom or {}).get("headers"))
 
 
+def every_other_decade(ax):
+    """DECLUTTER: a log x axis with its powers of ten labelled every second decade (the ticks all stay)"""
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: rf"$\mathdefault{{10^{{{int(round(np.log10(v)))}}}}}$"
+                                               if v > 0 and abs(np.log10(v) - round(np.log10(v))) < 1e-6 and round(np.log10(v)) % 2 == 0 else ""))
+
+
+def _declutter(ax, pname):
+    """DECLUTTER, after a panel is drawn: its legends' keys as colour lines (no markers on keys that are lines too), crowded log x
+    axes labelled every second decade"""
+    from matplotlib.legend import Legend
+    for lg in [c for c in ax.get_children() if isinstance(c, Legend)]:
+        for h in lg.legend_handles:
+            if isinstance(h, Line2D) and h.get_linestyle() not in ("None", "", " ") and h.get_marker() not in ("None", "", None, " "):
+                h.set_marker("None"); h.set_linewidth(max(h.get_linewidth(), KEY_LW))   # a colour swatch, legible however thin its line
+    if pname in XTHIN and ax.get_xscale() == "log":
+        every_other_decade(ax)
+    if DECLUTTER >= 3:
+        yt = YT12 if DECLUTTER >= 12 else YT11 if DECLUTTER >= 11 else YT9 if DECLUTTER >= 9 else YT6 if DECLUTTER >= 6 else YT5 if DECLUTTER >= 5 else (YT4 if DECLUTTER >= 4 else YT3)
+        if pname in yt:
+            lim = ax.get_ylim(); ax.set_yticks(yt[pname]); ax.set_ylim(*lim)
+        if DECLUTTER >= 13:                                                                # 13 (John 12-20: "for all of the log scale axes ... make
+            for axis_, sc in ((ax.xaxis, ax.get_xscale()), (ax.yaxis, ax.get_yscale())):   # sure that it is clear from the ticks"): a tick at every
+                if sc == "log": axis_.set_minor_locator(NullLocator())                     # decade, none between, 10^x labels only on log axes
+            if ax.get_yscale() == "log" and pname in yt:
+                lo_, hi_ = ax.get_ylim(); lab_ = [np.log10(u) for u in yt[pname]]
+                ax.set_yticks([10.0 ** e for e in range(int(np.ceil(np.log10(lo_) - 1e-9)), int(np.floor(np.log10(hi_) + 1e-9)) + 1)]); ax.set_ylim(lo_, hi_)
+                ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _, L=lab_: rf"$10^{{{int(round(np.log10(v)))}}}$" if v > 0 and min(abs(np.log10(v) - u) for u in L) < 1e-6 else ""))
+        if DECLUTTER >= 10 and ax.get_yscale() == "linear" and pname != "horizon":       # 10: one rule for every linear y axis:
+            ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"${v:g}$"))          # no trailing zeros (0, 1, 0.4, -0.2)
+        if pname in SHARE3 and not (DECLUTTER >= 8 and pname == "dips_q"):
+            ax.tick_params(axis="y", labelleft=False)
+
+
+def pull_ylabel(ax, pad_pt=1.2):
+    """DECLUTTER 3: the y label moved in next to the axis, into the empty stretch between the tick labels (it fits there when the
+    ticks are few: YT3), centred on that stretch; left where it is when it does not fit.  -> True if moved"""
+    fig = ax.figure; r = fig.canvas.get_renderer(); lab = ax.yaxis.label
+    if not lab.get_text() or not lab.get_visible(): return False
+    A = ax.get_window_extent(r); L = lab.get_window_extent(r); need = L.height + 2 * pad_pt * fig.dpi / 72
+    boxes = sorted((b.y0, b.y1) for t in ax.yaxis.get_ticklabels() if t.get_visible() and t.get_text()
+                   for b in [t.get_window_extent(r)] if A.y0 - 2 <= 0.5 * (b.y0 + b.y1) <= A.y1 + 2)
+    free, y = [], None                                                                     # only between tick labels: the
+    for y0, y1 in boxes:                                                                   # label stays among its numbers
+        if y is not None and y0 > y: free.append((y, y0))
+        y = y1 if y is None else max(y, y1)
+    free = [f for f in free if f[1] - f[0] >= need]
+    if not free: return False
+    mid = 0.5 * (A.y0 + A.y1); g0, g1 = min(free, key=lambda f: abs(0.5 * (f[0] + f[1]) - mid))
+    tick = ax.yaxis.get_major_ticks()[0].tick1line.get_markersize() * fig.dpi / 72
+    x = A.x0 - tick - pad_pt * fig.dpi / 72
+    ax.yaxis.set_label_coords((x - A.x0) / A.width, (0.5 * (g0 + g1) - A.y0) / A.height)
+    return True
+
+
 def _make(C, layout, name, titles, gaps, ylab_cols, headers=None):
+    global SIM_MS, SIM_MEW, RED_LW
     plt.rcParams.update(F.RC); GRID_DEV.clear()
+    SIM_MS, SIM_MEW, RED_LW = DECLUTTER_SIZES if DECLUTTER else (F.MS * 1.3, 0.5, 1.0)
+    MAIN_LINE.clear(); MAIN_LINE.update(MAIN_LINE_15 if DECLUTTER >= 15 else MAIN_LINE_3 if DECLUTTER >= 3 else MAIN_LINE_0)
+    if DECLUTTER: plt.rcParams.update({"axes.grid": False, "figure.dpi": 200, "text.hinting": "no_hinting"})   # (text is measured with the last two: not left to matplotlibrc)
     ncol = max(len(r[1]) for r in layout); nrow = len(layout); titles = titles or TITLES; CTX["letters"] = letters_of(layout)[0]
     if gaps is None: gaps = GXS if len(GXS) == ncol - 1 else (GX,) * (ncol - 1)
+    if DECLUTTER >= 7 and len(gaps) == 3: gaps = (PAIR_GAP5, G17_COL2 if DECLUTTER >= 17 else G14_COL2 if DECLUTTER >= 14 else G13_COL2 if DECLUTTER >= 13 else G7_COL2, G17_COL3 if DECLUTTER >= 17 else G14_COL3 if DECLUTTER >= 14 else G13_COL3 if DECLUTTER >= 13 else gaps[2])   # 7: the pairs
+                                                                                           # closer to the second column (13: columns 3, 4 closer too)
     if ylab_cols is None: ylab_cols = (0, ncol - 1) if gaps is GXS else tuple(range(ncol))
     xcol = [LM + j * PW + sum(gaps[:j]) for j in range(ncol)]; W = xcol[-1] + PW + RM
     spans = [r[2] if len(r) > 2 else len(r[1]) for r in layout]; merged = [sp < len(r[1]) and "stacked" not in r[3:] for sp, r in zip(spans, layout)]   # merged: the row title
@@ -1037,17 +1488,34 @@ def _make(C, layout, name, titles, gaps, ylab_cols, headers=None):
     for tp, ph in zip(tops, phs): y -= tp + ph; y0s.append(y); y -= BOT + GAP
     fig = plt.figure(figsize=(W, H)); rows = []; heads = []; extra = []; letters = iter("abcdefghijklmnopqrstuvwxyz")
     for i, r in enumerate(layout):
-        header, names = (headers or {}).get(i, r[0]), r[1]; span = spans[i]; xh = 0.5 * (xcol[0] + xcol[span - 1] + PW); y0, ph = y0s[i], phs[i]; row = []   # the title over the panels it names
-        heads.append(fig.text(xh / W, (y0 + ph + (TB if merged[i] else HEAD_Y)) / H, header, fontfamily="cmb10", fontsize=F.FS["header"], ha="center", va="baseline"))
+        header, names = (headers or {}).get(i, r[0]), r[1]; span = spans[i]; y0, ph = y0s[i], phs[i]; row = []
+        xr = xcol; pw = [PW] * ncol                                                        # DECLUTTER 5: rows 2-4 with their pair close
+        if DECLUTTER >= 5 and i >= 1 and len(gaps) >= 2:
+            gr = (PAIR_GAP5, gaps[0] + gaps[1] - PAIR_GAP5) + tuple(gaps[2:]); xr = [LM + j * PW + sum(gr[:j]) for j in range(ncol)]
+        if DECLUTTER >= 6 and i == 0 and len(names) > 2 and len(gaps) >= 2:              # 6: row 1's pair as wide as those (narrower panels)
+            pa = 0.5 * (2 * PW + PAIR_GAP5 - GAP_A6); pw = [pa, pa] + [PW] * (ncol - 2); xr = [xcol[0], xcol[0] + pa + GAP_A6] + list(xcol[2:])
+        xh = 0.5 * (xr[0] + xr[span - 1] + PW)                                             # the title over the panels it names
+        hkw = dict(fontsize=F.FS["title"]) if DECLUTTER >= 9 else dict(fontfamily="cmb10", fontsize=F.FS["header"])   # (9: as the panel titles)
+        heads.append(fig.text(xh / W, (y0 + ph + (TB if merged[i] else HEAD_Y)) / H, header, ha="center", va="baseline", **hkw))
         for j, pname in enumerate(names):
-            ax = fig.add_axes([xcol[j] / W, y0 / H, PW / W, ph / H]); CTX["inlabel"] = merged[i] and j < span; CTX["ylab"] = j in ylab_cols
+            ax = fig.add_axes([xr[j] / W, y0 / H, pw[j] / W, ph / H]); CTX["inlabel"] = merged[i] and j < span; CTX["ylab"] = j in ylab_cols
             out = PANELS[pname](ax, C) or {}
+            if DECLUTTER: _declutter(ax, pname)
             tt = titles[pname]; ax.set_title("" if CTX["inlabel"] else (tt(C) if callable(tt) else tt), pad=MERGED_PAD if merged[i] else TITLE_PAD)
             ax.tick_params(which="both", width=0.6); row.append(ax)
-            ax.letter = fig.text((xcol[j] + 0.5 * PW) / W, (y0 - LETTER_Y) / H, f"({next(letters)})", **LETTER)
+            bx = ax.get_position()
+            if DECLUTTER >= 5 and j == 0 and len(names) > 1: ax.letter = None                 # the pair's letter comes with its second panel
+            elif DECLUTTER >= 5 and j == 1:                                                # one letter, centred under the pair
+                b0 = row[0].get_position(); ax.letter = fig.text(0.5 * (b0.x0 + bx.x1), (y0 - LETTER_Y) / H, f"({next(letters)})", **LETTER)
+                row[0].letter = ax.letter
+            else: ax.letter = fig.text(bx.x0 + 0.5 * bx.width, (y0 - LETTER_Y) / H, f"({next(letters)})", **LETTER)
             if "headroom" in out: extra.append((ax, *out["headroom"]))
         rows.append(row)
     CTX.update(inlabel=False, ylab=True)
+    if DECLUTTER >= 19:                                                                    # 19 (John 12-20): axis labels in sentence case, as in
+        for ax in (a for row in rows for a in row):                                        # the paper's other figures; units stay lowercase
+            for lab in (ax.xaxis.label, ax.yaxis.label):
+                lab.set_text(CAPS19.get(lab.get_text(), lab.get_text()))
     key = [Line2D([], [], color=F.INK, lw=F.LW, label="Theory"), h_dot(F.INK, "Simulation")]     # (mean +- 2 SEM: said in the caption; the long form
                                                                                                 # ran into the first row title once that named the world)
     if len(layout[0][1]) < ncol:                                                           # an empty slot in row 1 (which has no markers): the key there
@@ -1056,30 +1524,57 @@ def _make(C, layout, name, titles, gaps, ylab_cols, headers=None):
     else:                                                                                  # else at the right end of a row title's line, on its baseline
         yb = y0s[KEY_ROW] + phs[KEY_ROW] + HEAD_Y; kw = dict(loc="center right", ncol=2, fontsize=pr(F.FS["label"], F.FS["key"]), handlelength=pr(1.8, 1.5), columnspacing=pr(1.4, 0.9),
                                                          borderpad=0.1, frameon=False)
-        lg = fig.legend(handles=key, bbox_to_anchor=(1 - RM / W, yb / H), **kw); fig.draw_without_rendering(); t = lg.get_texts()[0]
+        xk = LM / W if DECLUTTER >= 6 else 1 - RM / W                                      # (6: at the left end, John 12-20)
+        if DECLUTTER >= 6: kw["loc"] = "center left"
+        lg = fig.legend(handles=key, bbox_to_anchor=(xk, yb / H), **kw); fig.draw_without_rendering(); t = lg.get_texts()[0]
         off = yb - t.get_transform().transform(t.get_position())[1] / fig.dpi; lg.remove()                # how far its text sits from the title's baseline
-        fig.legend(handles=key, bbox_to_anchor=(1 - RM / W, (yb + off) / H), **kw)
+        lgk = fig.legend(handles=key, bbox_to_anchor=(xk, (yb + off) / H), **kw)
+        if DECLUTTER >= 11:                                                                # 11: the worlds' note at the right end of the line (12: closer)
+            heads[KEY_ROW].set_ha("right"); heads[KEY_ROW].set_x((xcol[-1] + PW) / W)
+        elif DECLUTTER >= 6:                                                               # row 1's title clear of the key, to its right
+            fig.draw_without_rendering(); rr = fig.canvas.get_renderer(); kb = lgk.get_window_extent(rr); hd = heads[KEY_ROW]
+            over = kb.x1 + KEY_GAP6 * fig.dpi - hd.get_window_extent(rr).x0
+            if over > 0: hd.set_x(hd.get_position()[0] + over / (W * fig.dpi))
+        elif DECLUTTER >= 5:                                                               # row 1's title (longer now) clear of the key
+            fig.draw_without_rendering(); rr = fig.canvas.get_renderer(); kb = lgk.get_window_extent(rr); hd = heads[KEY_ROW]
+            over = hd.get_window_extent(rr).x1 - (kb.x0 - KEY_GAP5 * fig.dpi)
+            if over > 0: hd.set_x(hd.get_position()[0] - over / (W * fig.dpi))
     for _ in range(2):                                                                     # second pass: tick labels may have changed the layout
         fig.draw_without_rendering()
         for ax, arts, pts in extra: headroom(fig, ax, arts, pts)
     for row, ph in zip(rows, phs):
         for ax in row: ax.xaxis.label.set_verticalalignment("baseline"); ax.xaxis.set_label_coords(0.5, -XLAB_Y / ph)   # one baseline
+        if DECLUTTER >= 5 and len(row) > 1 and row[0].get_xlabel() == row[1].get_xlabel():   # one x label under the pair
+            b0, b1 = row[0].get_position(), row[1].get_position()
+            row[0].xaxis.set_label_coords((0.5 * (b0.x0 + b1.x1) - b0.x0) / b0.width, -XLAB_Y / ph); row[1].set_xlabel("")
+    if DECLUTTER >= 3:                                                                     # y labels next to their axes where the
+        fig.draw_without_rendering(); moved = [ax.letter.get_text() for row in rows for ax in row if pull_ylabel(ax)]   # ticks leave room
+        print(f"   y labels moved in: {' '.join(moved)}")
+    if PRINT_AXES:
+        for row in rows:
+            for ax in row:
+                print(f"   axes {ax.letter.get_text()}: ylim {tuple(round(v, 4) for v in ax.get_ylim())} yticks {[round(v, 4) for v in ax.get_yticks()]} "
+                      f"ylabel {ax.get_ylabel()!r} yscale {ax.get_yscale()}")
     text_checks(fig, rows, heads, merged)
+    if DECLUTTER >= 5: line_checks(fig, rows)
     if GRID_DEV: print(f"   thinned markers: at most {max(GRID_DEV):.3f} decades off their even log grid")
-    stem = os.path.join(OUT, name); fig.savefig(stem + ".pdf"); fig.savefig(stem + ".png", dpi=150)
+    tight = dict(bbox_inches="tight", pad_inches=0.02) if DECLUTTER >= 13 else {}       # 13: no empty margins
+    stem = os.path.join(OUT, name); fig.savefig(stem + ".pdf", **tight); fig.savefig(stem + ".png", dpi=150, **tight)
     try:
         from main.utils import fig_path
-        fig.savefig(fig_path(f"{name}.png"), dpi=150); fig.savefig(fig_path(f"{name}.pdf")); print("   also saved in figure_bin")
+        fig.savefig(fig_path(f"{name}.png"), dpi=150, **tight); fig.savefig(fig_path(f"{name}.pdf"), **tight); print("   also saved in figure_bin")
     except Exception as err:
         print(f"   figure_bin copy skipped ({err})")
     from PIL import Image                                                                  # 300-dpi crops per row, for checking by eye
     insp = os.path.join(OUT, "fr_theory_inspect"); os.makedirs(insp, exist_ok=True); big = os.path.join(insp, f"{name}_300dpi.png"); fig.savefig(big, dpi=300)
     im = Image.open(big); Wp, Hp = im.size; ink = np.asarray(im.convert("L")) < 128; gaps = []; bad = []
     for i, row in enumerate(rows):                                                         # the ink under each panel: tick labels, axis label, letter
-        for j, ax in enumerate(row):
-            x0 = xcol[j]; yb = H - y0s[i]; runs = ink_rows(ink, Wp / W, x0 - 0.05, x0 + PW + 0.05, yb + 0.045, yb + BOT + 0.01)
+        groups = [row[:2]] + [[ax] for ax in row[2:]] if DECLUTTER >= 5 and len(row) > 1 else [[ax] for ax in row]   # (5: a pair as one)
+        for grp in groups:
+            x0, x1 = grp[0].get_position().x0 * W, grp[-1].get_position().x1 * W; yb = H - y0s[i]
+            runs = ink_rows(ink, Wp / W, x0 - 0.05, x1 + 0.05, yb + 0.045, yb + BOT + 0.01)
             if len(runs) == 3: gaps.append((runs[1, 0] - runs[0, 1], runs[2, 0] - runs[1, 1]))
-            else: bad.append(ax.letter.get_text())
+            elif any(ax.get_xlabel() for ax in grp) or DECLUTTER >= 5: bad.append(f"{grp[-1].letter.get_text()}: {len(runs)} lines")
     gaps = np.array(gaps).reshape(-1, 2)
     if len(gaps): print(f"   ink at 300 dpi (in): axis labels {gaps[:, 0].min():.3f}-{gaps[:, 0].max():.3f} under their tick labels, panel letters {gaps[:, 1].min():.3f}-"
                         f"{gaps[:, 1].max():.3f} under the axis labels")
@@ -1195,11 +1690,41 @@ TITLES_4x4 = dict(TITLES, dips_T=r"Dips within $T$ steps", dips_q=r"Dips within 
 # and gaps are about the old ones (they hold type, which keeps its size) and the panels take what is left: 0.91 in wide, 0.69 high.
 TITLES_PRINT = dict(TITLES_4x4, sw_time_scale=r"Time scale $\sim 1/\delta$", sw_mixture=r"Dips only if $q<q^*$", synergy="FR vs. synergy",
                     horizon="Episodes for no dip", dips_q="Dips within 30 steps")   # (their long forms were 1.3-1.8 in wide; the caption says the rest)
+TITLES4 = dict(TITLES_PRINT, linear=r"$\mathbb{E}[\mathrm{FR}_t]$ across $\lambda$")
+HEADERS4 = {2: r"Distribution of $\Delta\mathrm{FR}$ ($d_o=5$, $R=10$)", 3: r"$\mathbb{E}[\Delta\mathrm{FR}]$ averaged over episodes ($d_o=5$, $R=10$)"}
+TITLES5 = dict(TITLES4, sw_time_scale=r"Peak time $\sim 1/\delta$", observables=r"$\mathbb{E}[\Delta\mathrm{FR}_t]$ vs. $d_o$")   # (John 12-19: the
+HEADERS5 = {0: r"Exact expected curve $\mathbb{E}[\mathrm{FR}_t]$ ($d_o=1$, $R=3$)", 2: r"Distribution of $\Delta\mathrm{FR}_t$ ($d_o=5$, $R=10$)",
+            3: r"$\mathbb{E}[\Delta\mathrm{FR}_t]$ over episodes ($d_o=5$, $R=10$)"}   # variable in the title, the units on the axis; FR_t and
+                                           # Delta FR_t with their subscript throughout)
+TITLES6 = dict(TITLES5, sw_time_scale=r"$\mathbb{E}[\mathrm{FR}_t]$ peaks at $t \sim 1/\delta$", sw_mixture=r"$\mathbb{E}[\mathrm{FR}_t]$ dips if $q<q^*$")
+TITLES8 = dict(TITLES6, dips_T=r"P(dip) within $T$ steps", dips_q=r"P(dip) within 30 steps")   # DECLUTTER 8 (John 12-20: "change Dips to P(Dip)
+                                           # in the titles"; the y axes then say "probability", both with their tick labels)
+TITLES9 = dict(TITLES8, dips_T=r"P(Dip) within $T$ steps", dips_q=r"P(Dip) within 30 steps", horizon=r"P(No dip $\mid$ Episodes, Time)")
+HEADERS9 = {0: r"$d_o=1$, $R=3$", 1: r"$\mathbb{E}[\mathrm{FR}_t]$ through time", 2: r"Distribution of $\Delta\mathrm{FR}_t$",
+            3: r"$\mathbb{E}[\Delta\mathrm{FR}_t]$ over episodes"}   # DECLUTTER 9 (John 12-20: "remove the (d_o = 5, R = 10) from the titles
+                                           # since it's the default ... unbold the titles and remove 'exact expected curve'"; row 2 "E[FR_t]
+                                           # through time"): in the panel titles' type (8 pt, not bold); (h): "P(No dip | Episodes, Time)"
+TITLES10 = dict(TITLES9, synergy=r"$\mathbb{E}[\mathrm{FR}_t]$ vs. synergy")   # DECLUTTER 10: FR named as everywhere else
+TITLES11 = dict(TITLES10, horizon=r"$\mathrm{P}(\mathrm{No\ Dip} \mid E,\,T) = p$")   # DECLUTTER 11 (John 12-20: "make the title 'P(No Dip = p | E, T)'"): the
+                                           # level set of P(no dip | E, T) each curve draws, p in its key
+HEADERS11 = {0: NOTE11}                    # DECLUTTER 11: the top line holds the worlds of all panels (placed at its right end in _make)
+TITLES12 = dict(TITLES11, horizon=r"$\mathrm{P}(\mathrm{No\ Dip} \mid E,\,T)$", synergy=r"$\mathbb{E}[\mathrm{FR}_t]$, synergy vs. time")   # DECLUTTER 12
+HEADERS12 = {0: NOTE12, 1: r"$\mathbb{E}[\mathrm{FR}_t]\,\pm\,$s.d. through time", 3: r"$\mathbb{E}[\Delta\mathrm{FR}_t]\,\pm\,$s.d. over episodes"}   # (John 12-20: "in
+                                           # panel d can we remove the mean to be consistent with j?  Then ... move the 'mean +- sd' into the title")
+TITLES13 = dict(TITLES12, horizon=r"P(No Dip)")   # DECLUTTER 13 (John 12-20: "simplify the title to P(No Dip)")
+TITLES18 = dict(TITLES13, observables=r"$\mathbb{E}[\Delta]$ vs. $d_o$")   # DECLUTTER 18 (John 12-20: "why we have a Delta and a Delta FR_t"): (l)
+                                           # plots the growth rate, the paper's E[Delta] (the mean of the drift Delta(r) >= 0); Delta FR_t =
+                                           # FR_{t+1} - FR_t is one step (the paper's X at late steps), which can be negative: (i, j), (m, n)
+HEADERS6 = {0: r"Exact expected curve ($d_o=1$, $R=3$)"}   # DECLUTTER 6 (John 12-20: "put E[FR_t] into the titles of c and d ... removing
+                                           # 'only'"): row 1's panels name E[FR_t] themselves (the key of (a) too), so its title as published
 PRINT_4x4 = dict(print=True, PW=0.9125, PH=0.69, PH_ROW={0: 0.79}, LM=0.46, RM=0.11, GXS=(0.32, 0.47, 0.49), letter=9, PROB_TOP=1.55,
                  titles=TITLES_PRINT, headers={3: r"Step of an average of $E$ episodes ($d_o=5$, $R=10$)"})   # ("over": 2.83 in, into the title of (o))
 
 if __name__ == "__main__":
     if "numbers" in sys.argv[1:]: numbers(load())
-    elif "4x4" in sys.argv[1:]:                    # the paper's figure, camera-ready; "4x4 wide": the 8.09-in drawing of 11-16
+    elif "4x4" in sys.argv[1:]:                    # the paper's figure, camera-ready; "4x4 wide": the 8.09-in drawing of 11-16; "4x4 earlier":
+                                                   # 16 panels a-p, as before John's rounds of 12-19 and 12-20 (the exact file of 12-17:
+                                                   # this script at commit dbff892)
+        if not {"wide", "earlier"} & set(sys.argv[1:]): DECLUTTER = 19   # (12 panels a-l: v19, the delivered one)
         make(load_4x4(), LAYOUT_4x4, NAME + "_4x4", titles=TITLES_4x4, gaps=GXS_4x4, ylab_cols=(0, 2, 3), geom=None if "wide" in sys.argv[1:] else PRINT_4x4)
     else: make(load())
