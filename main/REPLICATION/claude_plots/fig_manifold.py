@@ -18,11 +18,15 @@ page?"; "more spacing between the rows, especially to give the (a), (b), (c) etc
 (b) again, as submitted: "I think I like this version the most, although i dont like all of the empty space in between the rows of b, and how
 the trajecotries in a is taking up so much more space then the grid"; "We can have the caption fully start on the next page"; "Maybe we put
 the T = 1, 30 below the grids in panel b?"; "make sure that everything is high quality". Everything is drawn as shapes: the files hold no
-picture, so they are sharp at every zoom. Both pages share frames, colour bar, type and notation; the agents keep the paper's names. Page 1
-has no caption, so it may be as high as the text (648 pt).
-Two versions of (c): right = its colour bar stands right of the grids, as in John's panel; top = it lies beside the key, and the grids are as
-wide as the page.
-usage: python fig_manifold.py [OUTDIR] [right|top: (c)'s colour bar] [1|2|12: the page(s) to draw]
+picture, so they are sharp at every zoom. Both pages share frames, colour bar, type and notation; the agents keep the paper's names.
+John 12-24: "we have some extra space below to fill, I'd like to avoid having text between the 2 parts of the figure. Maybe we can move panel
+c's Factorization regret Cbar to underneath it? That way we can also make the grids of panel c bigger"; "write "at T = 30" in the title";
+"have the cbar span the full width of the figure, and push the cbar title up into the cbar ticks"; "in panel b, add the T = 1, T = 30 to the
+top row as well"; "move some of the space in between the columns of panel b, into the space in between panel a and panel b"; "Belief
+geometry"; "sets of Z"; "remove the t = 1 and t = 30 from panel a and just write "Time""; "add a bit more space between panels a and b". (c) is as wide as the page, and page 1 is high enough to stand alone on its page: with [!t] LaTeX puts no line of text below a
+figure of 612 to 628 pt (tested; a higher one it moves to the end of the paper, unless the placement is [!tp]: then up to 648 pt, the
+text's height).
+usage: python fig_manifold.py [OUTDIR] [1|2|12: the page(s) to draw]
   -> supp_manifold_light_p1.pdf, supp_manifold_light_p2.pdf (numpy, matplotlib 3.10; about 40 s). OUTDIR: the data's folder if that is this
      script's own, else main/REPLICATION/figure_bin"""
 import logging
@@ -64,7 +68,7 @@ DOT = .3                                                      # (b)'s particles:
 #                                                               "maybe slightly thicker scatter points?")
 DA, DB = round(DOT / 2, 2), round(DOT / 2 * .39, 2)           # each drawn as an octagon with corners at (DA, DB), (DB, DA), ...
 MARK, STAR = 7.8, 1.35                                        # (b)'s white markers, points; a star relative to the others
-DROP, ROW = 14.2, 14.                                         # from a panel down to its letter's line; from there to the next panel
+DROP, ROW = 14.2, 19.                                         # from a panel down to its letter's line; from there to the next panel
 TIME = dict(t1="$t = 1$", T30=r"$T\,=30$")                    # (mathtext sets the = against the T without the thin space)
 PALETTE = D["palette"]                                        # the 100 joint realizations' colours (fig1.py's bivariate), 10 r_g + r_c
 LATTICE = dict(color="0.75", lw=.57, ls=(0, (1, 1.6)), dash_capstyle="butt", zorder=0)
@@ -128,10 +132,11 @@ def frame(ax, lattice=True, lw=1.05):
         sp.set(edgecolor="0.75", linewidth=lw)
 
 
-def colorbar(page, x, y, h, w=10.2, dx=24.6, at=None, flat=False):
-    """the regret's colour bar as in John's panel: pointed ends, short ticks on the right, its label read downwards, centred dx from the bar
-    and at half its height, or at the regret at (nats). flat: lying, the ticks below, the label above it"""
-    cb = page.fig.colorbar(plt.cm.ScalarMappable(NORM, FR_CMAP), cax=page.ax(x, y, w, h), ticks=(1, 10), extend="both", extendfrac=.05,
+def colorbar(page, x, y, w, h):
+    """the regret's colour bar as in John's panel: pointed ends, short ticks. Under (c) it lies, its ticks below it; beside (d) it stands, its
+    ticks on the right, its label read downwards. The label stands between the tick labels, as submitted"""
+    flat = w > h
+    cb = page.fig.colorbar(plt.cm.ScalarMappable(NORM, FR_CMAP), cax=page.ax(x, y, w, h), ticks=(1, 10), extend="both", extendfrac=9 / w if flat else .05,
                            orientation="horizontal" if flat else "vertical")
     axis = cb.ax.xaxis if flat else cb.ax.yaxis
     axis.set_major_formatter(mticker.LogFormatterMathtext())
@@ -146,10 +151,10 @@ def colorbar(page, x, y, h, w=10.2, dx=24.6, at=None, flat=False):
                                          NORM.vmin * (v / NORM.vmin) ** (np.arange(256) / 256)], facecolors=FR_CMAP(np.arange(256)),
                                         edgecolors="none"), autolim=False)
     if flat:
-        page.text(x + w / 2, y - 4.6, "Factorization Regret", "title")
+        page.text(x + w / 2, y + h + 11.1, "Factorization Regret", "title")
         return
-    u = .5 if at is None else (.05 + float(NORM(at))) / 1.1     # from its bottom, as a part of its height (each pointed end: .05 of the scale)
-    page.text(x + w + dx, y + (1 - u) * h, "Factorization Regret", "title", va="center", rotation=270)
+    u = (.05 + float(NORM(10 ** .5))) / 1.1                    # from its bottom, as a part of its height (each pointed end: .05 of the scale)
+    page.text(x + w + 8.6, y + (1 - u) * h, "Factorization Regret", "title", va="center", rotation=270)
 
 
 def manifold(ax, pos, fr, lw, **k):
@@ -190,27 +195,26 @@ def observations(page, k, xm, xs, xe, y, dy, d, ms, mew):
 
 
 def panel_a(page, y, x=13., G=74., dy=2.15, d=1.8, gap=4.6):
-    """the realizations above the observations, as submitted; the observations as wide as the grid and lower than it. Returns the line of its
-    times and its centre"""
+    """the realizations above the observations, as submitted; the observations as wide as the grid and lower than it. Returns the line of
+    "Time" and its centre"""
     line = realizations(page, x, y, G) + 13.2
     page.text(x + G / 2, line, r"Observations $\mathbf{o}_{1\!:\!T}$", "title")
     y = line + 6.6
     for k in ("triangle", "square", "circle", "star"):         # (the caption's order)
         observations(page, k, 4.8, x + d / 2, x + G - d / 2, y + d / 2, dy, d, 6.6, .36)
         y += 4 * dy + d + gap
-    y += 9.8 - gap
-    time_arrow(page, x, x + G, y)
+    y += 13.2 - gap
+    time_arrow(page, x + .5, x + G - 1, y)
     return y, x + G / 2
 
 
 def time_arrow(page, x0, x1, y):
-    """t = 1, a line growing thicker and darker as (b)'s trajectories do, T = 30"""
-    page.text(x0, y, TIME["t1"], "label", ha="left", color="0.3")
-    page.text(x1, y, TIME["T30"], "label", ha="right", color="0.3")
-    ax = page.ax(0, y - 6.5, W, 8)
+    """a line along the observations that grows thicker and darker as (b)'s trajectories do, "Time" below it"""
+    page.text((x0 + x1) / 2, y, "Time", "label", color="0.3")
+    ax = page.ax(0, y - 12.9, W, 8)
     ax.set(xlim=(0, W), ylim=(-4, 4))
     ax.axis("off")
-    x, u = np.linspace(x0 + 24, x1 - 31, 121), np.linspace(0, 1, 121)
+    x, u = np.linspace(x0, x1, 121), np.linspace(0, 1, 121)
     h, c = (.7 + 1.3 * u) / 2, .55 * (1 - u)                   # half width, grey: filled pieces, so no viewer rounds the width
     for i in (0, 120):
         ax.plot(x[i], 0, "o", ms=2 * h[i], mfc=str(c[i]), mew=0)
@@ -219,9 +223,9 @@ def time_arrow(page, x0, x1, y):
 
 
 # ---------------------------------------------------------------- (b)
-def panel_b(page, x, line, times, scale=.73):
+def panel_b(page, x, line, times, scale=.702):
     """the four agents' beliefs at t = 1 and T = 30 (particles) and four realizations' mean beliefs between them, from x to the page's right edge: the upper
-    row's names on line, the two times (for both rows) below the lower row on the line times, (a)'s. All blocks at one scale (1: 1.506 x the
+    row's names on line, the two times below each row, the lower ones on the line times, (a)'s. All blocks at one scale (1: 1.506 x the
     submitted print); what the width leaves is the space between the two columns"""
     cloud = {(g, t): D[f"{g}_{t}_xy"] for g, *_ in AGENTS for t in TIME}
     left = [min(cloud[g, "t1"][:, 0].min() for g in col) for col in ("JN", "TE")]             # where the two columns start (submitted points)
@@ -231,7 +235,7 @@ def panel_b(page, x, line, times, scale=.73):
     x0 = (x, W - (.4755 * STAR + .07) * MARK - star * s)
     for r, row in enumerate(("JT", "NE")):
         top, bot = (f(f(cloud[g, "T30"][:, 1]) for g in row) for f in (max, min))
-        y = times - 9. - (top - bot) * s if r else line + 6.2
+        y = times - 9. - (top - bot) * s if r else line + 7.4
         for c, g in enumerate(row):
             name, col = next((n, k) for a, n, k in AGENTS if a == g)
             ax = page.ax(x0[c], y, wide * s, (top - bot) * s)
@@ -242,9 +246,9 @@ def panel_b(page, x, line, times, scale=.73):
                 particles(page.ground(), np.c_[x0[c] + (q[:, 0] - left[c]) * s, y + (top - q[:, 1]) * s], D[f"{g}_{t}_cell"])
             block(ax, g, s)
             mid = [x0[c] + ((q.min() + q.max()) / 2 - left[c]) * s for q in (cloud[g, t][:, 0] for t in TIME)]       # the two clouds' middles
-            page.text(sum(mid) / 2, y - 6.2, name, "name", color=col)
-            for m, t in zip(mid, TIME.values()) if r else ():
-                page.text(m, times, t, "label", color="0.3")
+            page.text(sum(mid) / 2, y - 7.4, name, "name", color=col)
+            for m, t in zip(mid, TIME.values()):
+                page.text(m, y + (top - bot) * s + 9., t, "label", color="0.3")
 
 
 class Canvas:
@@ -340,7 +344,7 @@ def panels_de(page, y, x0=.55, gap=5.5, row=14.2, lw=.00325, alpha=.5, lw_d=.9):
         ax.add_collection(PolyCollection(m[T], facecolors=[(*RED, .85 * v) for v in share], edgecolors="none", zorder=1))
         ax.add_collection(LineCollection(m[ED], colors=col, linewidths=lw_d, capstyle="round", zorder=3))
     tall = 2 * cell + row
-    colorbar(page, xb, y + 1, tall - 2, dx=8.6, at=10 ** .5)
+    colorbar(page, xb, y + 1, 10.2, tall - 2)
     return y + tall, xc + wide / 2, xd + wide / 2
 
 
@@ -365,7 +369,7 @@ def key_c(page, cx, y, size=12.6, pad=5.2, sep=18.8):
     e = [((0, 1), (1, 1), .35), ((1, 1), (2, 1), .35), ((0, 0), (1, 0), 6), ((1, 0), (2, 0), 2.5), ((0, 2), (1, 2), 2.5), ((1, 2), (2, 2), 6.3),
          ((0, 0), (0, 1), 17.5), ((0, 1), (0, 2), 2.5), ((2, 0), (2, 1), 5.2), ((2, 1), (2, 2), 6.3), ((1, 0), (1, 1), .35), ((1, 1), (1, 2), .35)]
     t = [page.text(0, y + 2.2, s, "key", ha="left") for s in
-         (r"$\mathrm{\mathbb{E}}_{\mathbf{o}_{1\!:\!T}\mid\mathbf{r},\,Z}\,\mathrm{\mathbb{E}}_{B_T}[(r_g, r_c)],\ \,T\,=30$", r"True position $\mathbf{r} = (r_g, r_c)$")]
+         (r"$\mathrm{\mathbb{E}}_{\mathbf{o}_{1\!:\!T}\mid\mathbf{r},\,Z}\,\mathrm{\mathbb{E}}_{B_T}[(r_g, r_c)]$", r"True position $\mathbf{r} = (r_g, r_c)$")]
     w = [v.get_window_extent(page.fig.canvas.get_renderer()).width * 72 / page.fig.dpi for v in t]
     x = cx - (2 * (size + pad) + sum(w) + sep) / 2, cx + (2 * (size + pad) + sum(w) + sep) / 2 - w[1] - pad - size    # the two icons
     icon(page, x[0], y, size).add_collection(LineCollection([(P[a[0]][a[1]], P[b[0]][b[1]]) for a, b, _ in e], linewidths=1.3, capstyle="round",
@@ -378,20 +382,16 @@ def key_c(page, cx, y, size=12.6, pad=5.2, sep=18.8):
         v.set_x((u + size + pad) / W)
 
 
-def panel_c(page, y, bar, gap=4.6, lw=.0163):
+def panel_c(page, y, gap=4.6, lw=.0163, bar=10.):
     """five example environments (columns) for the four agents (rows), coloured by the regret, over the true lattice: John's polished panel
-    with the submitted figure's five environments (lw: line width / cell, as in his). bar right: 62.4 pt cells, the colour bar right of them;
-    top: 73 pt cells, the bar lying in the head. Returns the panel's bottom and the grids' centre"""
-    top = bar == "top"
-    x0, x1 = (11.6, W - 1.1) if top else (14.1, W - 51.5)      # the grids' left and right edge
+    with the submitted figure's five environments (lw: line width / cell, as in his), as wide as the page (73 pt cells), the colour bar under
+    them, as wide as they are. Returns the line of the bar's label and the grids' centre"""
+    x0, x1 = 11.6, W - 1.1                                     # the grids' left and right edge
     cell = (x1 - x0 - 4 * gap) / 5
-    tall, cx = 4 * cell + 3 * gap, (x0 + x1) / 2
-    key = x0 + 124 if top else cx                              # the middle of title and key
-    page.text(key, y + 7.6, "Belief manifolds in five example environments (set of $Z$)", "title")
-    key_c(page, key, y + 20.5)
-    if top:
-        colorbar(page, x1 - 106, y + 12.2, 8.2, 106, flat=True)
-    y += 44.7 if top else 41.3
+    cx = (x0 + x1) / 2
+    page.text(cx, y + 7.6, r"Belief geometry at $T\,=30$ in five example environments (sets of $Z$)", "title")
+    key_c(page, cx, y + 21.4)
+    y += 42.2
     for c, e in enumerate(EXAMPLES):
         x = x0 + c * (cell + gap)
         page.text(x + cell / 2, y - 3.2, "Env " + "ABCDE"[c], "env")
@@ -401,9 +401,9 @@ def panel_c(page, y, bar, gap=4.6, lw=.0163):
             manifold(ax, D["pos"][r][e][ED], edge_fr(D["fr"][e]), lw * cell)
     for r, (g, name, col) in enumerate(AGENTS):
         page.text(x0 - 4.1, y + r * (cell + gap) + cell / 2, name, "name", rotation=90, rotation_mode="anchor", color=col)
-    if not top:
-        colorbar(page, x1 + 10.7, y + .071 * tall, .858 * tall)
-    return y + tall, cx
+    y += 4 * cell + 3 * gap + 10
+    colorbar(page, x0, y, x1 - x0, bar)
+    return y + bar + 11.1, cx
 
 
 def letter(page, y, s, cx):
@@ -411,15 +411,14 @@ def letter(page, y, s, cx):
     return y + DROP + 2.4
 
 
-def page1(path, bar="right"):
+def page1(path):
     page = Page(760)
     y, cx = panel_a(page, 0)
-    x = 105.5                                                  # where (b) starts
+    x = 121.5                                                  # where (b) starts
     panel_b(page, x, 8., y)
-    y += 1.5
-    letter(page, y, "a", cx)
-    y, cx = panel_c(page, letter(page, y, "b", (x + W) / 2) + ROW, bar)
-    finish(page, letter(page, y, "c", cx), path)
+    letter(page, y + 1.5, "a", cx)
+    y, cx = panel_c(page, letter(page, y + 1.5, "b", (x + W) / 2) + ROW)
+    finish(page, letter(page, y + 1.5, "c", cx), path)
 
 
 def page2(path):
@@ -446,11 +445,11 @@ def finish(page, y, path):
 
 
 if __name__ == "__main__":
-    out, bar, which = (sys.argv[1:] + [HERE if os.path.dirname(DATA) == HERE else os.path.join(MAIN, "REPLICATION", "figure_bin"), "right", "12"][len(sys.argv) - 1:])[:3]
-    if bar not in ("right", "top") or which not in ("1", "2", "12"):
-        sys.exit("usage: python fig_manifold.py [OUTDIR] [right|top] [1|2|12]")
+    out, which = (sys.argv[1:] + [HERE if os.path.dirname(DATA) == HERE else os.path.join(MAIN, "REPLICATION", "figure_bin"), "12"][len(sys.argv) - 1:])[:2]
+    if which not in ("1", "2", "12"):
+        sys.exit("usage: python fig_manifold.py [OUTDIR] [1|2|12]")
     os.makedirs(out, exist_ok=True)
     if "1" in which:
-        page1(os.path.join(out, "supp_manifold_light_p1.pdf"), bar)
+        page1(os.path.join(out, "supp_manifold_light_p1.pdf"))
     if "2" in which:
         page2(os.path.join(out, "supp_manifold_light_p2.pdf"))
