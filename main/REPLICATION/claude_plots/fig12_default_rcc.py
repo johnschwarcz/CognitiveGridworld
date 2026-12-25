@@ -196,10 +196,12 @@ def top_print(state_nums, Z_train, Z_test):
         for q, numbers in ((ax, ["0.1", "0.8"]), (bx, [])):                 # one y axis for both panels: its numbers are at (a)
             q.set(ylim=(low, high), yticks=[.1, .8], yticklabels=numbers)
         text(xa - 5.4, y + h * (high - .45) / (high - low), "Accuracy", rotation=90, ha="right", va="center")
-        text((xa + xb + wb) / 2, y - 4, name, family="cmb10")               # one name for both panels, between them
+        text((xa + xb + wb) / 2, y - 5, name, family="cmb10")               # one name for both panels, between them; "Testing"
+                                                                            # on the line of the top row's |S|
     for x, w, title, letter in ((xa, wa, r"Learning curves per $|\mathcal{S}|$", "a"), (xb, wb, "Training progress overlaid", "b")):
         text(x + w / 2, 10, title, "title")
-        text(x + w / 2, bottom + 19, r"$|\mathcal{S}|$")
+        for y in (top + h, bottom):                                         # under both rows (John 12-25)
+            text(x + w / 2, y + 19, r"$|\mathcal{S}|$")
         text(x + w / 2, bottom + 34, f"({letter})", "letter", family="DejaVu Sans")   # the paper's panel letters
 
     x, wide = xa + first + 2 * (cw + between), 54                           # (a)'s third x axis, enlarged from the top row
