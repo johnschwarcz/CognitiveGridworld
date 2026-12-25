@@ -90,7 +90,7 @@ gives these panels, not the finished page.
 | 23 (40) | `fig_fr_theory_all_4x4` | `claude_plots/fr_theory_figure.py 4x4` | git, recovered | drawn | |
 | 24 (46) | `zscale_theory` | `claude_plots/zscale_theory_fig.py --pdf --final-only` | git, recovered | drawn | |
 
-Figures 9, 10, 12, 14, 15, 19, 20, 21, 23 and 24 come out in their camera-ready form (December 2026), equal to the camera-ready PDFs in every
+Figures 9, 10, 12, 14, 15, 18, 19, 20, 21, 23 and 24 come out in their camera-ready form (December 2026), equal to the camera-ready PDFs in every
 pixel at 300 dpi with Matplotlib 3.10.0, whatever a computer's `matplotlibrc` says; the submitted versions are in the submission's PDF.
 
 1. The submission's Figures 12 (b) and 19 (c), (f) show an older regret (symmetric KL, probabilities clipped at 1e-15). The

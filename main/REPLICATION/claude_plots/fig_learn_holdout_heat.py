@@ -19,9 +19,12 @@ checkpoint replayed (fig_learn_holdout.harvest). Drawn smooth: along the updates
 of SD .15 decades. Averaged back over the submitted figure's cells (log_cells: 6 per decade of updates, each the mean
 over its checkpoints; --numbers uses them) this moves the accuracies by .009 (rms), .05 at most. White: chance (.1) or
 below (about a fifth of the cells); darkest blue: .9 (the largest cell is .898).
-Red: the trained FR range, named in white inside its box (red letters are as bright as the blue behind them, bold ones
-too). Black, "Leaves chance": the contour at accuracy .2 = 2 x chance (10 answer options), also marked in the colour
-bar. Strips: Joint Bayes (left) and Naive Bayes (right), smoothed along FR in the same way. No panel letters.
+Red: the trained FR range, on the y axis (numbers, ticks and the frame's line) and shaded over the map (John 12-24;
+TINT: the blues inside are a little more purple than the colour bar's). Its name stands above the shading, in white (red
+letters are as bright as the blue behind them, bold ones too), a little bolder than the font (thin white strokes look
+grey on dark) and on two lines (on one, "Trained on" would stand on light blue). Black, "Leaves chance": the contour at
+accuracy .2 = 2 x chance (10 answer options), also marked in the colour bar. Strips: Joint Bayes (left) and Naive Bayes
+(right), smoothed along FR in the same way. No panel letters.
 NUMBERS (--numbers, 11-15; where the line crosses each bin's centre row, i.e. accuracy first passes .2, interpolated in
 log updates between two cell centres; common range 9.8e5-1.0e9 updates):
   trained on high FR, every bin leaves chance within a factor of 2.5: 2-decade 1.3e7 (FR 10-30) to 3.1e7 (FR < .003),
@@ -54,6 +57,7 @@ from matplotlib.collections import PolyCollection                               
 from matplotlib.colors import LinearSegmentedColormap                             # noqa: E402
 from matplotlib.patches import PathPatch, Rectangle                               # noqa: E402
 from matplotlib.path import Path                                                  # noqa: E402
+from matplotlib.patheffects import withStroke                                       # noqa: E402
 from main.utils import fig_path                                                   # noqa: E402
 import fig_learn_holdout as h                                                     # noqa: E402
 
@@ -71,6 +75,7 @@ DARK = .9                                                                       
 BLUES = LinearSegmentedColormap.from_list("white_blue", ["#ffffff", "#deebf7", "#c6dbef", "#9ecae1", "#6baed6", "#4292c6",
                                                          "#2171b5", "#08519c", "#08306b"])
 RED = "#d62728"
+TINT = .15                                                                        # how strongly the red shades the trained range
 NAMES = {"hi": ("Trained on high FR", "Slow to learn, quick to generalize", "jb", "Joint"),
          "lo": ("Trained on low FR", "Quick to learn, slow to generalize", "nb", "Naive")}
 W, DPI = 396., 400                                                                # page width (pt); the png's resolution
@@ -251,9 +256,18 @@ def figure(P, path=None):
             for q in line:
                 ax.plot(*q.T, color="k", lw=1.7, solid_capstyle="round", zorder=5)
             a, b = (np.log10(hi), 2) if side == "hi" else (-3, np.log10(lo))
-            ax.add_patch(Rectangle((6, a), 3, b - a, fill=False, ec=RED, lw=2.2, joinstyle="miter", clip_on=False, zorder=6))
-            ax.text(9 - 5.1 / WM * 3, (a + b) / 2 - 2.4 / HM * 5, rf"FR$\,{{>}}\,{hi:g}$" if side == "hi" else
-                    rf"FR$\,{{<}}\,{lo:g}$", color="w", fontsize=FS["label"], ha="right", va="baseline", zorder=7)
+            ax.add_patch(Rectangle((6, a), 3, b - a, fc=RED, alpha=TINT, lw=0, zorder=2))
+            for k, t in zip(ax.get_yticks(), ax.yaxis.get_major_ticks()):         # in red on the y axis: numbers, ticks
+                if a <= k <= b:                                                   # and, up to the corner, the frame's line
+                    t.tick1line.set_markeredgecolor(RED)
+                    t.label1.set_color(RED)
+            ax.spines["left"].set_bounds(*((-3, a) if side == "hi" else (b, 2)))
+            ax.plot([6, 6], (a, b + .3 / HM * 5) if side == "hi" else (a - .3 / HM * 5, b), color=RED, lw=.6,
+                    solid_capstyle="butt", clip_on=False, zorder=6)
+            limit = rf"FR$\,{{>}}\,{hi:g}$" if side == "hi" else rf"FR$\,{{<}}\,{lo:g}$"
+            for s, up in (("Trained on", 1.5), (limit, -7)):                      # pt above the range's middle
+                ax.text(9 - 5.1 / WM * 3, (a + b) / 2 + up / HM * 5, s, color="w", fontsize=FS["label"], ha="right",
+                        va="baseline", zorder=7, path_effects=[withStroke(linewidth=.2, foreground="w")])
             if r == c == 0:                                                       # the line's name, 4.5 pt left of it
                 q = max(line, key=len)
                 q = q[np.argsort(q[:, 1])]
