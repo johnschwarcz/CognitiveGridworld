@@ -14,7 +14,8 @@ sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION", "trainings")]
 import numpy as np
 import torch
 import train_training_dynamics as T
-T.OUT = os.path.join("/tmp/claude-1002/-home-johns-Desktop-CognitiveGridworld/f79b4ed6-59c3-4812-b99b-c2001802302a/scratchpad", "capture_run")
+SCRATCH = os.environ.get("CGW_SCRATCH", os.path.join(ROOT, "temp"))               # working files, not in the repository
+T.OUT = os.path.join(SCRATCH, "capture_run")
 Env = T.CognitiveGridworld
 _fb = Env.forward_backward
 got = {}

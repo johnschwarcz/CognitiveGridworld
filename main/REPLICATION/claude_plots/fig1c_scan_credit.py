@@ -40,7 +40,8 @@ import gradflow_analysis as ga                                                  
 
 SCAN = os.path.join(ROOT, "main", "DATA", "experimental", "fig1c_compression")
 OUT = os.path.join(SCAN, "figdata", "round7_jumps")
-REF = "/tmp/claude-1002/-home-johns-Desktop-CognitiveGridworld/7af6b091-54ff-45a0-b4dd-ef0a3bc9c778/scratchpad/map/series_trained.npz"
+SCRATCH = os.environ.get("CGW_SCRATCH", os.path.join(ROOT, "temp"))            # working files, not in the repository
+REF = os.path.join(SCRATCH, "map/series_trained.npz")                          # read by check only
 R, T, H, M = 10, 30, 1000, 50
 KMAX = int(os.environ.get("KMAX", "15"))                                       # credit lags k <= KMAX
 NS = int(os.environ.get("NS", "10"))                                               # streams per cell: the first NS

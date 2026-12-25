@@ -38,7 +38,7 @@ sys.path.insert(0, ROOT)
 from main.utils import fig_path, apply_fig_style
 
 LOGS = os.path.join(ROOT, "main", "DATA", "experimental", "cluster_runs", "jsonl")
-REMOTE = "elsc-cluster:/ems/elsc-labs/kadmon-j/vladimir.shaidurov/cgw/runs/cluster_runs/"
+REMOTE = "elsc-cluster:cgw/runs/cluster_runs/"
 NEW, OLD = ("rccC3b1k_lr4_s0", "rccC3b1k_lr4_s1"), ("rccC3_120k_lr4_s0", "rccC3_60k_lr4_s1")
 EXT = {"rccC3b1k_lr4_s0": "rccC3b1k5B_lr4_s0"}  # continuation (task 574) whose log starts with the source's records
 C_NEW, C_OLD = "#d94801", "#08519c"

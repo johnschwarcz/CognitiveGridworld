@@ -39,8 +39,7 @@ from main.utils import fig_path
 
 LOGS = [os.path.join(ROOT, "runs", "cluster_runs"), os.path.join(ROOT, "main", "DATA", "experimental", "cluster_runs", "jsonl")]
 BLUE, RED = "#2c7bb6", "#d7191c"
-QUEUE_DIR = os.environ.get("CGW_QUEUE_DIR", "/tmp/claude-1002/-home-johns-Desktop-CognitiveGridworld/"
-                           "79a05095-e9ee-5940-869f-ccd41c6362f6/scratchpad/smallbatch")       # local launcher queues
+QUEUE_DIR = os.environ.get("CGW_QUEUE_DIR", os.path.join(ROOT, "runs"))        # local launcher queues
 QUEUE_FILES = ("queue_long.txt", "queue_gen_paused.txt")
 RECENT_S = 900
 STATUS = os.path.join(LOGS[1], "cluster_status.json")      # written by --pull: remote log mtimes + pending cluster tasks

@@ -23,8 +23,8 @@ ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirnam
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 BIG = os.path.join(ROOT, "main", "DATA", "experimental", "fig1c_compression")
 OUT = os.path.join(BIG, "figdata", "round4b", "hidden_bayes_prs.npz")
-SCR = "/tmp/claude-1002/-home-johns-Desktop-CognitiveGridworld/7af6b091-54ff-45a0-b4dd-ef0a3bc9c778/scratchpad"
-CACHE = os.path.join(SCR, "research7", "pr_logit_cache.npz")
+SCRATCH = os.environ.get("CGW_SCRATCH", os.path.join(ROOT, "temp"))       # working files, not in the repository
+CACHE = os.path.join(SCRATCH, "research7", "pr_logit_cache.npz")          # written by plot_fig1c_pr_logit.py --rebuild
 FLOORS = (None, -30., -10.)
 T = 30
 

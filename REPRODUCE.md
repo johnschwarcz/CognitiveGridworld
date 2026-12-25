@@ -27,26 +27,25 @@ selection of the `archive` tier and of the caches.
    (fig_more_channels.py needs 3.12), and numpy 1.26.4 has wheels only up to Python 3.12.
    The README's `conda create --name CG --file packages.txt` (the same conda packages as an explicit linux-64 spec)
    does not install huggingface_hub, which `fetch` needs: run `pip install huggingface_hub` in that environment.
-2. Modules find the clone from their own location (since 12-17; most used to default to the author's
-   `/home/johns/Desktop/CognitiveGridworld`); `export CGW_ROOT=/path/to/a/clone` still overrides that. The scripts in
+2. Modules find the clone from their own location; `export CGW_ROOT=/path/to/a/clone` overrides that. The scripts in
    `main/REPLICATION/thesis` and `main/REPLICATION/ongoing_research`, and some at the top of `main/REPLICATION`, also
    need the clone on the import path (`export PYTHONPATH=/path/to/your/clone`); without it they stop at `import main`.
-   `CGW_PY` overrides the python that a few modules use to launch workers (default: the python running them). Some scripts in `main/REPLICATION/claude_plots`, and
-   `trainings/fr_proxy_runs/capture_batches.py`, also use files under `/tmp/claude-1002/`, the scratch directory of an
-   earlier session, which the repository does not hold:
-   * hidden_bayes_prs.py reads a logit cache there (the one plot_fig1c_pr_logit.py writes) and fails on another
-     machine. So does fig1c_lesion_test.py: it reads files there to compute a network's subspaces when
-     `<net>_subspaces.npz` is missing, and the light bundle holds the trained network's but not the
-     `trained_subspace_info.json` read with it, which is not archived either.
+   `CGW_PY` overrides the python that a few modules use to launch workers (default: the python running them). Some
+   scripts in `main/REPLICATION/claude_plots`, and `trainings/fr_proxy_runs/capture_batches.py`, also use working files
+   that the repository does not hold, in the folder `temp` at its root (ignored by git; `CGW_SCRATCH` overrides it):
+   * hidden_bayes_prs.py reads a logit cache there, which `plot_fig1c_pr_logit.py --rebuild` writes: run that first.
+   * fig1c_lesion_test.py reads files there to compute a network's subspaces when `<net>_subspaces.npz` is missing, and
+     stops without them. The light bundle holds the trained network's subspaces, but not the
+     `trained_subspace_info.json` read with them, which is not archived either.
    * fig1c_scan_credit.py reads a file there only in its `check` mode.
    * plot_fig1c_hidden_pr.py, plot_dynamics_interference_cell.py and plot_fig1c_pr_logit.py use files there only when
      they rebuild their data (`--rebuild`, or the data file missing). Their data files are in the light bundle, so after
      light-restore they redraw their figures. When plot_fig1c_pr_logit.py rebuilds, it reads its logit cache there if
-     it exists (`--rebuild` deletes it first); otherwise it computes the logits (~3 min) and then fails writing the
-     cache there.
-   * td_tt_memlen.py (an optional check) and fig_batch_routes.py (queue files; `CGW_QUEUE_DIR` overrides the folder)
-     read files there only when they exist; td_tt_memcuts.py, td_tt_memlen.py and capture_batches.py write their
-     worker logs or run folder there.
+     it exists (`--rebuild` deletes it first); otherwise it computes the logits (~3 min) and writes the cache there.
+   * td_tt_memlen.py reads files there only when they exist (an optional check); td_tt_memcuts.py, td_tt_memlen.py and
+     capture_batches.py write their worker logs or run folder there.
+   * fig_batch_routes.py reads its queue files, if there are any, from the folder `runs` at the root instead
+     (`CGW_QUEUE_DIR` overrides it).
 3. Run `python main/data_tools.py light-restore` to copy the light bundle into `main/DATA`.
 4. GPU modules take one GPU each: `CUDA_VISIBLE_DEVICES=0` (or `1`).
 5. Every module in `main/REPLICATION/claude_plots` has a docstring: most say how to run the module, and about a third

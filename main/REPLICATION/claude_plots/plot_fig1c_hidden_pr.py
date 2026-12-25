@@ -40,8 +40,8 @@ FS = apply_fig_style()
 plt.rcParams["mathtext.fontset"] = "cm"
 BIG = os.path.join(ROOT, "main", "DATA", "experimental", "fig1c_compression")
 DATA = os.path.join(BIG, "figdata", "round4b", "hidden_pr.npz")
-READOUT = ("/tmp/claude-1002/-home-johns-Desktop-CognitiveGridworld/7af6b091-54ff-45a0-b4dd-ef0a3bc9c778/scratchpad/"
-           "research8/networks/work/readout_{}.npz")                               # initial states u0, c0 of the replay
+SCRATCH = os.environ.get("CGW_SCRATCH", os.path.join(ROOT, "temp"))               # working files, not in the repository
+READOUT = os.path.join(SCRATCH, "research8/networks/work/readout_{}.npz")         # initial states u0, c0 of the replay
 NETS = (("trained", "Trained RNN", "#1f77b4"), ("echo", "ESN", "#ff7f0e"))
 T = 30
 

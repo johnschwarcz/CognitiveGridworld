@@ -40,8 +40,8 @@ from main.utils import apply_fig_style, fig_path                                
 FS = apply_fig_style()
 plt.rcParams["mathtext.fontset"] = "cm"
 DATA = os.path.join(ROOT, "main", "DATA", "experimental", "fig1c_compression", "figdata", "round4b", "pr_logit.npz")
-CACHE = ("/tmp/claude-1002/-home-johns-Desktop-CognitiveGridworld/7af6b091-54ff-45a0-b4dd-ef0a3bc9c778/scratchpad/"
-         "research7/pr_logit_cache.npz")
+SCRATCH = os.environ.get("CGW_SCRATCH", os.path.join(ROOT, "temp"))               # working files, not in the repository
+CACHE = os.path.join(SCRATCH, "research7/pr_logit_cache.npz")
 AG = ("Joint", "Trained", "Naive", "Echo")
 AGENT = {"Joint": ("Optimal", "k"), "Trained": ("Trained RNN", "#1f77b4"), "Naive": ("Naive", "0.5"),
          "Echo": ("ESN", "#ff7f0e")}
@@ -119,6 +119,7 @@ def logits():
         gb = np.stack([raw[a][ar, :, g], raw[a][ar, :, 1 - g]], 2)[keep]           # goal-ordered (n, T, 2, 10)
         X[a] = _clr(gb).reshape(keep.sum(), 30, 20)
         Xf[a] = _clr(np.maximum(gb, -10.)).reshape(keep.sum(), 30, 20)
+    os.makedirs(os.path.dirname(CACHE), exist_ok=True)
     np.savez(CACHE, env=env, **{a: X[a].astype(np.float32) for a in AG}, **{a + "_f10": Xf[a].astype(np.float32) for a in AG})
     return X, Xf, env
 

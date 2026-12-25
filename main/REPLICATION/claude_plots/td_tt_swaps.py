@@ -452,7 +452,6 @@ import td_tt_intervene as ti                                                    
 import td_tt_entangled_learning as tel                                                        # noqa: E402
 
 OUT = os.path.join(gap.TT, "swaps")
-TMP = "/tmp/claude-1002/-home-johns-Desktop-CognitiveGridworld/7af6b091-54ff-45a0-b4dd-ef0a3bc9c778/scratchpad/tt_tmp/swaps"
 RUN = "trained"
 T, R, NV = ti.T, ti.R, ti.NV
 FINE = tuple(ti.groups())                         # the engine's 15 fine groups: a partition of every weight

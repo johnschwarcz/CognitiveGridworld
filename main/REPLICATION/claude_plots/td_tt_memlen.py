@@ -353,8 +353,8 @@ torch.backends.cudnn.allow_tf32 = False
 
 TD = ti.TD
 OUT = os.path.join(TD, "through_training", "memlen")
-TMP = ("/tmp/claude-1002/-home-johns-Desktop-CognitiveGridworld/7af6b091-54ff-45a0-b4dd-ef0a3bc9c778/scratchpad/round3/"
-       "memlen")
+SCRATCH = os.environ.get("CGW_SCRATCH", os.path.join(ROOT, "temp"))               # working files, not in the repository
+TMP = os.path.join(SCRATCH, "round3", "memlen")
 PY = os.environ.get("CGW_PY", sys.executable)
 T, R, NV, NO = 30, 10, 2, 5
 NE, PER_ENV = gap.N_ENV, gap.PER_ENV
@@ -1262,8 +1262,7 @@ def acc_at(run, t, tb):
 CHECK_EPS = (1100, 2100, 49995)                            # raw: training 880, 1,680, 39,996
 CHECK_WS = (1, 2, 5, 10, 15)
 MEMCUTS = os.path.join(TD, "through_training", "memcuts")
-VERIFIER = ("/tmp/claude-1002/-home-johns-Desktop-CognitiveGridworld/7af6b091-54ff-45a0-b4dd-ef0a3bc9c778/scratchpad/"
-            "memflip/check_memlen")                        # the check's independent routes (optional)
+VERIFIER = os.path.join(SCRATCH, "memflip", "check_memlen")  # the check's independent routes (optional)
 
 
 def _brute(wts, rows, steps, ws, dons, srcs=SOURCES):

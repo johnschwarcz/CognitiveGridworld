@@ -41,8 +41,8 @@ import fig1 as cf                                                          # noq
 
 ga = cf.ga
 SCAN = os.path.join(ROOT, "main", "DATA", "experimental", "fig1c_compression")
-SCR = "/tmp/claude-1002/-home-johns-Desktop-CognitiveGridworld/7af6b091-54ff-45a0-b4dd-ef0a3bc9c778/scratchpad"
-PARTS = os.path.join(SCR, "research9", "hidden", f"parts_{NET}")                 # within-cell scatter (replay_scan.py)
+SCRATCH = os.environ.get("CGW_SCRATCH", os.path.join(ROOT, "temp"))              # working files, not in the repository
+PARTS = os.path.join(SCRATCH, "research9", "hidden", f"parts_{NET}")             # within-cell scatter (replay_scan.py)
 OUT = os.path.join(SCAN, "figdata", "round6_hidden", "lesion")
 SUBSPACES = os.path.join(OUT, f"{NET}_subspaces.npz")                             # saved V and mu_t (no PARTS needed)
 AGENT = {"trained": "Trained", "echo": "Echo"}[NET]

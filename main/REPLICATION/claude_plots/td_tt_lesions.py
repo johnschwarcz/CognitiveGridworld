@@ -1264,8 +1264,6 @@ import td_tt_gap as gap                                                         
 import td_tt_intervene as ti                                                                  # noqa: E402
 
 OUT = os.path.join(ti.TD, "through_training", "lesions")
-TMP = ("/tmp/claude-1002/-home-johns-Desktop-CognitiveGridworld/7af6b091-54ff-45a0-b4dd-ef0a3bc9c778/scratchpad/"
-       "tt_tmp/lesions")
 T, R, NV, NO, H = ti.T, ti.R, ti.NV, ti.NO, 1000
 GATES = ti.GATES
 # raw checkpoint episodes (training episodes = E - E // 5): 80, 160, 320, 480, 640, 800, 960, 1,120, 1,280, 1,600, 1,920,
