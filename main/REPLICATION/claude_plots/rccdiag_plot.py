@@ -1,14 +1,13 @@
-"""Why the RCC stayed at chance under Fig 13's settings, and which change fixes it (John 11-09/10; every Fig 13 arm at
-batch 10,000). The full RCC under its original feedback (train_cluster_runs.py, |S| = 500, the updated Generator), one run
-per line:
+"""Why the RCC stayed at chance under Fig 13's settings, and which change fixes it (every Fig 13 arm at batch 10,000). The
+full RCC under its original feedback (train_cluster_runs.py, |S| = 500, the updated Generator), one run per line:
   Fig 13's settings  rcc30k_S500_s0-2: lr 1e-3, entropy bonus .01 (seed 0 left chance at 3.5k; seeds 1, 2 never)
-  entropy .1         rccdiag_ent1_s1/s2: lr 1e-3, entropy bonus .1 (cancelled 11-10 02:30 at 18.75k / 12.75k episodes)
+  entropy .1         rccdiag_ent1_s1/s2: lr 1e-3, entropy bonus .1 (cancelled 11-10 at 18.75k / 12.75k episodes)
   lr 1e-4            rccdiag_lr4_s*: lr 1e-4, entropy bonus .01 (the Fig 13 RCC arm from 11-10; seed 1 is the stuck seed)
 Left: accuracy at T = 30 on novel environments (10,000 episodes per test, one test per 250 training episodes). Right: the
 Classifier's answer entropy at T = 30 on the same tests (nats; ln 10 = uniform), logged by the rccdiag runs only.
-11-10 02:35: lr4_s1 left chance at ~6k (.16 at 6k, .24 at 7k) and reached .60 at 19k, entropy 2.2 -> .8 as it learned;
-ent1_s1 entropy hit 0 at 3k (62% of answers on one value at 2k), then oscillated, .26 at 18.75k; ent1_s2 at chance at 12.75k.
-The 'entropy bonus' (model_backward.py RL_loss) adds -b log b of the SAMPLED answer's probability b, whose gradient
+11-10: lr4_s1 left chance at ~6k (.16 at 6k, .24 at 7k) and reached .60 at 19k, entropy 2.2 -> .8 as it learned; ent1_s1
+entropy hit 0 at 3k (62% of answers on one value at 2k), then oscillated, .26 at 18.75k; ent1_s2 at chance at 12.75k. The
+'entropy bonus' (model_backward.py RL_loss) adds -b log b of the SAMPLED answer's probability b, whose gradient
 -(log b + 1) is positive for b < 1/e: near chance it pushes up whatever was sampled, so a larger bonus favours collapse.
 
     python rccdiag_plot.py [--pull]

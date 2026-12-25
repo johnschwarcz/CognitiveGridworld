@@ -1,10 +1,10 @@
 """The 1-2 figure explanation of why the trained RNN reaches optimal Bayes and the ESN stays at naive Bayes, updated
-with the training-dynamics recordings (John 11-01: "show me the original and updated figures you would make").
+with the training-dynamics recordings.
 -> main/REPLICATION/figure_bin/fig_explanation_dynamics.png   Figure 1: what each network learns, through training
    main/REPLICATION/figure_bin/fig_explanation_mechanism.png  Figure 2: what each network can compute (endpoint)
-The original (10-29) is fig_minimal_set.png (fig_minimal_set.py): its mechanism panels a-c become Figure 2 unchanged;
-its d (hybrid observer: task-side, why entanglement matters) leaves the minimal set; its e (the locked learning signal
-at the final networks) and f (the old runs' test logs) are replaced by Figure 1, which shows the learning itself.
+The original is fig_minimal_set.png (fig_minimal_set.py): its mechanism panels a-c become Figure 2 unchanged; its d
+(hybrid observer: task-side, why entanglement matters) leaves the minimal set; its e (the locked learning signal at
+the final networks) and f (the old runs' test logs) are replaced by Figure 1, which shows the learning itself.
 
 Figure 1 (td_analysis.py on trained_s20261029 and echo_s20261029, 114 checkpoints each, the same 10,000 probe episodes
 at every checkpoint; x: training episodes, log; dotted vertical line: where the trained RNN passes naive):
@@ -23,13 +23,13 @@ Figure 2 (the standard e5 networks; fig_minimal_set's panels): a memory cut to w
   episodes); b grids at T (39 alias-scan environments x 100 cells x 50 streams); c the ESN's frozen states read out
   in other ways.
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/fig_explanation.py"""
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/fig_explanation.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT] + [os.path.join(ROOT, "main", "REPLICATION", *p) for p in ((), ("claude_plots",))]
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")

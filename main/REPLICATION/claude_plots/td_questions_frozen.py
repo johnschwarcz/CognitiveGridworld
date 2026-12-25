@@ -1,5 +1,5 @@
-"""Question 5 of the theory session (memory learning-dynamics-phases): does a stack of frozen layers keep the additive
-(linear) part of its input and lose the interactions? Depth-9 feedforward networks on the counts (ff_deep/d9_frozen, power
+"""Question 5 of td_questions.py: does a stack of frozen layers keep the additive (linear) part of its input and lose the
+interactions? Depth-9 feedforward networks on the counts (ff_deep/d9_frozen, power
 1, lr 1e-3, seed 0, width 1000, 20k episodes), the first k of the eight N x N layers after the trained 15 x N read-in
 frozen at initialization, k = 0 (fully trained, ff_deep/d9_p1_lr0.001_rep0) to 8. Each network's own read-in and stack
 are run (fp32, CPU; the trainings ran fp16 activations) on 10,000 inputs (the five observation means at T = 30 and the 10-number context code z of the
@@ -15,13 +15,13 @@ both also from the last hidden layer (layer 8, what the read-out sees) "lin_last
 between two inputs' representations after layer k "cos" (1,000 random pairs).
 -> main/DATA/experimental/training_dynamics/questions/frozen_decoding.npz
 Run from the repository root (CPU):
-    OMP_NUM_THREADS=4 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_questions_frozen.py"""
+    OMP_NUM_THREADS=4 python main/REPLICATION/claude_plots/td_questions_frozen.py"""
 import os
 import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 FF = ROOT + "/main/DATA/experimental/ff_deep"
 AN = ROOT + "/main/DATA/experimental/training_dynamics/analysis"
 OUT = ROOT + "/main/DATA/experimental/training_dynamics/questions/frozen_decoding.npz"

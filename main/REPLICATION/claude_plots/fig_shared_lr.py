@@ -1,8 +1,4 @@
-"""The Classifier route with the shared read-in, and the learning rate (John 11-12 03:40: "What about the classifier route
-with the shared readin? Have we seen if this one works?"; "My guess is that high lr makes lost channels to be likely. So if
-the generator can handle high lr and the classifier route cant handle a shared readin that is a direction"). Redrawn 11-12
-04:00 as three like-for-like panels (John: "I dont understand the figure, why is the left classifier failing but the right
-succeeding?": the two were different classifiers at different learning rates).
+"""The Classifier route with the shared read-in, and the learning rate. Three like-for-like panels.
 
 a  The RCC, Fig 13's protocol (train_cluster_runs.py: oracle feedback, |S| 500, batch 10,000, lr 1e-4; 10,000 novel
    episodes per test): novel goal accuracy of the LSTM Classifier in the Generator route (gen60k_lr4, 6 seeds), in the
@@ -16,11 +12,11 @@ b  No LSTM (train_bayes_generator.py, |S| 500, d_E 30, batch 10,000, embeddings 
    summed over channels) read out by its soft-max.
 c  As b at lr 3e-3 and 1e-2 (seed 0, cluster job 66672305).
 
-RESULT 11-12 03:50
+RESULT 11-12
 a  the shared read-in Classifier route is at chance in all 4 seeds (.11-.12 from 1k to 11.5-13k iterations); the dense
    Classifier route had left chance by 3-7k iterations in 6 of 6 seeds (.43-.54 at 9k), the Generator route's Classifier
    by 3k in 6 of 6 (.62-.64 at 9k). Not yet known: whether the shared read-in Classifier can read GOOD codes (the
-   Generator route with the shared read-in, tasks 159-168, from 11-12 04:00).
+   Generator route with the shared read-in, tasks 159-168, from 11-12).
 b  the Generator .65 at 750-1,000 batches, .70 by 4,000 (4 of 4); the Bayes-form classifier .22-.23 at 4,000 (4 of 4), and
    at 15,000 one seed .55, one still at chance (.12). The b classifier has an easier job than a's (no integration over
    steps to learn, Bayes' form built in) and a 10x larger lr, so a's failure within 13k iterations is not a contradiction.

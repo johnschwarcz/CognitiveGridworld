@@ -1,6 +1,5 @@
-"""The embedding-transfer theory in one inequality, and every Var(z) run against it (John 11-14: "simplify and compress the
-theory as much as possible"). Transfer starts when a variable has enough training partners for its embedding dimension and
-for the spread of z:
+"""The embedding-transfer theory in one inequality, and every Var(z) run against it. Transfer starts when a variable has
+enough training partners for its embedding dimension and for the spread of z:
 
     M  >=  d_E sinh(x) / x,      x = 8 pi^2 z0^2      (nothing fitted)
 
@@ -13,8 +12,8 @@ cover the unknowns. It is the point where least squares on M noisy equations pre
 In the original world the need is d_E^2 sinh(8 pi^2 / d_E) / (8 pi^2): least at d_E ~ 41 (72 partners, |S| ~ 80), exploding
 below (the fold noise) and growing as d_E above (the unknowns). Goal-only training (bayes_gen_plot.py) has usable fraction
 1 / 3.44, so d_E 30 needs 103 partners: its runs fail at |S| 100 and transfer at 125.
-Status 11-14 21:40 ET: 88 of 92 runs on the law's side. Off: scaled d_E 10 at |S| 30 (2 seeds, 3% over the line), scaled
-d_E 60 at |S| 250 (1 run), unscaled d_E 20 at |S| 1000 seed 0 (the other 4 seeds transfer).
+Status 11-14: 88 of 92 runs on the law's side. Off: scaled d_E 10 at |S| 30 (2 seeds, 3% over the line), scaled d_E 60 at
+|S| 250 (1 run), unscaled d_E 20 at |S| 1000 seed 0 (the other 4 seeds transfer).
 The earlier, longer forms (the proxy r with a measured level, zscale_proxy.py / zscale_progress.py --law proxy; the
 bracket, zscale_bootstrap.py) give the same thresholds at z0^2 = 1/30 and are not needed here.
 

@@ -1,8 +1,8 @@
-"""Transfer of learned embeddings to a fresh reader (trainings/transfer_reader.py; John 11-11). Columns = readers
-(Bayes-structured: one evidence function shared by the channels; the same unshared; an LSTM like the RCC's Classifier),
-y = goal accuracy at T = 30 on novel environments (2,048 episodes per test), x = training episodes of the fresh reader
-(batch 512). Lines: embeddings from the Generator route / the Classifier route of Fig 13's 60k networks (seed 0, oracle
-feedback) or random, FROZEN (solid) or UPDATED by the reader (dashed); thin = seeds, thick = mean.
+"""Transfer of learned embeddings to a fresh reader (trainings/transfer_reader.py). Columns = readers (Bayes-structured:
+one evidence function shared by the channels; the same unshared; an LSTM like the RCC's Classifier), y = goal accuracy at T
+= 30 on novel environments (2,048 episodes per test), x = training episodes of the fresh reader (batch 512). Lines:
+embeddings from the Generator route / the Classifier route of Fig 13's 60k networks (seed 0, oracle feedback) or random,
+FROZEN (solid) or UPDATED by the reader (dashed); thin = seeds, thick = mean.
 
 RESULT 11-11 (all 38 runs, 4,000 steps = 2.05M episodes; novel accuracy at the end, seeds 0 / 1):
     LSTM          Generator route frozen .49 / .50, Classifier route frozen .50 / .49: EQUAL (the symmetry null); both
@@ -127,8 +127,8 @@ def mean_curve(tags, key):
 
 
 def figure_ch4():
-    """fig13_transfer_ch4.png (John 11-11: extrapolation to new channels): readers trained on channels 0-3 with frozen
-    embeddings; row 1 = accuracy with those 4 channels, row 2 = change when channel 4 is added at test (zero-shot)"""
+    """fig13_transfer_ch4.png (extrapolation to new channels): readers trained on channels 0-3 with frozen embeddings;
+    row 1 = accuracy with those 4 channels, row 2 = change when channel 4 is added at test (zero-shot)"""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -165,11 +165,10 @@ def figure_ch4():
 
 
 def figure_plastic():
-    """fig13_plasticity.png (John 11-11: can Generator-learned embeddings stay plastic in a new setting? 17:20: "organize that
-    figure better, maybe use more panels"): rows = readers (LSTM, shared evidence reader), columns = what happens to the
-    embeddings while the fresh reader learns (frozen; updated at lr 1e-4; at lr 1e-3; at lr 1e-3 with the network's own
-    Generator kept training on them); in each panel the Generator route (blue) and the Classifier route (red), thin =
-    seeds, thick = mean"""
+    """fig13_plasticity.png (can Generator-learned embeddings stay plastic in a new setting?): rows = readers (LSTM, shared
+    evidence reader), columns = what happens to the embeddings while the fresh reader learns (frozen; updated at lr 1e-4; at
+    lr 1e-3; at lr 1e-3 with the network's own Generator kept training on them); in each panel the Generator route (blue) and
+    the Classifier route (red), thin = seeds, thick = mean"""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -208,10 +207,10 @@ def figure_plastic():
 
 
 def figure_correction():
-    """fig13_correction.png (John 11-11: "what about learning this correction?"): the shared evidence reader with a
-    learnable 10 x 10 linear map of the code numbers in front (identity at the start; it can represent the exact slot +
-    frame correction). a: all channels; b: trained on channels 0-3, the change when channel 4 is added at test. References
-    without the map: the Generator route, and the Classifier route with the correction put in by hand"""
+    """fig13_correction.png: the shared evidence reader with a learnable 10 x 10 linear map of the code numbers in front
+    (identity at the start; it can represent the exact slot + frame correction). a: all channels; b: trained on channels
+    0-3, the change when channel 4 is added at test. References without the map: the Generator route, and the Classifier
+    route with the correction put in by hand"""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt

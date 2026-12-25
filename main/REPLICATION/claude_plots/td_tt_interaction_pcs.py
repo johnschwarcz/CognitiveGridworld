@@ -1,9 +1,4 @@
-"""Do the latent interactions live in high- or low-variance components of the short-term memory stream? (John 11-03)
-
-John 11-03 (verbatim): "The interaction direction analyses is interesting. I dont think we need to constrain it to only
-top dimensions of interaction, but it is probably important to use the same directions at every step of inference. It
-would be interesting to see whether the interactions come from high or low variance components of the short term memory
-stream. Can we compute this without an expensive recollection?"
+"""Do the latent interactions live in high- or low-variance components of the short-term memory stream?
 
 -> main/REPLICATION/figure_bin/td_tt_interaction_pcs.png (figure()); numbers(); caches through_training/interaction_pcs/
    <run>_EEEEE.npz (harvest(): one clean forward pass per checkpoint, statistics accumulated on the GPU, ~4 s each; no
@@ -43,7 +38,7 @@ import time
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402

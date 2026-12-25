@@ -1,10 +1,4 @@
-"""The read-out plane lifted by each particle's own path covariance (28 Oct 2026; John on the first version, which had
-panels at four steps: "show single panels with full trajectories colored by cov (red to blue) and alpha-ed to make
-0 cov transparent. That should show our highways above the rest (maybe show 2 angles, one from above and one from
-below)"; then "I want to see raw data", and on lifting by the Optimal's covariance: "the height being the optimal
-covariance is problematic. The trajectory has a slope, cant we use the slope of the trajectory? Maybe we need to
-smoothen over time to remove the jitter or something better?"; then "add the naive ... smoothen the actual trajectories
-with a guassian window ... 1 stream per cell and make the trajectories thicker")
+"""The read-out plane lifted by each particle's own path covariance
 -> main/REPLICATION/figure_bin/fig1c_lifted_plane.png
 
 Each line: one particle's (stream's) path over steps 1-30, smoothed by a Gaussian window over steps (weights
@@ -27,14 +21,14 @@ smoothed position's 1-cell bin, over streams and steps): r with the Optimal's 0.
 The Optimal's belief covariance (for the comparison with its C) is computed once into
 main/DATA/experimental/fig1c_compression/figdata/round7_jumps/cov_paths.npz (about 30 s; delete it to recompute).
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_fig1c_lifted_plane.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402

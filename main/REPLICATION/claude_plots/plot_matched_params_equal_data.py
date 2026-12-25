@@ -1,24 +1,23 @@
-"""plot_matched_params_joint.py with one test per block behind every curve and one smoothing on all of them (John 2026-11-04: "We
-need all curves in the same figure to have the same amount of data", then "let's use the log guassian"): one 8,000-episode
+"""plot_matched_params_joint.py with one test per block behind every curve and one smoothing on all of them: one 8,000-episode
 test per 500 training episodes, then a Gaussian of constant width on the log axis (SD decades), the same weights for every curve
 at a given episode. So curves match each other at each episode, while a point late in training averages more tests than an early
 one. Tests sit at their true episode; the untrained test at 0 is left out. Near a curve's ends the Gaussian is one-sided (the
-weights renormalized), at 40k for a finished run and at its last test for a running one. The paper's runs test every 499
-updates, not 500: under 0.2% off this grid. Only batch means were stored, so tests cannot be cut down to fewer episodes. The
-trained N = 100 and N = 200 are single runs here, seed 20261029 (the mean of five seeds holds five times the test data, and the
-paper's five N = 200 reps ran 2,000 test episodes each). The Echo N = 10k could not hold the 8,000 batch: it trained and tested
-on batches of 2,000, so a quarter of the examples per episode and of the test episodes, stated in the title (John 11-05: not in the legend). Every
-gap is taken from one cached bound. A single low test spreads over the kernel: the joint-loss N = 1k crash at 11,480 lasted ~50
-episodes. Curves are drawn by width, the largest on top, and listed by width, the largest at the bottom (John 11-04).
+weights renormalized), at 40k for a finished run and at its last test for a running one. The paper's runs test every 499 updates,
+not 500: under 0.2% off this grid. Only batch means were stored, so tests cannot be cut down to fewer episodes. The trained N =
+100 and N = 200 are single runs here, seed 20261029 (the mean of five seeds holds five times the test data, and the paper's five N
+= 200 reps ran 2,000 test episodes each). The Echo N = 10k could not hold the 8,000 batch: it trained and tested
+on batches of 2,000, so a quarter of the examples per episode and of the test episodes, stated in the title. Every gap is taken
+from one cached bound. A single low test spreads over the kernel: the joint-loss N = 1k crash at 11,480 lasted ~50 episodes.
+Curves are drawn by width, the largest on top, and listed by width, the largest at the bottom.
 -> main/REPLICATION/figure_bin/compare_matched_params_loglog_gaussian.png
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/plot_matched_params_equal_data.py --draw"""
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/plot_matched_params_equal_data.py --draw"""
 import glob
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402
 import compare_matched_params as cmp                                              # noqa: E402
@@ -45,7 +44,7 @@ def tests_at(c):
 
 
 def legend(ax):
-    """by width, the largest at the bottom: the order of the curves' heights (John 11-04)"""
+    """by width, the largest at the bottom: the order of the curves' heights"""
     lines = sorted((ln for ln in ax.get_lines() if not ln.get_label().startswith("_")), key=lambda ln: ln.width)
     ax.legend(lines, [ln.get_label() for ln in lines], loc="lower left", frameon=False, fontsize=12)
 
@@ -134,5 +133,5 @@ def figure(step=cmp.STEP, path=None):
 
 
 if __name__ == "__main__":
-    if "--draw" in sys.argv:                                                      # John 11-05: figure not in use; running queues call this
+    if "--draw" in sys.argv:                                                      # not in use; running queues call this
         figure()

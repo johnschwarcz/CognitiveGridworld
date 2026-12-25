@@ -1,7 +1,6 @@
-"""Does online dreaming speed up the Generator route? (John 11-14 01:45: "Can you tell if there is a significant improvement
-from generator dreaming at best? If not we may as well kill the dreamers.")
+"""Does online dreaming speed up the Generator route?
 
-STATUS 11-14 02:04: dreaming STOPPED (net gain ~15-50% of compute, see "cost" below); seed 0 ends at 90,750 iterations.
+STATUS 11-14: dreaming STOPPED (net gain ~15-50% of compute, see "cost" below); seed 0 ends at 90,750 iterations.
 
 Runs (train_cluster_runs.py; batch 1,000, lr 1e-4, the RCC's own feedback, gen_zflow, Generator route; one test of 1,000
 novel-environment episodes every 250 iterations):
@@ -12,17 +11,17 @@ novel-environment episodes every 250 iterations):
 Alignment: x = iterations since that run's gate test (first test with train_plugin >= .3; for the dreaming run this is the
 test before its dream_gate_ep). Same seeds are NOT twins across machines (the dreaming runs use the cluster's A100s, the
 no-dream runs the local 3090 Tis; same code and libraries, different GPU arithmetic), so the no-dream runs are a reference
-distribution, not paired controls. Checked 11-14 01:50: the dreaming arm's exact config (current code) rerun on a local 3090 Ti
-reproduces the no-dream twin rccb1k_lr4_s0 bit for bit (all 43-47 logged numbers at tests 0, 250, 500); the cluster run
-(A100) differs from test 250 on (generator loss 1.820 vs 1.683, net .108 vs .119); both machines run torch 2.5.1+cu121,
-cuDNN 9.1.0, numpy 1.26.4, scipy 1.15.1. Two runs on ONE GPU stay identical (rccclfpermb1k1m vs rccclfpermdreamb1k1m, 333
-tests before the latter's gate). So the seeds fix every random draw but not the hardware's arithmetic: the RCC samples its
-answers, a last-digit difference flips a sample, and the runs part.
+distribution, not paired controls. Checked 11-14: the dreaming arm's exact config (current code) rerun on a local 3090 Ti
+reproduces the no-dream twin rccb1k_lr4_s0 bit for bit (all 43-47 logged numbers at tests 0, 250, 500); the cluster run (A100)
+differs from test 250 on (generator loss 1.820 vs 1.683, net .108 vs .119); both machines run torch 2.5.1+cu121, cuDNN 9.1.0,
+numpy 1.26.4, scipy 1.15.1. Two runs on ONE GPU stay identical (rccclfpermb1k1m vs rccclfpermdreamb1k1m, 333 tests before the
+latter's gate). So the seeds fix every random draw but not the hardware's arithmetic: the RCC samples its answers, a last-digit
+difference flips a sample, and the runs part.
     a  the Classifier's goal accuracy at T (what the network answers)
     b  the Generator's plug-in accuracy (its learned world model + exact inference): what the dreams can teach
     c  b minus a: what the Generator knows that the Classifier does not use yet
 
-NUMBERS (11-14 01:50 / 02:05, dreaming seed 0 only):
+NUMBERS (11-14, dreaming seed 0 only):
     gate -> past Naive (3 consecutive tests above that test's Naive)   dreaming 8,500 iterations; no dreams 18,500-27,250 (5/5)
     Classifier at gate + 10k / 20k                                      dreaming .481 / .538; no dreams .327-.368 / .420-.436
     plug-in at gate + 10k / 20k                                         dreaming .522 / .561; no dreams .441-.532 / .507-.539
@@ -31,12 +30,12 @@ NUMBERS (11-14 01:50 / 02:05, dreaming seed 0 only):
         (time saved grows, ~10k -> 24k iterations; the speed-up ratio shrinks, ~2.8x -> 2.2x vs the no-dream median)
     plug-in minus Classifier (c), 5-test means at gate + 10k / 20k / 30k: dreaming +.041 / +.023 / +.010; no dreams
         +.09-.16 / +.07-.11 / +.06-.11, +.04-.05 at +60k; batch-10,000 Generator route at 60k (no dreams): -.005 to -.009
-    cost (11-14 02:00, seed-0 pack on one A100): one Classifier step per iteration either way (the dream gradient is added
-        before the single step, model_backward.update), and the same 1,000 real episodes per iteration, so iterations saved
-        = real episodes saved = weight updates saved. Compute is not: the dreaming run went 14.45 -> 9.18 it/s when dreams
-        switched on while its two pack-mates went 14.44 -> 13.46 (total 43.3 -> 36.1 it/s), i.e. a dreaming iteration costs
-        ~1.5x (fair-share estimate 13.46/9.18) to ~1.8x (constant-total estimate). Post-gate compute to reach .45 / .50 / .55
-        in no-dream iterations: dreaming 12-14k / 20-24k / 32-39k vs median 23k / 34k / 46k without dreams.
+    cost (11-14, seed-0 pack on one A100): one Classifier step per iteration either way (the dream gradient is added before the
+        single step, model_backward.update), and the same 1,000 real episodes per iteration, so iterations saved = real
+        episodes saved = weight updates saved. Compute is not: the dreaming run went 14.45 -> 9.18 it/s when dreams switched on
+        while its two pack-mates went 14.44 -> 13.46 (total 43.3 -> 36.1 it/s), i.e. a dreaming iteration costs ~1.5x
+        (fair-share estimate 13.46/9.18) to ~1.8x (constant-total estimate). Post-gate compute to reach .45 / .50 / .55 in
+        no-dream iterations: dreaming 12-14k / 20-24k / 32-39k vs median 23k / 34k / 46k without dreams.
 So the dreams do not make the Generator learn faster (b, inside the no-dream range); they make the Classifier catch up with
 what its Generator already knows (c), then it rises only as fast as the Generator does. That ceiling caps the no-dream
 Classifier too (it ends just below its plug-in at batch 10,000), so dreams buy time, not a higher final accuracy.
@@ -53,7 +52,7 @@ from main.utils import fig_path
 J = os.path.join(fb.ROOT, "main", "DATA", "experimental", "cluster_runs", "jsonl")
 DARK, LIGHT = "#08306b", "#9ecae1"
 GATE = .3
-STOPPED = {0: 90750}      # 11-14 02:04 (John: dream compute -> shuffled channels): seed 0 stopped by STOP file, net saved;
+STOPPED = {0: 90750}      # 11-14: seed 0 stopped by STOP file, net saved;
                           # the queued seed 1-2 packs (66686727_[1-2]) were cancelled, so seed 0 is the only dreaming run
 
 

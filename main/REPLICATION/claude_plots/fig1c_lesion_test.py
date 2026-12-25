@@ -17,7 +17,7 @@ belief at its true cell at T, and the cell means of the update sizes |u_g(t)|, |
 covariance (joint movement).
 Run from the repository root (about 1 min per condition and environment on 3 CPU threads; the 10 conditions of the
 figure ran as 4 + 4 + 1 + 1 in parallel processes, about 10 min):
-    CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=3 /home/johns/anaconda3/envs/eureka/bin/python \\
+    CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=3 python \\
         main/REPLICATION/claude_plots/fig1c_lesion_test.py trained none,it10,it30,it60 3 10
     (further condition sets: ee30,w30,rand30,rand60 and rv260 and rv400; add "smoke" as a 5th argument for one batch)"""
 import os
@@ -34,7 +34,7 @@ NTEST = int(sys.argv[4]) if len(sys.argv) > 4 else 10
 SMOKE = len(sys.argv) > 5 and sys.argv[5] == "smoke"
 torch.set_num_threads(NTHR)
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.chdir(ROOT)
 import fig1 as cf                                                          # noqa: E402

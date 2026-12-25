@@ -1,16 +1,14 @@
-"""Memory length through training: memory cuts at every window w = 1..15 (John 11-02: "It seems like the relative
-benefit from different memory lengths changes throughout training. Maybe looking more closely at all w = 1 to 15 would
-reveal more"; "regarding the memory cut, I liked the swapping the hidden state with random (not start) the most").
-Inference only, on the stored checkpoints. Revised 11-02 (round 3) after an adversarial check (FIXABLE): the dates are
-labelled as the donor scheme's and two other schemes are run beside it (the order by w is the headline); an
-accuracy-matched perfect-memory observer is added (the order is not an accuracy effect; the w = 1 date follows the
-intact accuracy); the benefit per memory step is reported in bands against Bayes's, paired (the earlier average over
-steps 3-15 was an artifact); the restart's extra cost is dated from where it starts (before passing naive) and its falls
-are timed at absolute levels; the ESN's span grows slightly; the width / loss runs replicate it; all 114 Trained RNN
-checkpoints; the figure is cut from 12 panels to 6 and leads with the random cell. Round 4 (11-02, after a second check;
-wording and figure only, no number changed): the narrower runs do not stop where their accuracy stops (result 10); only
-the onsets move one way, the recent steps' worth rises and falls and ends slightly reversed, not at Bayes's (results 2,
-5); ranges are read at every checkpoint (numbers() prints the full traces); panel c draws Bayes's per-step levels.
+"""Memory length through training: memory cuts at every window w = 1..15. Inference only, on the stored checkpoints.
+Revised 11-02 (round 3) after an independent check: the dates are labelled as the donor scheme's and two other schemes
+are run beside it (the order by w is the headline); an accuracy-matched perfect-memory observer is added (the order is
+not an accuracy effect; the w = 1 date follows the intact accuracy); the benefit per memory step is reported in bands
+against Bayes's, paired (the earlier average over steps 3-15 was an artifact); the restart's extra cost is dated from
+where it starts (before passing naive) and its falls are timed at absolute levels; the ESN's span grows slightly; the
+width / loss runs replicate it; all 114 Trained RNN checkpoints; the figure is cut from 12 panels to 6 and leads with
+the random cell. Round 4 (11-02, after a second check; wording and figure only, no number changed): the narrower runs do
+not stop where their accuracy stops (result 10); only the onsets move one way, the recent steps' worth rises and falls
+and ends slightly reversed, not at Bayes's (results 2, 5); ranges are read at every checkpoint (numbers() prints the
+full traces); panel c draws Bayes's per-step levels.
 -> main/REPLICATION/figure_bin/td_tt_memlen.png   figure()
    numbers()  every number below (~3 min);  checks() -> OUT/checks.json (~5-10 min on GPU 1)
    cache main/DATA/experimental/training_dynamics/through_training/memlen/ (OUT, 165 MB): bayes.npz (Bayes intact and
@@ -35,8 +33,8 @@ DATA
   x 100 latent pairs (cells) x 2 trajectories, 30 steps. Weights: td_tt_intervene.load; the drive table, the cell and
   the engine's donors are td_tt_intervene's. Passing naive / half-way of every run: td_tt_replication's synthesis (goal
   accuracy at T past naive's level for good, c0, and past the naive-Bayes midpoint, c50; the same 1,000 resamples).
-  The replication runs' cut files were computed with this module's run_ck by the session's GPU 1 helper (scratchpad
-  memflip/helper/widths_memlen.py, 11-02), and pass the same stored-truncation check.
+  The replication runs' cut files were computed with this module's run_ck in a separate process (11-02), and pass the
+  same stored-truncation check.
 
 DEFINITIONS (td_tt_memcuts' convention)
   Memory cut to window w from a source: at every step t > w the cell is rerun over the probe's own inputs t-w+1..t from
@@ -47,7 +45,7 @@ DEFINITIONS (td_tt_memcuts' convention)
     (probe row ^ 1); random cell = the state at t - w of another probe of the same environment with another cell.
   Donor schemes of the random cell: 'engine' (the main one) = one fixed donor per probe (seed 20261201, the same donor
     at every window start); 'another fixed seed' = the same scheme under seed 20261299; 'fresh' = a new random
-    other-cell probe of the environment at every window start a (seed 777). The two others are the adversarial check's
+    other-cell probe of the environment at every window start a (seed 777). The two others are the independent check's
     (check_memlen/c5_fresh.py), rebuilt exactly.
   Route (one rerun per start offset): for every a = 1..29 the cell is rerun from the source's state at a (the start
     state, or the donor's intact state after a steps; 'fresh': the donor of window start a) over the probe's own inputs
@@ -310,16 +308,14 @@ CHECKS (checks.json; checks() 447 s on GPU 1 beside another job, then tie_checks
     N = 200 2, N = 100 0, N = 50 0 of 9,120,000 each; all 11 are float near-ties (the route's top-two margin <= 5.5e-6
     nats; tie_checks). td_tt_memcuts' stored answers (intact; w = 2, 5, 10 x three
     sources; 46 Trained RNN and 5 ESN shared checkpoints): 2 of 9,200,000 and 1 of 1,000,000 differ (accuracy within
-    1e-4). The adversarial check's independent route for the two other schemes (its 24 checkpoints): 8 of 14,400,000
-    answers differ, every one a float near-tie (the route's top-two margin <= 9.2e-6 nats); its Bayes under them: 0
-    differ.
+    1e-4). The check's independent route for the two other schemes (its 24 checkpoints): 8 of 14,400,000 answers differ,
+    every one a float near-tie (the route's top-two margin <= 9.2e-6 nats); its Bayes under them: 0 differ.
   Bayes: intact vs probes.npz log_jb 7.6e-6 (its float32 storage); the count route vs the cumulative-likelihood route (a
     copy of td_tt_memcuts.bayes_logq, w = 1, 2, 5, 10, 15 x three sources) 8.1e-13 and vs that module itself (w = 2, 5,
     10) 7.4e-13; under the other schemes (incl. per-window donors) vs the cumulative-likelihood route 7.8e-13; windowed
     Bayes = probes.npz right_window1 / 2 / 5 (0 of 20,000 differ each); td_tt_memcuts' stored Bayes answers: 0 differ;
     the caches = recomputed (0). The thinned observer at p = 1 = Bayes (0 of 310,000 answers and 0 per-environment
-    counts differ), and at seed 7 it equals the adversarial check's own thinned observer at its 11 values of p (max
-    |d accuracy| 0).
+    counts differ), and at seed 7 it equals the check's own thinned observer at its 11 values of p (max |d accuracy| 0).
   Every other-scheme file's intact answers equal the main cache's (0 differ at all 114 checkpoints). The thinned
     observer's accuracy is monotone in p in every resample (so the accuracy matching is one-to-one).
   pyflakes clean. numbers() reruns from the caches. The figure was inspected whole and in native-resolution crops.
@@ -327,16 +323,13 @@ CHECKS (checks.json; checks() 447 s on GPU 1 beside another job, then tie_checks
 COST: the route 6-18 s per N = 1000 checkpoint on GPU 1 (0.4-3.4 s at N = 50-200), 70-112 s on the shared GPU 0 (the
   first 19); 75 GPU-minutes for the 600 cut files (Trained RNN 47, ESN 5, power 1 16, N = 200 / 100 / 50 7), 19 for the
   other donor schemes (114 checkpoints, 9-11 s each); checks 447 s. CPU: Bayes caches 190 s + 98 s (schemes), the
-  thinned observer 1,141 s (17 values of p x 2 seeds); numbers ~3 min; figure ~1 min. GPU 1: John freed it 11-02
-  (16:45, then "it's all yours, both GPUs").
-
-Run from the repository root (one GPU process, <= 2 GB; 2 CPU threads):
+  thinned observer 1,141 s (17 values of p x 2 seeds); numbers ~3 min; figure ~1 min. Run from the repository root (one
+  GPU process, <= 2 GB; 2 CPU threads):
     CUDA_VISIBLE_DEVICES=1 PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 \\
-        /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_memlen.py harvest
+        python main/REPLICATION/claude_plots/td_tt_memlen.py harvest
     (launches the worker on GPU 1: the missing cut files of every run, then the other donor schemes); then 'bayes'
     (both Bayes caches), 'thinned' (the observer, CPU), 'checks' (with the near-tie check; 'ties' alone), 'numbers',
-    'figure'; 'one <run> <raw episode>' redoes one checkpoint; the worker logs to the session scratchpad
-    round3/memlen"""
+    'figure'; 'one <run> <raw episode>' redoes one checkpoint; the worker logs to TMP"""
 import os
 import sys
 import json
@@ -349,7 +342,7 @@ import torch.nn.functional as Fn
 from scipy.special import logsumexp
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402
@@ -362,7 +355,7 @@ TD = ti.TD
 OUT = os.path.join(TD, "through_training", "memlen")
 TMP = ("/tmp/claude-1002/-home-johns-Desktop-CognitiveGridworld/7af6b091-54ff-45a0-b4dd-ef0a3bc9c778/scratchpad/round3/"
        "memlen")
-PY = os.environ.get("CGW_PY", sys.executable)   # 12-17: was the desktop's conda python
+PY = os.environ.get("CGW_PY", sys.executable)
 T, R, NV, NO = 30, 10, 2, 5
 NE, PER_ENV = gap.N_ENV, gap.PER_ENV
 NB = gap.N_BOOT
@@ -374,7 +367,8 @@ NC = len(CONDS)
 CHUNK = 5                                                 # environments (1,000 probes) per GPU chunk
 NEED_MB = 4000                                            # free memory on the visible GPU before a checkpoint starts
 REP = ("trained_p1", "trained_N200", "trained_N100", "trained_N50")     # the width / loss-power replication runs
-SCHEMES = ("fixed2", "fresh")                             # the other random-cell donor schemes (the verifier's)
+SCHEMES = ("fixed2", "fresh")                             # the other random-cell donor schemes (the independent
+                                                          # check's)
 COL = {"trained": "#1f77b4", "echo": "#ff7f0e"}
 NAME = {"trained": "Trained RNN", "echo": "ESN", "trained_p1": "power-1 loss", "trained_N200": "N = 200",
         "trained_N100": "N = 100", "trained_N50": "N = 50"}
@@ -460,10 +454,10 @@ def donors():
 
 
 def scheme_donors():
-    """the other random-cell donor schemes (the verifier's, check_memlen/c5_fresh.py, rebuilt exactly): 'fixed2' = the
-    engine's scheme (one fixed probe of the same environment with another cell per probe) under seed 20261299, (n,);
-    'fresh' = a fresh random probe of the environment with another cell at every window start a (seed 777), (n, T) with
-    column a the donor for the window starting at a (column 0 unused)"""
+    """the other random-cell donor schemes (the independent check's, check_memlen/c5_fresh.py, rebuilt exactly):
+    'fixed2' = the engine's scheme (one fixed probe of the same environment with another cell per probe) under seed
+    20261299, (n,); 'fresh' = a fresh random probe of the environment with another cell at every window start a (seed
+    777), (n, T) with column a the donor for the window starting at a (column 0 unused)"""
     if "schemes" not in _C:
         P = probes()
         env, cell = P["env"], P["cell"]
@@ -868,8 +862,8 @@ def worker(kinds=("cuts", "schemes")):
 
 
 def harvest(gpu="1"):
-    """launches the one worker process detached (setsid; the GPU `gpu`, 1 by default: John freed it 11-02; 2 threads;
-    log TMP/worker.log); returns at once"""
+    """launches the one worker process detached (setsid; the GPU `gpu`, 1 by default; 2 threads; log TMP/worker.log);
+    returns at once"""
     os.makedirs(TMP, exist_ok=True)
     env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(gpu), PYTHONDONTWRITEBYTECODE="1", OMP_NUM_THREADS="2",
                MKL_NUM_THREADS="2", OPENBLAS_NUM_THREADS="2", MPLBACKEND="Agg",
@@ -1269,7 +1263,7 @@ CHECK_EPS = (1100, 2100, 49995)                            # raw: training 880, 
 CHECK_WS = (1, 2, 5, 10, 15)
 MEMCUTS = os.path.join(TD, "through_training", "memcuts")
 VERIFIER = ("/tmp/claude-1002/-home-johns-Desktop-CognitiveGridworld/7af6b091-54ff-45a0-b4dd-ef0a3bc9c778/scratchpad/"
-            "memflip/check_memlen")                        # the adversarial check's independent routes (optional)
+            "memflip/check_memlen")                        # the check's independent routes (optional)
 
 
 def _brute(wts, rows, steps, ws, dons, srcs=SOURCES):
@@ -1334,9 +1328,9 @@ def checks():
     start-state truncation; td_tt_memcuts' stored answers (w = 2, 5, 10) at the shared checkpoints; Bayes against the
     cumulative-likelihood route (a copy of td_tt_memcuts.bayes_logq), the module itself, windowed Bayes and memcuts'
     stored Bayes answers; the other donor schemes (the fixed-seed route against the engine with the same donors, the
-    per-window-start route against a float64 brute force, both against the adversarial check's independent route, Bayes
-    against the cumulative-likelihood route); the thinned observer at p = 1 against Bayes and against the check's own
-    thinned observer -> OUT/checks.json"""
+    per-window-start route against a float64 brute force, both against the check's independent route, Bayes against the
+    cumulative-likelihood route); the thinned observer at p = 1 against Bayes and against the check's own thinned
+    observer -> OUT/checks.json"""
     P = probes()
     n = len(P["env"])
     dev = ti._device()
@@ -1443,7 +1437,7 @@ def checks():
     ll = np.einsum("nti,nijk->ntjk", o, np.log(L)) + np.einsum("nti,nijk->ntjk", 1 - o, np.log1p(-L))
     Lam = np.concatenate([np.zeros((n, 1, R, R)), np.cumsum(ll, 1)], 1)
 
-    def lam_logq(w, src=None, d=None):                     # td_tt_memcuts.bayes_logq (11-02), copied; + (n, T) donors
+    def lam_logq(w, src=None, d=None):                     # td_tt_memcuts.bayes_logq, copied; + (n, T) donors
         d = d if d is not None else (None if src == "start" else donors()[src])
         inc = np.zeros((n, T, NV, R))
         for t in range(1, T + 1):
@@ -1456,7 +1450,7 @@ def checks():
         cum = np.cumsum(inc, 1)
         return cum - logsumexp(cum, -1, keepdims=True)
     try:
-        import td_tt_memcuts as tm                           # verification only (another workflow edits it)
+        import td_tt_memcuts as tm                           # verification only
         mod = tm.bayes_logq
     except Exception as err:                                 # noqa: BLE001
         mod, bres["module_import"] = None, repr(err)

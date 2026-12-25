@@ -1,8 +1,7 @@
-"""Cross-correlations of the heat-map measures with FR and with entanglement ACROSS episodes (John 11-09: "how the
-learning signal cross-correlates with FR through training"). The locked statistic of td_xcorr_lags z-scores within each
-episode, which suits entanglement (it fluctuates from step to step) but not FR, whose variance is 67% between episodes
-and which drifts smoothly within one (td_tt_order: autocorrelation .94 / .82 / .72 / .51 at 1 / 5 / 10 / 20 steps); the
-FR blocks of train_learn_masks also rank EPISODES at each step. Statistic here: at each step t of the window (steps
+"""Cross-correlations of the heat-map measures with FR and with entanglement ACROSS episodes. The locked statistic of
+td_xcorr_lags z-scores within each episode, which suits entanglement (it fluctuates from step to step) but not FR, whose variance
+is 67% between episodes and which drifts smoothly within one (td_tt_order: autocorrelation .94 / .82 / .72 / .51 at 1 / 5 / 10 /
+20 steps); the FR blocks of train_learn_masks also rank EPISODES at each step. Statistic here: at each step t of the window (steps
 17-30), Pearson r over the probes between the measure at t + tau and the selector at t (both steps in the window), then
 the mean over t (average after the statistic). Selectors: FR_t = KL(Bayes_t || naive_t) of probes.npz ('fr': the
 paper's forward form, exact, since 11-10; both variables averaged; the caches built before then with the symmetric
@@ -12,14 +11,14 @@ activity norm_u, effdim_u, turn_u (10,000 probes); update cr_coh, cr_E, cr_dim, 
 the selector at the landing step t - k.
 -> main/DATA/experimental/training_dynamics/analysis/xcorr_across_<run>.npz
 Run from the repository root (CPU, ~2 min per network):
-    /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_xcorr_across.py"""
+    python main/REPLICATION/claude_plots/td_xcorr_across.py"""
 import os
 import sys
 import glob
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 for k in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
     os.environ.setdefault(k, "1")

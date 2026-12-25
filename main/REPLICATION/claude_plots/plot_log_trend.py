@@ -1,8 +1,5 @@
-"""Gain over naive Bayes through training, log time, against the best linear-in-counts rules (John 2026-11-09: "does the
-trend become linear [in log scale] and we just need tremendous amounts of data?", then "show log_trend with the best linear
-rules ... a new top row for the trained, and show all 3 columns"; then "show all ESNs and the fully trained networks that
-best match each one's trainable params", no linear rules on the trained; then "go back to showing all networks in each
-panel (picking the best matched ones)"). Rows: trained LSTMs, echo-state networks (ESNs).
+"""Gain over naive Bayes through training, log time, against the best linear-in-counts rules. Rows: trained LSTMs,
+echo-state networks (ESNs).
 Top row: every fully trained network (N 50 to 1k); the one whose trainable parameters are nearest on a log scale to each
 ESN of the column is tagged "~ Echo ..." in the legend (marginal: Echo 200 / 500 / 1k (7.6k / 19k / 38k) -> Trained 50
 (22k; none smaller exists), Echo 10k (380k) -> Trained 200 (329k); joint: Echo 200 (24k) -> Trained 50 (26k), Echo 500 /
@@ -15,7 +12,7 @@ them). Dashed: a(t) = a_inf - c (t / 1k)^-alpha fitted from 2k on (a_inf <= opti
 leaves under 1% of the variance of the data it was fitted to unexplained (11-09: drops trained N 50 in every column and
 N 100 in both joint ones; no ESN fit); band: the fits from 1k, 2k and 4k that pass the same test. The paper's Echo N = 2k
 (marginal) is not a training-dynamics run (one test per block, no paired naive): not drawn. The linear rules (grey) are
-on the ESN row only (John: not needed for the trained).
+on the ESN row only (not needed for the trained).
 
 The best linear rules (logits linear in the five counts, fitted per environment):
   joint output: the Bayes posterior's logits are exactly linear in the counts (each cell (g, c): sum_i n_i x_i(g, c) minus
@@ -26,9 +23,9 @@ The best linear rules (logits linear in the five counts, fitted per environment)
       (50,000 episodes per pair, Newton to |grad| < 1e-10; 64,000 vs 16,000 per pair moves it .0008).
     most accurate found: .5552 +- .0013, +.1057 (best of CE-, naive- and restart-started accuracy refinements). Maximising
       accuracy is non-convex: this is a lower bound on the most accurate linear rule (per-pair best of everything, 13
-      exactly scored pairs, puts it at .563-.567); no upper bound below optimal is known. NOT DRAWN (John 11-09: "keep the
-      provable cross-entropy best linear and remove the other"); so the drawn line is the family's best belief, not an
-      accuracy ceiling. Naive Bayes is one rule of the same family (its logits are linear in the counts too).
+      exactly scored pairs, puts it at .563-.567); no upper bound below optimal is known. NOT DRAWN; so the drawn line is the
+      family's best belief, not an accuracy ceiling. Naive Bayes is one rule of the same family (its logits are linear in the
+      counts too).
   Source: DATA/experimental/ff_deep/extrapolation/naive_vs_linear/verify_2026-10-25/ceiling (log_env_score_sub50k.txt,
   report.py).
 -> main/REPLICATION/figure_bin/log_trend.png"""
@@ -40,7 +37,7 @@ import numpy as np
 from scipy.optimize import curve_fit
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402
 import compare_matched_params as cmp                                              # noqa: E402

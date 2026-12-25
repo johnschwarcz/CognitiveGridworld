@@ -24,13 +24,13 @@ Checks (alias scan, 39 environments, e = 2 left out):
 Torus distance: sqrt((du^2 + dv^2) / 2), du, dv the circular differences of u, v modulo 21 (= the grid distance for
 pairs that do not wrap).
 Run from the repository root (about 3 min, CPU):
-    CUDA_VISIBLE_DEVICES="" /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/fig1c_torus_check.py"""
+    CUDA_VISIBLE_DEVICES="" python main/REPLICATION/claude_plots/fig1c_torus_check.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 SCAN = os.path.join(ROOT, "main", "DATA", "experimental", "fig1c_compression")
 OUT = os.path.join(SCAN, "figdata", "round6_hidden", "torus_check.npz")

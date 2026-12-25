@@ -1,7 +1,5 @@
 """credit_time_control.png: is the credit-vs-FR map (supp_learning_behaviour a, f) only the credit moving from far-back
-to recent steps during training, with FR standing in for time? (John 11-10: "can you confirm that what we see is not
-just the delta_k gradient being put on further back timesteps in the beginning and more recent timesteps later? i.e. if
-we do the same cross-corr replacing FR with time?")
+to recent steps during training, with FR standing in for time?
 Per network, lag k x checkpoint (td_tt_credit_reach full_<run>_*.npz: E_k = ||delta_k||^2 of the step-t error carried
 back k steps, 2,000 probes, error steps t = 17-30; share s_k = E_k / Sum_k' E_k'):
   1  the figure's map: r over episodes between s_k and FR at the landing step t - k, at each t, then the mean over t
@@ -11,12 +9,12 @@ back k steps, 2,000 probes, error steps t = 17-30; share s_k = E_k / Sum_k' E_k'
   4  pooled the same way with TIME in place of FR: r between s_k and the landing step t - k
   5  the mean share s_k (where the credit lands on average)
 FR: probes.npz 'fr' (forward KL, both variables averaged, as td_xcorr_across).
-RESULTS (11-10): figure's map max |r| .26 (Trained) / .26 (Echo), mean |r| .11 / .15; FR shuffled across episodes max
-|r| .02 / .02 (the null); pooled over t with FR .24 / .25 (the same pattern as 1); pooled over t with TIME max .22 / .14,
-mean .06 / .05, and a different pattern (cell-by-cell r with map 1: -.30 Trained, +.30 Echo). The mean share (5) does
-not move from far back to recent either: the Trained RNN's credit moves from lag 0 (start) to lags 1-4; shares beyond
-lag 5 stay small throughout. Inside each correlation of map 1 every episode has the same landing step, so time cannot
-enter it; the FR pattern is not the time pattern.
+RESULTS: figure's map max |r| .26 (Trained) / .26 (Echo), mean |r| .11 / .15; FR shuffled across episodes max |r| .02 /
+.02 (the null); pooled over t with FR .24 / .25 (the same pattern as 1); pooled over t with TIME max .22 / .14, mean .06
+/ .05, and a different pattern (cell-by-cell r with map 1: -.30 Trained, +.30 Echo). The mean share (5) does not move
+from far back to recent either: the Trained RNN's credit moves from lag 0 (start) to lags 1-4; shares beyond lag 5 stay
+small throughout. Inside each correlation of map 1 every episode has the same landing step, so time cannot enter it; the
+FR pattern is not the time pattern.
 usage:  python credit_time_control.py"""
 import os
 import sys
@@ -24,7 +22,7 @@ import glob
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")

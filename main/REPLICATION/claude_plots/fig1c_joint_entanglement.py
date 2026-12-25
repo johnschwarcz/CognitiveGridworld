@@ -1,8 +1,5 @@
 """Joint entanglement: the two variables' entanglements, their average and their product, against the grid border, the
-crossings, the wormhole and the trained network (29 Oct 2026; John: "maybe entanglement happens when one of the bayes
-(Optimal or Naive) has an uncoupled crossing while the other doesn't, hence why it is strongest at the grid border.
-Maybe the wormhole is specifically for joint-entanglement (the product of each variable's entanglement, instead of the
-average). I wonder if this would seperate border dynamics and wormhole dynamics.")
+crossings, the wormhole and the trained network
 -> main/REPLICATION/figure_bin/fig1c_joint_entanglement.png
 
 Entanglement per variable. The stored entanglement (fig1.alias_sim) already IS an average over the two variables:
@@ -12,13 +9,12 @@ how differently the two Bayesian observers update variable k on the same observa
 exactly (float64) from the stored observations and tables; their mean equals the stored rev (max relative difference
 5e-8). Cached in DATA/experimental/fig1c_compression/figdata/round9_joint_entanglement/rev_vars.npz (40 environments,
 goal-ordered [goal, context]); the figure uses the 39 of fig1c_measures. Joint entanglement: the product, taken
-as the sum of logs (John: "you may need to use sum of logs instead of multiplication"): per step the product and the
-sum of logs rank steps identically, so they differ only where values are averaged (the maps); every quantity is
-averaged in log10. "Double-centred log10": log10 x minus the same cell's typical value at that step (its 50 streams),
-minus the stream's own mean over steps 2 - 30 (entanglement rises over steps 1 - 8). Crossings as in fig1c_crossings (a
-marginal moving >= 0.25 of its mass between its ends); a crossing disagreement: one of the Optimal and the Naive crosses
-a variable on a step and the other does not cross it. Wormhole state: the Optimal's |Cov(r_g, r_c)| > 8
-(figure8_pooled.npz); entry: not one at t - 1, one at t.
+as the sum of logs: per step the product and the sum of logs rank steps identically, so they differ only where values
+are averaged (the maps); every quantity is averaged in log10. "Double-centred log10": log10 x minus the same cell's
+typical value at that step (its 50 streams), minus the stream's own mean over steps 2 - 30 (entanglement rises over
+steps 1 - 8). Crossings as in fig1c_crossings (a marginal moving >= 0.25 of its mass between its ends); a crossing
+disagreement: one of the Optimal and the Naive crosses a variable on a step and the other does not cross it. Wormhole
+state: the Optimal's |Cov(r_g, r_c)| > 8 (figure8_pooled.npz); entry: not one at t - 1, one at t.
 a - d  mean log10 over all streams and steps 2 - 30 by the true cell: e_g, e_c, the average, half the sum of logs
        (= log10 of the geometric mean, so in the same units as the average).
 e  the mean log10 average by the true cell's distance to the border (d = 0: either variable at 0 or 9), all steps vs
@@ -55,21 +51,20 @@ Measured 29 Oct (39 environments x 5,000 streams x steps 2 - 30):
   +2.9 when both are, -1.0 to -1.4 when both are low; sub-additive: (both - neither) / (one - neither) = 1.33
   [1.22 - 1.44] for the activity dimension, 1.42 [1.36 - 1.49] for the cross-band share (pure max 1, additive 2).
   The wormhole state is most common at typical values (0.7 - 0.75% of stream-steps there, 0.2 - 0.3% at the extremes).
-- VERIFIED 29 Oct (2 independent agents, own float64 code from obs + L; workflow wu23mp2x5): all claims reproduce.
-  Corrections: the product / min make the corners 3 - 8% sharper than the average (geometric mean higher corner / edge
-  in 33/39 environments), so "the same ring" overstates; the network response is sub-additive, not a pure max. Extra:
-  a static table calculation (the Naive's averaged likelihood vs the likelihood given the other variable's TRUE value)
-  reproduces the maps at r 0.91 - 0.92: the ring is table geometry. Ring intact on the 62.6% of steps with no
-  end-to-end flow at all. No joint definition (product, min, harmonic, AND of top 5/10/25%, balance) beats the
-  average for wormhole entries (AUC double-centred .644 average, .645 max, .633 product, .600 min, AND ~.50); Naive-only
-  crossings are at least as entangled as entries under every definition (AUC <= .50). What separates border and
-  wormhole dynamics is where and when: Naive-only crossings edge 66% / corner 13%, median step 11; wormhole entries
-  corner 30%, median step 4.
+- VERIFIED 29 Oct (two independent checks, own float64 code from obs + L): all claims reproduce. Corrections: the
+  product / min make the corners 3 - 8% sharper than the average (geometric mean higher corner / edge in 33/39
+  environments), so "the same ring" overstates; the network response is sub-additive, not a pure max. Extra: a static
+  table calculation (the Naive's averaged likelihood vs the likelihood given the other variable's TRUE value) reproduces
+  the maps at r 0.91 - 0.92: the ring is table geometry. Ring intact on the 62.6% of steps with no end-to-end flow at
+  all. No joint definition (product, min, harmonic, AND of top 5/10/25%, balance) beats the average for wormhole entries
+  (AUC double-centred .644 average, .645 max, .633 product, .600 min, AND ~.50); Naive-only crossings are at least as
+  entangled as entries under every definition (AUC <= .50). What separates border and wormhole dynamics is where and
+  when: Naive-only crossings edge 66% / corner 13%, median step 11; wormhole entries corner 30%, median step 4.
 => Entanglement is either variable's update disagreement (an OR); the product / sum of logs adds nothing that separates
    the wormhole from the border. What separates them is the belief state (|Cov|, the split) and its timing
    (fig1c_wormhole_timing.py, fig1c_figure8_learning.py), not the update's entanglement.
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/fig1c_joint_entanglement.py"""
 import os
 import sys
@@ -77,7 +72,7 @@ import warnings
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402
@@ -344,7 +339,7 @@ def figure():
 
 
 def movie(vs_typical=False):
-    """particles and grids coloured by max entanglement, the larger of the two variables' (John 10-29) ->
+    """particles and grids coloured by max entanglement, the larger of the two variables' ->
     fig1c_movie_max_entanglement{,_vs_typical}.gif. Left: 15,600 streams (4 per cell, every environment) as 2-px
     squares at the Trained RNN's posterior means, each its own value; right: all 39 environments' grids on top of each
     other (cell means over all 50 streams), every edge coloured by its two cells' mean, 1-px lines drawn shortest to

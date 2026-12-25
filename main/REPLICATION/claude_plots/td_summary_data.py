@@ -1,6 +1,5 @@
 """Data for the training-dynamics summary figure (fig_td_summary.py), computed from the repository's own data and cached
-in main/DATA/experimental/training_dynamics/summary_data/ (moved 11-01 out of this session's scratch explorers; nothing
-here reads the scratch folder):
+in main/DATA/experimental/training_dynamics/summary_data/:
   sii(run)      every test episode's SII score (logistic fit of correctness at T on factorization regret) and the
                 majority rate max(acc_T, 1 - acc_T), averaged in log-spaced bins of training episodes; the run's own
                 test_*.npz (8,000 trajectories each)
@@ -29,7 +28,7 @@ here reads the scratch folder):
                 marginal beliefs, centred over each variable's 10 values: what the network's read-out emits each
                 step); plus each variable's exact share in the observation table p(r0, r1)
 Run from the repository root (shares() and state_spectrum_steps() need GPU 0 once; everything else CPU):
-    CUDA_VISIBLE_DEVICES=0 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_summary_data.py"""
+    CUDA_VISIBLE_DEVICES=0 python main/REPLICATION/claude_plots/td_summary_data.py"""
 import os
 import sys
 import glob
@@ -37,7 +36,7 @@ import numpy as np
 from scipy.special import logsumexp
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION")]
 TD = os.path.join(ROOT, "main", "DATA", "experimental", "training_dynamics")
 AN = os.path.join(TD, "analysis")
@@ -120,7 +119,7 @@ def fr_acc(run):
     the 10,000 probes x both variables (20,000 judgements; the original fig1 (e) used the goal variable's: the same up
     to noise). Averaging FR and correctness over the two variables first (10-31's version) adds cross terms - one
     variable's FR correlates +.13 to +.17 with the OTHER variable's correctness for every observer - which pushed the
-    averaged r up (Bayes +.12 instead of -.02; goal only -.03). "r_bayes" / "r_naive": the same for Bayes and naive (John 11-01)"""
+    averaged r up (Bayes +.12 instead of -.02; goal only -.03). "r_bayes" / "r_naive": the same for Bayes and naive"""
     def build():
         P = np.load(os.path.join(AN, "probes.npz"))
         fr = P["fr"][:, -1].ravel()                                                   # (n * 2,) variable by variable
@@ -165,8 +164,8 @@ def belief_spectrum_steps(run):
     """per checkpoint and step t: the PCA spectrum of the network's marginal beliefs as probabilities (20 numbers) over
     the 10,000 probes at that step (fractions of the step's variance) and its PR; "pr_bayes" / "pr_naive" (30,): the
     same for Bayes's and naive's beliefs. The figure averages over the 30 steps AFTER the per-step spectra and PRs
-    (John 11-01: no averaging before the statistic): one cloud pooled over the steps (belief_spectrum, the 11-01 draft)
-    also counts the drift of the average belief across steps (pooled PR 1-2 higher, initial network 2.2 vs 4.3)"""
+    (no averaging before the statistic): one cloud pooled over the steps (belief_spectrum, the 11-01 draft) also counts
+    the drift of the average belief across steps (pooled PR 1-2 higher, initial network 2.2 vs 4.3)"""
     def spec(p):
         X = p.reshape(p.shape[0], p.shape[1], -1).astype(np.float64)                 # (n, T, 20)
         Xc = X - X.mean(0)

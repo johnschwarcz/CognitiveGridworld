@@ -1,9 +1,7 @@
-"""Causal pilots of the heat-map contenders during learning (John 11-09: "We still dont have good candidates for what makes
-an effect. Can you please explore causal manipulations for every contender in learn_maps."). Every run branches from the
-learnmask trunk at raw episode 600 (480 training episodes, before the Trained RNN passes naive at 880) with the trunk's
-Adam / scaler state and train_learn_masks' branch seed, so every condition sees the same episode stream; it continues
-for EPISODES raw episodes (a test episode every 5, checkpoints every 100) like the learnmask branches (ctrl:
-learnmask_ctrl_s20261029).
+"""Causal pilots of the heat-map contenders during learning. Every run branches from the learnmask trunk at raw episode 600
+(480 training episodes, before the Trained RNN passes naive at 880) with the trunk's Adam / scaler state and
+train_learn_masks' branch seed, so every condition sees the same episode stream; it continues for EPISODES raw episodes (a
+test episode every 5, checkpoints every 100) like the learnmask branches (ctrl: learnmask_ctrl_s20261029).
 Selection, per batch and per step: the goal variable's entanglement ('ent') or factorization regret ('fr') at each step
 (train_learn_masks.goal_entanglement / goal_fr), ranked over the batch within the step; 'hi' = the top FRAC, 'rand' = a
 random FRAC (train_learn_masks' generator), 'all' = every item.
@@ -23,7 +21,7 @@ Manipulations at the selected (episode, step) items:
 Outputs: main/DATA/experimental/training_dynamics/learncause_<manip>_<kind>[_<sel>]_f<pct>_s20261029/ as the learnmask
 runs (ckpt_ep<EEEEE>_net.pth, tests.npz, sel.npz, progress.log, run.json).
 Run from the repository root:
-    /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/trainings/train_learn_causal.py <manip> <kind> <sel> \
+    python main/REPLICATION/trainings/train_learn_causal.py <manip> <kind> <sel> \
         <frac> <gpu> [episodes]"""
 import os
 import sys
@@ -35,7 +33,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main"), os.path.join(ROOT, "main", "REPLICATION", "trainings")]
 import train_learn_masks as lm                                                                # noqa: E402
 

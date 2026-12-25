@@ -1,10 +1,5 @@
 """Two processes in the alias scan: state-driven diagonal unfolding (early, front-loaded) and observation-driven
-entanglement responses (every step) (28 Oct 2026, evening; John: "it seems like late step jumps may be more relevant
-to entanglement. For the lags coupling, i wonder if this depends on time. There may be 2 seperate processes happening,
-the early effect of the unfolding of the grid (corners, entanglement) and then late entanglement effects which are
-invisible after averaging when compared to the early effects, but are what we saw when we looked at
-cross-correlations. ... see if you can put everything we've learned together (do some deep analyses and
-visualizations)")
+entanglement responses (every step)
 -> main/REPLICATION/figure_bin/fig1c_jump_lags_time.png    figure_lags_time()
    main/REPLICATION/figure_bin/fig1c_xcorr_early_late.png  figure_xcorr()
    main/REPLICATION/figure_bin/fig1c_two_processes.png     figure_two_processes()
@@ -28,23 +23,22 @@ update's credit coherence, |Delta W|^2, Delta W's effective dimension and cross-
 truncated at k <= t before step 16, so values are compared within a step). 'Minus typical' = minus the mean of the
 same cell's 50 streams at the same step (log10 first for the heavy-tailed FR and entanglement).
 
-figure_lags_time(): John's question "does the lags x coupling picture depend on time?". The Optimal's jumps that are
-large FOR THEIR STEP (top 10% of amplitude within environment x step: 565,500 jumps; an absolute threshold would
-pick almost only early jumps, the typical jump shrinks from 1.2 to 0.07 cells), aligned on the jump (lags -2 .. +6),
-by coupling level (0 - 15 / 15 - 30 / 30 - 40 / 40 - 45 deg), in three windows of arrival steps (3 - 6 / 7 - 16 /
-17 - 30; every lag exists in every window), amplitude-matched across the levels (reweighted to the window's
-distribution of within-step amplitude ranks; 10 bins), bands 5 - 95% over environments resampled (500). Row 4: the
-diagonal (40 - 45) minus one-axis (0 - 15) contrast for every arrival step x lag (matched within the step).
-figure_xcorr(): the locked dynamics_interference statistic (each series z-scored within a stream over a 14-step
-window; the mean lagged product a[t + tau] b[t], b = entanglement) on the scan's streams, early window (steps 3 - 16)
-vs late (17 - 30; the locked figure's window), raw (as the locked figure) and minus typical; the observation part
-(novelty + features changed, one pooled within-stream fit, removed from the reference as gradflow_analysis's
-'novelty' control does; the residual stays in entanglement's own SD, so 'via the observation' + 'beyond' = the whole
-curve); the ESN on the same 1,000 streams per environment (the first 10 of each cell; its credit cache).
-figure_two_processes(): the synthesis, time on the x axis: row 1 process A (large jumps' direction, the state before
-diagonal jumps, the network's cross-band share at them, the grid's environment-specific distortion), row 2 process B
-(entanglement's drivers, the Trained RNN's response, its part beyond the observation vs the ESN's, in sliding 8-step
-windows; the corrections the large jumps make).
+figure_lags_time(): does the lags x coupling picture depend on time? The Optimal's jumps that are large FOR THEIR STEP
+(top 10% of amplitude within environment x step: 565,500 jumps; an absolute threshold would pick almost only early
+jumps, the typical jump shrinks from 1.2 to 0.07 cells), aligned on the jump (lags -2 .. +6), by coupling level (0 - 15
+/ 15 - 30 / 30 - 40 / 40 - 45 deg), in three windows of arrival steps (3 - 6 / 7 - 16 / 17 - 30; every lag exists in
+every window), amplitude-matched across the levels (reweighted to the window's distribution of within-step amplitude
+ranks; 10 bins), bands 5 - 95% over environments resampled (500). Row 4: the diagonal (40 - 45) minus one-axis (0 - 15)
+contrast for every arrival step x lag (matched within the step). figure_xcorr(): the locked dynamics_interference
+statistic (each series z-scored within a stream over a 14-step window; the mean lagged product a[t + tau] b[t], b =
+entanglement) on the scan's streams, early window (steps 3 - 16) vs late (17 - 30; the locked figure's window), raw (as
+the locked figure) and minus typical; the observation part (novelty + features changed, one pooled within-stream fit,
+removed from the reference as gradflow_analysis's 'novelty' control does; the residual stays in entanglement's own SD,
+so 'via the observation' + 'beyond' = the whole curve); the ESN on the same 1,000 streams per environment (the first 10
+of each cell; its credit cache). figure_two_processes(): the synthesis, time on the x axis: row 1 process A (large
+jumps' direction, the state before diagonal jumps, the network's cross-band share at them, the grid's
+environment-specific distortion), row 2 process B (entanglement's drivers, the Trained RNN's response, its part beyond
+the observation vs the ESN's, in sliding 8-step windows; the corrections the large jumps make).
 
 Measured 28 Oct (printed by the functions; steps are arrival steps, 1-based):
 - Large jumps that are diagonal (phi >= 40 deg among the top 10% of the step; .11 = no preferred direction), steps 2 /
@@ -98,13 +92,13 @@ Measured 28 Oct (printed by the functions; steps are arrival steps, 1-based):
   late: norm +.27 / +.24, coherence +.15 / +.15, cross-band share +.11 / +.11; ESN within +-.06) and on the harvest
   (Trained norm +.28, coherence +.17, cross-band +.12; ESN within +-.03). Jump features (the Optimal's log size, angle
   and their product at t - 1, t, t + 1) explain ~10% of entanglement's within-stream variance; novelty and change ~20%.
-- John's "late step jumps may be more relevant to entanglement": for the LARGE jumps, yes. The top 10% are equally
-  exceptional in every window (log10 size +.54 / +.55 / +.58 above the cell's typical) but carry more entanglement late
-  (+.14 / +.20 / +.23 log10 at the jump), because early a third of them are state-driven diagonal jumps, whose
-  entanglement sits partly one step before and is lower at the jump. Per unit of log size over all jumps the slope is
-  .28 / .30 / .23 (steps 3 - 6 / 7 - 16 / 17 - 30).
+- Are late-step jumps more relevant to entanglement? For the LARGE jumps, yes. The top 10% are equally exceptional in
+  every window (log10 size +.54 / +.55 / +.58 above the cell's typical) but carry more entanglement late (+.14 / +.20 /
+  +.23 log10 at the jump), because early a third of them are state-driven diagonal jumps, whose entanglement sits partly
+  one step before and is lower at the jump. Per unit of log size over all jumps the slope is .28 / .30 / .23 (steps 3 -
+  6 / 7 - 16 / 17 - 30).
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/fig1c_two_processes.py \\
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/fig1c_two_processes.py \\
         [lags|xcorr|synthesis|all]"""
 import os
 import sys
@@ -112,7 +106,7 @@ import warnings
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402

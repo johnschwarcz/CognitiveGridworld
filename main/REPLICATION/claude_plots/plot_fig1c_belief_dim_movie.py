@@ -1,12 +1,8 @@
-"""The effective dimension of the beliefs, for the four agents, as particles (28 Oct 2026; John on the measures movies:
-"The effective dim of beliefs are very interesting ... I wonder if we see this pattern for the ESN and Naive beliefs as
-well. Maybe we can get a gif just showing the effect dim of the beliefs for the 4 agents.")
+"""The effective dimension of the beliefs, for the four agents, as particles
 -> main/REPLICATION/figure_bin/fig1c_movie_belief_dim.gif          the alias scan (39 environments, 400 streams each)
-   main/REPLICATION/figure_bin/fig1c_movie_belief_dim_harvest.gif  the harvest (John: "Can we sample fewer streams
-       but many more envs? the blobs should disappear then, or is there real structure there?"): the trained network's
-       gradflow harvest, its first 20,000 episodes with two distinct variables (19,607), one stream each, from 1,225
-       environments (all pairs of the harvest's 50 variables); each agent's principal directions from its own harvest
-       beliefs
+   main/REPLICATION/figure_bin/fig1c_movie_belief_dim_harvest.gif  the harvest: the trained network's gradflow harvest,
+       its first 20,000 episodes with two distinct variables (19,607), one stream each, from 1,225 environments (all
+       pairs of the harvest's 50 variables); each agent's principal directions from its own harvest beliefs
    main/REPLICATION/figure_bin/fig1c_belief_dim_maps.png           maps(): are the blobs real?
 
 Panels: Optimal, Trained RNN, Naive, ESN. Particles: the first NS_SHOW streams of each cell in all 39 scan environments
@@ -14,11 +10,10 @@ Panels: Optimal, Trained RNN, Naive, ESN. Particles: the first NS_SHOW streams o
 steps, as the measures movies). Colour: the agent's belief effective dimension (plot_fig1c_measures_movie.belief_pr:
 its 20 marginal probabilities, centred, on the principal directions of its own pooled beliefs, participation ratio
 (sum E)^2 / sum E^2), raw, on one scale for the four agents (VLO - VHI: the pooled 2nd - 98th percentiles; viridis,
-bright = more). (A first version ranked each stream within its environment and step; John asked whether that skewed
-things: the within-environment spread is real and alike for the agents (IQR 1.6 - 2.8), but the ranking removed the
-differences between environments, which are 2 - 4x larger for the Naive and the ESN; their maps also agree less from
-one environment to the next (r over the 100 cells 0.31 - 0.35 vs 0.49 - 0.61 for the Optimal and the Trained RNN), so
-their environments' patterns, overlaid, look like blobs.)
+bright = more). (Not ranked within environment and step: the within-environment spread is real and alike for the agents
+(IQR 1.6 - 2.8), but ranking would remove the differences between environments, which are 2 - 4x larger for the Naive
+and the ESN; their maps also agree less from one environment to the next (r over the 100 cells 0.31 - 0.35 vs 0.49 -
+0.61 for the Optimal and the Trained RNN), so their environments' patterns, overlaid, look like blobs.)
 The blobs are real (28 Oct 2026): they stay with 1,225 environments, one stream each (the harvest movie). maps(): the
 mean effective dimension in half-cell bins at step 30, for two halves of the harvest with no variable in common (the
 300 pairs within each half of the 50 variables, ~4,800 episodes each): r = .95 / .95 / .92 / .95 (Optimal / Trained
@@ -37,14 +32,14 @@ Optimal's directions come in equal-variance pairs (one pattern on r_g, the same 
 differences with nothing in the beliefs choosing the mixing; each variable's own directions remove it
 (plot_fig1c_belief_dim_basis.py).
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_fig1c_belief_dim_movie.py [scan|harvest|maps]"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402

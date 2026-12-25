@@ -1,5 +1,4 @@
 """Causal tests of learnability: does learning to go beyond naive need the learning signal at entangled observations?
-(John 11-08: "We really want causal account of learnability.")
 A trunk (cond 'trunk') trains the standard Trained RNN from scratch (seed 20261029, the original run's settings except
 batch 8000 in micro-batches of 2000, model.forward_pass_micro: near-exact at loss power .5, and gpu_inference) to raw
 episode 600 (480 training episodes: naive's rule learned, the memory correction not yet, td_summary 'beta') and stores its
@@ -21,25 +20,24 @@ raw episodes continuing from 600, so td_tt_intervene.load reads them; every CK_E
 accuracy per step of the network, Bayes and naive), sel.npz (per training episode: the selected share of the loss's
 weight and the mean entanglement of the selected and unselected terms), progress.log.
 Run from the repository root:
-    /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/trainings/train_learn_masks.py <cond> <gpu> [episodes] [frac]
-frac other than FRAC (John 11-08: "more extreme most / least % entangled steps") goes into the run name:
-learnmask_<cond>_f<percent>_s20261029 (e.g. det_hi at .5 -> learnmask_det_hi_f50_s20261029). Every step keeps the same
-selected share (k = round(frac B) episodes at each t), so the selection never favours late, more entangled steps.
-sel 'fr' (John 11-09: "Maybe selecting by Factorization Regret would be more impactful?") ranks by the goal belief's
-factorization regret at each step, KL(Bayes_t || naive_t), instead of the step's entanglement; scratch = 1 (John 11-09:
-"maybe starting the blocking from episode 0") trains from initialization (seed 20261029, the trunk's episode stream) with
-the selection active from the first episode: run name learnmask_<cond>[_fr][_f<percent>]_s0_s20261029.
+    python main/REPLICATION/trainings/train_learn_masks.py <cond> <gpu> [episodes] [frac]
+frac other than FRAC goes into the run name: learnmask_<cond>_f<percent>_s20261029 (e.g. det_hi at .5 ->
+learnmask_det_hi_f50_s20261029). Every step keeps the same selected share (k = round(frac B) episodes at each t), so the
+selection never favours late, more entangled steps.
+sel 'fr' ranks by the goal belief's factorization regret at each step, KL(Bayes_t || naive_t), instead of the step's
+entanglement; scratch = 1 trains from initialization (seed 20261029, the trunk's episode stream) with the selection active from
+the first episode: run name learnmask_<cond>[_fr][_f<percent>]_s0_s20261029.
     ... train_learn_masks.py <cond> <gpu> [episodes] [frac] [sel: ent | fr] [scratch: 0 | 1]
 Every run stores its final Adam / scaler state (adam_end.pth) so that it can be extended.
-rep > 1 (John 11-09: replicate seeds) shifts the seed by 1000 (rep - 1): a new initialization and episode stream for
-scratch runs, a new episode stream for branches; run name suffix _r<rep>.
+rep > 1 (replicate seeds) shifts the seed by 1000 (rep - 1): a new initialization and episode stream for scratch runs, a
+new episode stream for branches; run name suffix _r<rep>.
     ... train_learn_masks.py <cond> <gpu> [episodes] [frac] [sel] [scratch] [rep]
-thr (John 11-10: "blocking learning when FR is above .1 ... below .1 ... With balanced number of blocked steps"): an
-absolute threshold on the goal belief's factorization regret (nats, sel 'fr') in place of the within-step ranking. At
-each step t, with a(t) of the batch's B updates above thr, every condition blocks m(t) = max(a(t), B - a(t)) updates:
-'hi' = every update above thr (plus random ones below where those outnumber the ones above: the first step), 'lo' =
-every update below thr plus random ones above, 'rand' = m(t) random ones. So every condition learns from the same number
-of updates at every step, min(a(t), B - a(t)), all of them on its own side of the threshold (hi: below, lo: above).
+thr: an absolute threshold on the goal belief's factorization regret (nats, sel 'fr') in place of the within-step
+ranking. At each step t, with a(t) of the batch's B updates above thr, every condition blocks m(t) = max(a(t), B - a(t))
+updates: 'hi' = every update above thr (plus random ones below where those outnumber the ones above: the first step),
+'lo' = every update below thr plus random ones above, 'rand' = m(t) random ones. So every condition learns from the same
+number of updates at every step, min(a(t), B - a(t)), all of them on its own side of the threshold (hi: below, lo:
+above).
   excl_*   det_* and mask_* together: the selected states are held out of training (their loss terms dropped and their
            increments detached: no gradient comes from, or passes through, the update of a held-out state; the
            recurrent state still runs through it)
@@ -47,21 +45,19 @@ Run name learnmask_<cond>_thr<100 thr>_s0_s20261029 (also for rand: its count fo
 holds per training episode [blocked share, mean FR blocked, mean FR trained, share above thr, share above thr among
 the trained updates] and 'steps' (episodes, 2, T) = the blocked share and the share above thr at every step.
     ... train_learn_masks.py <cond> <gpu> [episodes] [frac] [sel] [scratch] [rep] [thr] [cont]
-cont (11-11): continue the run from its own ckpt_ep<cont> and adam_end.pth (which must be at cont) for [episodes] more
-raw episodes, with a new seed (a fresh episode stream); tests.npz, sel.npz, run.json, adam_end.pth and the checkpoint
-at cont are first copied to *_to<cont>.*; checkpoints and progress.log continue in the same folder.
-Equal FR chunks (John 11-10 13:58: "Does learn_holdout control for the amount of training data and weight updates?
-Everything should be balanced ... order the panels so the columns have an equal chunk of FR (i.e. equal size of green
-chunk). Also adding theta = 10 could be good"): excl_bandlo / excl_bandhi / excl_bandrand with thr "lo:hi" learn ONLY
-n(t) updates at step t, n(t) = min(#(FR < .01), #(FR > 10)) of the batch (CNT: one count for every pair, so every run
-learns the same number of updates at every step of every batch); bandlo picks them at random among the updates with
-FR < lo, bandhi among FR > hi, bandrand among all. lo * hi ~ .1: the update FR distribution is nearly symmetric in log
-around .3 nats (below .01 / above 10: 4.4% / 3.9%; below .1 / above 1: 29% / 24%), so the chunks have equal log width
-and nearly equal mass. Run name learnmask_<cond>_b<100 lo>_<100 hi>_s0_s20261029.
-Own counts (John 11-10 16:20, after the (.01 | 10) count left both networks at chance for 4,000 episodes: nothing is
-learned before step ~6, so the recurrent weights get almost no gradient): thr "lo:hi:clo:chi" counts n(t) = min(#FR <
-clo, #FR > chi) instead of CNT; with clo:chi = lo:hi every column learns its own per-step count (.03 | 3: 8.1%, from
-step ~3; .1 | 1: 21%, from step 2, the theta-1 runs' profile). Run name ..._b<lo>_<hi>_c<clo>_<chi>_s0_s20261029."""
+cont: continue the run from its own ckpt_ep<cont> and adam_end.pth (which must be at cont) for [episodes] more raw
+episodes, with a new seed (a fresh episode stream); tests.npz, sel.npz, run.json, adam_end.pth and the checkpoint at
+cont are first copied to *_to<cont>.*; checkpoints and progress.log continue in the same folder.
+Equal FR chunks: excl_bandlo / excl_bandhi / excl_bandrand with thr "lo:hi" learn ONLY n(t) updates at step t, n(t) =
+min(#(FR < .01), #(FR > 10)) of the batch (CNT: one count for every pair, so every run learns the same number of
+updates at every step of every batch); bandlo picks them at random among the updates with FR < lo, bandhi among FR >
+hi, bandrand among all. lo * hi ~ .1: the update FR distribution is nearly symmetric in log around .3 nats (below .01
+/ above 10: 4.4% / 3.9%; below .1 / above 1: 29% / 24%), so the chunks have equal log width and nearly equal mass. Run
+name learnmask_<cond>_b<100 lo>_<100 hi>_s0_s20261029.
+Own counts (the (.01 | 10) count left both networks at chance for 4,000 episodes: nothing is learned before step ~6,
+so the recurrent weights get almost no gradient): thr "lo:hi:clo:chi" counts n(t) = min(#FR < clo, #FR > chi) instead
+of CNT; with clo:chi = lo:hi every column learns its own per-step count (.03 | 3: 8.1%, from step ~3; .1 | 1: 21%,
+from step 2, the theta-1 runs' profile). Run name ..._b<lo>_<hi>_c<clo>_<chi>_s0_s20261029."""
 import os
 import sys
 import json
@@ -73,7 +69,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main")]
 from main.CognitiveGridworld import CognitiveGridworld                           # noqa: E402
 from main.utils import tnp                                                       # noqa: E402
@@ -308,13 +304,13 @@ def main(cond, gpu, episodes=1001, frac=FRAC, sel="ent", scratch=False, rep=1, t
            "skip_training_analyses": True, "reservoir": False, "gpu_inference": True, "micro_batch": MICRO}
     if os.environ.get("LEARNMASK_DEFER") == "1":            # the 11-13 speed patch (env_model_manager.defer_train_outputs):
         cfg["defer_train_outputs"] = True                    # weights and selections bitwise equal over 10 episodes of a
-                                                             # band run's continuation (scratchpad bench_cont.py check, 11-13)
+                                                             # band run's continuation (checked 11-13)
     if cond == "trunk":
         cfg["episodes"], offset, seed, adam = START + 1, 0, SEED, None
     elif cont is not None:                                   # continue this run from its own checkpoint at raw cont
-        import shutil                                        # (John 11-11: "train the hold_out movie agents for more
-        ck, adam = os.path.join(out, f"ckpt_ep{cont:05d}"), os.path.join(out, "adam_end.pth")   # episodes to confirm
-        assert os.path.exists(ck + "_net.pth"), ck           # that the learning has saturated"): its weights, Adam
+        import shutil                                        # (more episodes, to see whether the
+        ck, adam = os.path.join(out, f"ckpt_ep{cont:05d}"), os.path.join(out, "adam_end.pth")   # learning has saturated):
+        assert os.path.exists(ck + "_net.pth"), ck           # its weights, Adam
         adam_ep = torch.load(adam, weights_only=False)["episode"]
         if adam_ep != cont:                                  # a run stopped by hand saves no Adam state: with
             assert os.environ.get("LEARNMASK_STALE_ADAM") == "1", f"adam_end.pth is at {adam_ep}, not {cont}"

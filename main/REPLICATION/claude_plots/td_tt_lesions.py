@@ -1,16 +1,16 @@
-"""Lesions through training: which neural feature does each behavioural family need, and from when? (John 11-02: "How
-does the network get to the correct answer before learning optimal bayes dynamics?"; approved inference-time causal
-experiment (3), lesions through training on the stored checkpoints, no new trainings.) One forward per (checkpoint,
-lesion) on the probes and the forward set, scored with td_tt_intervene's cheap rows and forward-set rows. Fix round
-11-02 (after the adversarial verification): a third pass (g-free random drive rows, |df|-matched forget-gate units,
-both-latent / main-effect-free / top-PC / top-PC-span subspace controls with factor splits) and a fourth (a second seed
-for the keep-PC controls); the claims are restated per row, per checkpoint and against these controls (RESULTS), and the
-earlier 'less training', 'from their onset', 'answers first' and 'f / i less than generic rows' claims are withdrawn
-(FAILED OR NULL). Final round 11-02 (after the last check; no new forwards, every earlier number kept): the path test
-redone at matched training stage, every 'most', 'special' and 'equal shares' claim stated per control, the answers split
-into their four core rows and corner answers (numbers_final), variance ranges over each claim's own checkpoints, and two
-lean figures that keep only the results that survived. Label round 11-02 (after the final check): wording and figure
-text only, no number changed.
+"""Lesions through training: which neural feature does each behavioural family need, and from when? (inference-time
+causal experiment (3), lesions through training on the stored checkpoints, no new trainings) One forward per
+(checkpoint, lesion) on the probes and the forward set, scored with td_tt_intervene's cheap rows and forward-set rows.
+Fix round
+11-02 (after the independent check): a third pass (g-free random drive rows, |df|-matched forget-gate units, both-latent
+/ main-effect-free / top-PC / top-PC-span subspace controls with factor splits) and a fourth (a second seed for the
+keep-PC controls); the claims are restated per row, per checkpoint and against these controls (RESULTS), and the earlier
+'less training', 'from their onset', 'answers first' and 'f / i less than generic rows' claims are withdrawn (FAILED OR
+NULL). Final round 11-02 (after the last check; no new forwards, every earlier number kept): the path test redone at
+matched training stage, every 'most', 'special' and 'equal shares' claim stated per control, the answers split into
+their four core rows and corner answers (numbers_final), variance ranges over each claim's own checkpoints, and two lean
+figures that keep only the results that survived. Label round 11-02 (after the final check): wording and figure text
+only, no number changed.
 -> main/REPLICATION/figure_bin/td_tt_lesions.png       fig_main(): through training, per panel (core answers, corner
                                                       answers, holding, coupling), the intact network and two lesions:
                                                       5 latent-interaction dims clamped (against both latents'
@@ -297,24 +297,24 @@ seeds, each seed's own value under SEED SPREAD; panels as in SCORES)
   g share. Long-tau units: the median clamp moves their forget gates by .058-.088 per unit and step, random units' by
   .031-.048; against random units shifted by the same mean (.055-.086) the answers lose more only late (+.04
   [+.02,+.06] at 12,000, +.03 [+.01,+.05] at 39,996; earlier -.03 to -.00; max tau 2.5-3.1).
-  Answer to "how does the network get the answers before Bayes-like dynamics", as far as lesions show it: early, its
-  answers depend, through the recurrent dynamics, on a few dims of u aligned with the latent pair's interaction. The
-  core answers lose more when these dims are clamped than when random dims of the same variance are, from the first
-  checkpoint on (when the 5 dims hold .22-.44 of u's variance), and more than when either latent's own main-effect dims
-  are at 320-3,200, but not more than when a 5-dim subspace of both latents' main effects is (early -.03 [-.05,-.00];
-  joint5's early edge over that subspace is corner answers, +.48). The answers also depend most on the state-dependent
-  cell input g, then on the output gate o, on the input gate's drive slightly more than on generic drive rows (the core
-  answers at 480-2,400), and least on state-dependent forgetting. Late, the same dims are needed beyond both latents'
-  main effects for corner answers and holding (coupling barely, +.03), not for the core answers; and late, corner
-  answers need i's drive as much as g's. In the plane of answers vs late families the interaction lesion is the closest
-  lesion to the developmental path at the same checkpoint and answers level: every other matched condition except the
-  cross-fit lies +.11 to +.36 further above (tolerance .05; +.07 or more at .10, apart from the 3-dim subspaces), and
-  the same-variance random dims and r0 / r1 keep more of the answers and are not matched at tolerance .05. It lies on
-  the path only at 2,400-4,000: below it at 640-1,920 (-.05 to -.03), above it from 5,600 on (+.05 to +.12; late +.05
-  [+.03,+.08]; on the core answers' f +.03). Outside that plane it does not look like an earlier stage: it commits to a
-  corner far less than the intact network did at the same answers level (.34-.46 vs .61-.68; -.27 [-.33,-.20]) while
-  holding per variable like it (-.00 [-.03,+.02]): the deficit is the corner conjunction. The main-effect-free part of
-  the interaction gives the same deficit.
+  How the network gets the answers before Bayes-like dynamics, as far as lesions show it: early, its answers depend,
+  through the recurrent dynamics, on a few dims of u aligned with the latent pair's interaction. The core answers lose
+  more when these dims are clamped than when random dims of the same variance are, from the first checkpoint on (when
+  the 5 dims hold .22-.44 of u's variance), and more than when either latent's own main-effect dims are at 320-3,200,
+  but not more than when a 5-dim subspace of both latents' main effects is (early -.03 [-.05,-.00]; joint5's early edge
+  over that subspace is corner answers, +.48). The answers also depend most on the state-dependent cell input g, then on
+  the output gate o, on the input gate's drive slightly more than on generic drive rows (the core answers at 480-2,400),
+  and least on state-dependent forgetting. Late, the same dims are needed beyond both latents' main effects for corner
+  answers and holding (coupling barely, +.03), not for the core answers; and late, corner answers need i's drive as much
+  as g's. In the plane of answers vs late families the interaction lesion is the closest lesion to the developmental
+  path at the same checkpoint and answers level: every other matched condition except the cross-fit lies +.11 to +.36
+  further above (tolerance .05; +.07 or more at .10, apart from the 3-dim subspaces), and the same-variance random dims
+  and r0 / r1 keep more of the answers and are not matched at tolerance .05. It lies on the path only at 2,400-4,000:
+  below it at 640-1,920 (-.05 to -.03), above it from 5,600 on (+.05 to +.12; late +.05 [+.03,+.08]; on the core
+  answers' f +.03). Outside that plane it does not look like an earlier stage: it commits to a corner far less than the
+  intact network did at the same answers level (.34-.46 vs .61-.68; -.27 [-.33,-.20]) while holding per variable like it
+  (-.00 [-.03,+.02]): the deficit is the corner conjunction. The main-effect-free part of the interaction gives the same
+  deficit.
 
 FAILED OR NULL
   H1 fails: the gate and long-tau lesions are not late-selective. Resampled f + i removes equal shares of holding and
@@ -338,10 +338,10 @@ FAILED OR NULL
   a corner far less than the intact network at the same answers level (-.27 [-.33,-.20]). The mild random 5-dim clamps
   inside the top-PC span come closest to less training (path residual +.02; rewind differences within +-.04, held
   jointly -.03 / -.04).
-  Withdrawn after the verification (11-02): 'the interaction subspace is needed by every family ... from each family's
-  onset on' (the answers depend on it before their onset; the .1 crossing at 915 is a threshold artefact); 'removing it
-  looks like less training' and 'sends the network back along its own developmental path'; 'answers from ~0.9k, coupling
-  from ~1.4k, holding from ~2.8k' (holding and coupling overlap); '+.13 beyond the additive r0 / r1 subspaces' for the
+  Withdrawn after the verification: 'the interaction subspace is needed by every family ... from each family's onset on'
+  (the answers depend on it before their onset; the .1 crossing at 915 is a threshold artefact); 'removing it looks like
+  less training' and 'sends the network back along its own developmental path'; 'answers from ~0.9k, coupling from
+  ~1.4k, holding from ~2.8k' (holding and coupling overlap); '+.13 beyond the additive r0 / r1 subspaces' for the
   answers late (one row, corner answers; the four core rows -.01); 'f / i state-dependence matters less than generic
   drive rows in every family and window' (true only against rows that include g; i's drive matters more than generic
   non-g rows); 'damage proportional across families' for mean-ablated i; 'g is necessary for everything from the first
@@ -401,15 +401,14 @@ COSTS
   other jobs (definitions 41-156 s); peak GPU memory allocated 1.4 GB (definitions) and 0.9 GB (conditions). Second
   pass (31 conditions, cross-fits run twice): 103-311 s per checkpoint. Third pass (33 conditions with the subspace
   controls, 22 without; ESN 22): 417-556 s per window checkpoint with two workers on a shared GPU 0 (definitions
-  230-339 s), 279 s at the last two; the six other Trained-RNN checkpoints (80-640, 1,920) were run by a GPU-1 helper
-  process started by another agent with this module's run_third (57-60 s each; their intact rows equal the first
-  pass's exactly); peak 1.4 GB allocated. Fourth pass (3 conditions): 18-22 s per checkpoint. numbers / figure /
-  table: about 1-2 min of CPU.
+  230-339 s), 279 s at the last two; the six other Trained-RNN checkpoints (80-640, 1,920) were run by a second process
+  on GPU 1 with this module's run_third (57-60 s each; their intact rows equal the first pass's exactly); peak 1.4 GB
+  allocated. Fourth pass (3 conditions): 18-22 s per checkpoint. numbers / figure / table: about 1-2 min of CPU.
   Final round: no forwards; numbers (with numbers_final) and both figures about 1 min of CPU.
 
 RUN (from the repository root; GPU 0 only; 2 CPU threads per process; start only when the load average is < 18)
     CUDA_VISIBLE_DEVICES=0 PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 \\
-        /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_lesions.py checks
+        python main/REPLICATION/claude_plots/td_tt_lesions.py checks
     ... td_tt_lesions.py run trained 100,200,400,600,800,1000,1200,1400,1600,2000,2400,3000,4000,5000,7000,10000,15000,
         20000,30000,49995          (first pass; split the list over up to 3 workers; existing files are skipped)
     ... td_tt_lesions.py run echo 1000,2000,5000,15000,49995
@@ -1258,7 +1257,7 @@ import torch
 from scipy.special import logsumexp
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402
@@ -2858,8 +2857,8 @@ def _signs(x, Sb):
 
 
 def numbers_fix(L, FE):
-    """the fix round's numbers (11-02): per-row interaction effects, the answers' damage per checkpoint, the g-free
-    gate control, both ablation types' shares, the |df|-matched forget-gate control, the c clamp per unit and per
+    """the fix round's numbers: per-row interaction effects, the answers' damage per checkpoint, the g-free gate
+    control, both ablation types' shares, the |df|-matched forget-gate control, the c clamp per unit and per
     variance, the subspace controls with their factor splits, and 'less training' tested outside the path plane"""
     nm, x = L["names"], L["x"]
     has3 = "defs3" in L

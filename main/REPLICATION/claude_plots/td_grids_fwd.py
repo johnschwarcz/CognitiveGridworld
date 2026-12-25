@@ -1,6 +1,6 @@
-"""(Moved 11-01 from this session's scratch explore_grids/fwd_grids.py into the repo; data now in
-main/DATA/experimental/training_dynamics/summary_data/grids/.) Clean per-environment belief grids: the probe set's 50 environments x 100 cells x S fresh streams, replayed through
-the trained RNN and the ESN at selected checkpoints (td_analysis's fp32 LSTM step; verified against the stored probe
+"""Clean per-environment belief grids (data in main/DATA/experimental/training_dynamics/summary_data/grids/): the probe set's 50
+environments x 100 cells x S fresh streams, replayed through the trained RNN and the ESN at selected checkpoints (td_analysis's
+fp32 LSTM step; verified against the stored probe
 logq), with Bayes and naive Bayes on the same observations.
 
 Output (summary_data/grids): fwd_episodes.npz  (env, cell, r, obs; m_bayes / m_naive (n, T, 2) posterior means, a_bayes / a_naive
@@ -8,9 +8,9 @@ Output (summary_data/grids): fwd_episodes.npz  (env, cell, r, obs; m_bayes / m_n
                   fwd_<run>.npz     (ep (K,) raw episodes, tr_ep; m (K, n, T, 2) float16 posterior means; a (K, n, 2)
                                      argmax at T; lqT (K, n, 2, 10) float16 log beliefs at T)
 Run (GPU 0 only):
-  CUDA_VISIBLE_DEVICES=0 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_grids_fwd.py episodes
-  CUDA_VISIBLE_DEVICES=0 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_grids_fwd.py check trained 800
-  CUDA_VISIBLE_DEVICES=0 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_grids_fwd.py run trained
+  CUDA_VISIBLE_DEVICES=0 python main/REPLICATION/claude_plots/td_grids_fwd.py episodes
+  CUDA_VISIBLE_DEVICES=0 python main/REPLICATION/claude_plots/td_grids_fwd.py check trained 800
+  CUDA_VISIBLE_DEVICES=0 python main/REPLICATION/claude_plots/td_grids_fwd.py run trained
   ... td_grids_fwd.py extra trained echo      (EXTRA checkpoints -> fwd_<run>_extra.npz)"""
 import os
 import sys
@@ -19,7 +19,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION")]
 import td_analysis as td                                                          # noqa: E402
 
@@ -102,8 +102,8 @@ def check(run, ep):
 
 
 def run(name, eps_list=EPS, tag=""):
-    """eps_list / tag (11-09, John's mesh slices at 100, 200, 300, 2,000, 5,000 training episodes): replay other raw
-    checkpoints into fwd_<name><tag>.npz without touching the main file"""
+    """eps_list / tag (mesh slices at 100, 200, 300, 2,000, 5,000 training episodes): replay other raw checkpoints
+    into fwd_<name><tag>.npz without touching the main file"""
     dev = torch.device("cuda:0")
     E = np.load(os.path.join(HERE, "fwd_episodes.npz"))
     n = len(E["env"])

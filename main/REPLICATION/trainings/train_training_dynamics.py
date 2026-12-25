@@ -1,9 +1,8 @@
-"""Training-dynamics runs (29 Oct 2026; John: "queue up a training run of a standard trained and ESN lstm to record
-measures throughout training ... it is better to record more rather than less so that we dont need to redo the
-training"). The project's two standard networks (fully_trained_ctx_2_e5 / reservoir_ctx_2_e5, retrain_other_models.py
-train_e5_variants: SANITY mode, 50,000 episodes, a test episode every 5, batch 8000, 30 steps, LSTM width 1000,
-read-out lr 1e-3, two variables, learn_embeddings False), retrained here from ONE seed for both, so they share the
-environment, the initial weights and the episode sequence (the ESN's LSTM frozen at that same init). Recorded:
+"""Training-dynamics runs. The project's two standard networks (fully_trained_ctx_2_e5 / reservoir_ctx_2_e5,
+retrain_other_models.py train_e5_variants: SANITY mode, 50,000 episodes, a test episode every 5, batch 8000, 30 steps,
+LSTM width 1000, read-out lr 1e-3, two variables, learn_embeddings False), retrained here from ONE seed for both, so
+they share the environment, the initial weights and the episode sequence (the ESN's LSTM frozen at that same init).
+Recorded:
   checkpoints   the full save() format (K, Q, model_K, model_Q, weights), loadable with load_env, at test episodes on a
                 dense-early schedule (every 25 episodes to 500, every 100 to 3,000, every 250 to 10,000, every 1,000 to
                 50,000; 116 per run): every measure (activity, beliefs, decoding, entanglement responses, update Grams,
@@ -20,39 +19,45 @@ environment, the initial weights and the episode sequence (the ESN's LSTM frozen
                 explained_variance_, which the agent computes on the CPU in 4 s per test episode; the agent's own
                 analyses are switched off with skip_training_analyses, which changes no training: the same seed gives
                 identical accuracies) -> test_<NNN>.npz, one chunk per checkpoint
-Networks (argument 1): trained (the standard LSTM), echo (the standard ESN: the same LSTM frozen), and, added the same
-day for the weekend queue: joint_echo (the ESN with the joint read-out over the 100 cells, train_sanity_update_joint.py:
-output_joint, gpu_inference; the native goal-only loss), joint_echo_jl (the same trained on the joint loss KL(p || q)
-over the 100 cells at every step, ported from interaction_bounds/analyses/joint_esn_extension/run_variant.py), mlp55
-(the MLP-rescued ESN: 5 trained layers before and 5 after the frozen LSTM, readin_depth / readout_depth 5), mlp91 (9
-before, 1 after) and mlp19 (1 before, 9 after). Queued later the same day for the theory session (its questions: is
-the trained LSTM's fast phase after naive Bayes the onset of memory use; does trained recurrence avoid the joint-output
+Networks (argument 1): trained (the standard LSTM), echo (the standard ESN: the same LSTM frozen), and, added the same day:
+joint_echo (the ESN with the joint read-out over the 100 cells, train_sanity_update_joint.py: output_joint, gpu_inference; the
+native goal-only loss), joint_echo_jl (the same trained on the joint loss KL(p || q) over the 100 cells at every step, ported from
+interaction_bounds/analyses/joint_esn_extension/run_variant.py), mlp55 (the MLP-rescued ESN: 5 trained layers before and 5 after
+the frozen LSTM, readin_depth / readout_depth 5), mlp91 (9 before, 1 after) and mlp19 (1 before, 9 after). Queued later the same
+day for two questions (is the trained LSTM's fast phase after naive Bayes the onset of memory use; does trained recurrence avoid
+the joint-output
 trap): joint_trained (the trained LSTM with the joint read-out and the goal-only loss), trained_lastT (the trained LSTM
 with the loss at T = 30 only: the same symmetric KL, batch-minimum shift and power on the last step), trained_N50 /
-trained_N100 / trained_N200 (the trained LSTM at widths 50, 100, 200). Added 11-04 (John: "start a joint output goal supervision on one GPU and joint output joint supervision on the other"): joint_trained_N100 / joint_trained_N100_jl, the width-100 trained LSTM (trained_N100's config, seed 20261029) with the joint read-out, on the goal-only loss (as joint_trained) and on the joint loss (as joint_echo_jl): the parameter-matched (92,700 vs the joint ESNs' 118,100) Trained arm of plot_matched_params_new.py's right panel. joint_trained_N200 / joint_trained_N200_jl: the same at width 200 (11-04, John: "yes please"; 345,300 parameters). joint_trained_N50 / joint_trained_N50_jl: the same at width 50 (11-04; 26,400 parameters). echo_N500, joint_echo_N500 / _jl and joint_echo_N2000 / _jl (11-04): the ESN at widths 500 and 2000, echo_N200 and joint_echo_N200 / _jl at width 200, and the trained LSTM at widths 150 and 500 (trained_N150, joint_trained_N150 / _jl, and the same with N500), and the ESN at width 10000 (joint_echo_N10000 / _jl; batch 2,000 and lr 1e-3 as the paper's Echo N = 10k, train_sanity_reps.py, on the wide path, micro-batches of 250, deduplicating fp16 frozen LSTM, to fit beside other runs); width 2000 in micro-batches of 1000 for memory, as train_esn_widths.py (the joint loss and the recorder handle slices; its test episodes keep no activations, so no input or update spectra there). Added 11-01 (John: "yea let's start that
-now"): joint_trained_jl (the trained LSTM with the joint read-out on joint_echo_jl's joint loss: the empty cell of
+trained_N100 / trained_N200 (the trained LSTM at widths 50, 100, 200). Added 11-04: joint_trained_N100 / joint_trained_N100_jl, the width-100 trained LSTM (trained_N100's
+config, seed 20261029) with the joint read-out, on the goal-only loss (as joint_trained) and on the joint loss (as joint_echo_jl): the parameter-matched (92,700 vs the joint
+ESNs' 118,100) Trained arm of plot_matched_params_new.py's right panel. joint_trained_N200 / joint_trained_N200_jl: the same at width 200 (345,300 parameters).
+joint_trained_N50 / joint_trained_N50_jl: the same at width 50 (11-04; 26,400 parameters). echo_N500, joint_echo_N500 / _jl and joint_echo_N2000 / _jl: the ESN at widths 500
+and 2000, echo_N200 and joint_echo_N200 / _jl at width 200, and the trained LSTM at widths 150 and 500 (trained_N150, joint_trained_N150 / _jl, and the same with N500), and
+the ESN at width 10000 (joint_echo_N10000 / _jl; batch 2,000 and lr 1e-3 as the paper's Echo N = 10k, train_sanity_reps.py, on the wide path, micro-batches of 250,
+deduplicating fp16 frozen LSTM, to fit beside other runs); width 2000 in micro-batches of 1000 for memory, as train_esn_widths.py (the joint loss and the recorder handle
+slices; its test episodes keep no activations, so no input or update spectra there). Added 11-01: joint_trained_jl (the trained LSTM with the joint read-out on joint_echo_jl's
+joint loss: the empty cell of
 plot_matched_params_new.py's right panel, trained network x joint output x full supervision).
-Added for the queued runs (John 10-29: "make sure that you know what you want to record from the others' training"):
+Added for the queued runs:
   every update  train_DKL: the network's goal belief vs the joint's on the training batch, per step (30); and for the
                 joint read-outs (100 cells, r_0-major), the exclusion trap's quantities, which form within ~10 updates
                 (before the first regular checkpoint): the batch mean of log q per cell at step 1 and at T (2 x 100),
                 the mean log q of the true cell at T, and per cell the read-out bias, |weight row|, |gradient row|,
                 |bias gradient| and Adam's second moments (row mean; bias)
   checkpoints   joint read-outs also at every test episode to episode 200
-Added after reading theory_v9 (John: "decide whether you still want to record anything else during training"), for
-the theory's trap-permanence mechanism ("Adam's epsilon nearly stops those read-out rows, and fp16 underflow stops them
-exactly"), its gate (Proposition 3) and its regret measure: per read-out row the actual step |dW_row|, Adam's first
-moment (row mean |m|) and the share of exactly-zero gradient entries; the across-episode SD of log q per cell (step 1,
-T: the shared first-step component); the gate log q(c*|g*) of the true pair (step 1, T); and XL = KL(Bayes || network)
-per step (every update: train_XL; every test episode: XL), the direction of the theory's cumulative regret (train_DKL
-and the test DKLs are KL(network || Bayes)).
+Added for the theory's trap-permanence mechanism ("Adam's epsilon nearly stops those read-out rows, and fp16 underflow
+stops them exactly"), its gate (Proposition 3) and its regret measure: per read-out row the actual step |dW_row|,
+Adam's first moment (row mean |m|) and the share of exactly-zero gradient entries; the across-episode SD of log q per
+cell (step 1, T: the shared first-step component); the gate log q(c*|g*) of the true pair (step 1, T); and XL =
+KL(Bayes || network) per step (every update: train_XL; every test episode: XL), the direction of the theory's
+cumulative regret (train_DKL and the test DKLs are KL(network || Bayes)).
 Outputs: main/DATA/experimental/training_dynamics/<run>/ (ckpt_ep<EEEEE>_net.pth, adam_ep<EEEEE>.pth, online_*.npz,
 test_*.npz, agent_logs.npz, final_net.pth, run.json, progress.log). Speed (GPU 1 alone): ~1.0 s per training episode,
 ~2.3 s per test episode -> ~17 h for 50,000 episodes. TD_GPU_BAYES=1 sets gpu_inference (the same exact posterior in
 log space on the GPU; the paper's train_sanity_reps.py setting): at width 100, 0.36 s per episode vs 0.98 on the CPU,
-identical test accuracies for the same seed over 55 episodes (10-31); used for the trained_N100 reps 20261030-33 (John
-10-31: "start the four now"). Run from the repository root:
-    /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/trainings/train_training_dynamics.py \\
+identical test accuracies for the same seed over 55 episodes; used for the trained_N100 reps 20261030-33. Run from
+the repository root:
+    python main/REPLICATION/trainings/train_training_dynamics.py \\
         <trained|echo> <gpu> [episodes] [seed]"""
 import os
 import sys
@@ -64,7 +69,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main")]
 from main.CognitiveGridworld import CognitiveGridworld                            # noqa: E402
 from main.utils import tnp                                                        # noqa: E402
@@ -301,7 +306,7 @@ NETS = {"trained": dict(reservoir=False), "echo": dict(reservoir=True),
         "trained_lastT_p1": dict(reservoir=False), "trained_p1": dict(reservoir=False)}
 
 
-LEAN = ("joint_echo_N500", "joint_echo_N2000", "joint_echo_N2000_jl",           # the one switch: Lean + LeanRecorder (11-04)
+LEAN = ("joint_echo_N500", "joint_echo_N2000", "joint_echo_N2000_jl",           # the one switch: Lean + LeanRecorder
         "echo_N200", "joint_echo_N200", "joint_echo_N200_jl", "trained_N150", "joint_trained_N150", "joint_trained_N150_jl",
         "trained_N300", "joint_trained_N300", "joint_trained_N300_jl", "trained_N400", "joint_trained_N400", "joint_trained_N400_jl",
         "trained_N500", "joint_trained_N500", "joint_trained_N500_jl", "joint_echo_N10000", "joint_echo_N10000_jl",
@@ -359,10 +364,9 @@ class JointLossAgent(JointAgent):
 
 
 class LeanRecorder(Recorder):
-    """the lean runs' recorder (John 11-04: "we just want their through training accuracies and final episode weights"): every
-    test's accuracies in test_*.npz, the first weights (the figures count parameters from them), rolling weights and Adam
-    state every 5,000 episodes (ckpt_latest_net.pth, adam_latest.pth), no per-update logs, spectra or checkpoint series. It
-    reads the run and changes nothing in it."""
+    """the lean runs' recorder: every test's accuracies in test_*.npz, the first weights (the figures count parameters from
+    them), rolling weights and Adam state every 5,000 episodes (ckpt_latest_net.pth, adam_latest.pth), no per-update logs,
+    spectra or checkpoint series. It reads the run and changes nothing in it."""
     def __call__(self, env):
         if not env.test_set:
             return {}
@@ -388,14 +392,14 @@ class LeanRecorder(Recorder):
 
 
 class Lean:
-    """the same training with less work around it (John 11-04: only what keeps a fair comparison). Every episode, test
-    schedule, batch and update stays: the environment's draws and the forward pass, with its sampling, are untouched. On
-    training episodes the belief and outputs stay on the GPU (the whole-batch path still reads back its gradient norms and
-    loss) and Bayes computes only what the loss uses: the goal marginal, kept on the GPU (the joint loss builds its own
-    target). Test episodes run the ordinary code, without keeping activations. What a training episode no longer computes
-    is set to None, on the environment (UNSET) and on the model (MODEL_UNSET), so a read gets None, not the last test's
-    values: most uses then raise, though numpy turns None into NaN. The training logs are NaN from the start, not zeros.
-    check_lean.py compares this with the ordinary path; rerun it after any change here or in the code it calls."""
+    """the same training with less work around it (only what keeps a fair comparison). Every episode, test schedule, batch
+    and update stays: the environment's draws and the forward pass, with its sampling, are untouched. On training episodes
+    the belief and outputs stay on the GPU (the whole-batch path still reads back its gradient norms and loss) and Bayes
+    computes only what the loss uses: the goal marginal, kept on the GPU (the joint loss builds its own target). Test
+    episodes run the ordinary code, without keeping activations. What a training episode no longer computes is set to
+    None, on the environment (UNSET) and on the model (MODEL_UNSET), so a read gets None, not the last test's values: most
+    uses then raise, though numpy turns None into NaN. The training logs are NaN from the start, not zeros. check_lean.py
+    compares this with the ordinary path; rerun it after any change here or in the code it calls."""
     UNSET = ("joint_px", "joint_belief", "joint_goal_belief", "joint_est", "joint_acc", "joint_TP", "joint_mse",
              "naive_px", "naive_belief", "naive_goal_belief", "naive_est", "naive_acc", "naive_TP", "naive_mse",
              "SII", "agent_beliefs", "mse_diff", "model_belief", "model_goal_belief", "model_input_flat", "model_update_flat",

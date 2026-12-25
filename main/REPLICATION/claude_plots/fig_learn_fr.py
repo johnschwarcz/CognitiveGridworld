@@ -118,12 +118,12 @@ RESULTS (11-09; every number printed by `--numbers` from the caches)
      at 880 (the lowest-FR half's early cost replicates too). Against the random half at the end (td_tt_learnmask
      scratch_summary, the runs' own tests, mean of the last 20): world 1 highest-FR -.088, lowest-FR -.027, no block
      +.007; world 2 -.065 / -.022.
-     Controls (11-09). The blocked half does not carry more of the error signal: in the control run the highest-FR
-     half's share of |dL/d increment|^2 (the training loss's gradient at the goal read-out increments, probes, 16
-     checkpoints; td_tt_learnmask_grad.py) is .442-.509, a random half's .499-.502, and its read-out weight gradient is
-     no larger than a random half's (.33-.56 vs .49-.51 of the batch's). Per step, FR_t is nearly uncorrelated with
-     Bayes's surprise -log p(o_t | o_<t) (Pearson .05, Spearman .12 on the 1,000-probe subset; top halves overlap 54%,
-     chance 50%), so the FR-ranked block is not a surprise block.
+     Controls. The blocked half does not carry more of the error signal: in the control run the highest-FR half's share
+     of |dL/d increment|^2 (the training loss's gradient at the goal read-out increments, probes, 16 checkpoints;
+     td_tt_learnmask_grad.py) is .442-.509, a random half's .499-.502, and its read-out weight gradient is no larger
+     than a random half's (.33-.56 vs .49-.51 of the batch's). Per step, FR_t is nearly uncorrelated with Bayes's
+     surprise -log p(o_t | o_<t) (Pearson .05, Spearman .12 on the 1,000-probe subset; top halves overlap 54%, chance
+     50%), so the FR-ranked block is not a surprise block.
 
 SUPPLEMENT (computed here, no longer drawn)
   Spread of a cell's position across environments (the former strip; sqrt(Sigma_d (Var_Z E[r_d | o_1:T] - mean
@@ -151,7 +151,7 @@ CAVEATS
   only. World 2 replicates d's overall costs (no FR split). The environment-averaged grids in a mix folding with
   shrinkage; the fold strip (each environment's own grid) is the measure.
 Run from the repository root (CPU, 4 threads; ~1 min with the caches, ~2 min to rebuild probes + blocks):
-    MPLBACKEND=Agg OMP_NUM_THREADS=4 CUDA_VISIBLE_DEVICES="" /home/johns/anaconda3/envs/eureka/bin/python \\
+    MPLBACKEND=Agg OMP_NUM_THREADS=4 CUDA_VISIBLE_DEVICES="" python \\
         main/REPLICATION/claude_plots/fig_learn_fr.py --numbers"""
 import os
 import re
@@ -160,7 +160,7 @@ import glob
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")

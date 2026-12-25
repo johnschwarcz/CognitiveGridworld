@@ -1,19 +1,16 @@
-"""Where the batch-1,000 route runs stand (John 11-13: "show me where the 1K batch runs currently stand"; the batch-1,000
-version is the first candidate for the new Fig 13, the batch-10,000 one only if batch 1,000 is not usable); since 11-14 00:35
-the batch-10,000 runs are drawn in the left column for comparison; since 11-14 02:10 the shuffled-channel runs
-(batch 1,000, readin_perm, both routes) in a third column; since 11-14 06:00 the same without the K.Q bottleneck (z_raw) in a
-fourth.
+"""Status of the RCC's Generator-route and Classifier-route runs, one column per setting: batch 10,000, batch 1,000, batch
+1,000 with the channel order shuffled in every episode (readin_perm), batch 10,000 shuffled.
 
-One panel = fig_batch_routes.py panel b, top row: the RCC's own feedback, lr 1e-4, batch 1,000, the Classifier's goal
-accuracy at T on 1,000 novel-environment episodes per test (one test per 250 iterations), one line per network, x =
+Row 1 = fig_batch_routes.py panel b, top row: the RCC's own feedback, lr 1e-4, the Classifier's goal accuracy at T on
+novel-environment episodes (one test per 250 iterations; 1,000 episodes per test at batch 1,000), one line per network, x =
 training iterations. Generator route (blue) runs pause once 3 consecutive tests are above that test's Naive accuracy
 (train_cluster_runs.PAUSE_AT_ESCAPE) until the Classifier routes finish; Classifier route (red) runs go to 1,000,000
 iterations. Seeds 0-5 local (tasks 240-251 -> 290-301 -> R / R2 resumes), seeds 6-11 on the cluster (tasks 320-331, packs).
 Markers as fig_batch_routes.py: filled = still training, open = paused or queued (will continue), none = finished.
-Panel b (John 11-13 23:55: "the paper form of the plot as a second panel"; 11-14 00:25: "instead of stopping the curves
-early let's show each individual"): the submitted Fig 13's axes (plot_ablation.py / fig13_paper_form.py): Joint minus network
-accuracy (the cached bounds bayes_bounds_ctx2_T30.npy, as the paper), log-log against the testing episode (test 1 = before
-training, 1 test per 250 iterations), one line per network with the same status markers as panel a (no mean +- SEM).
+Row 2: the submitted Fig 13's axes (plot_ablation.py / fig13_paper_form.py): Joint minus network accuracy (the cached
+bounds bayes_bounds_ctx2_T30.npy, as the paper), log-log against the testing episode (test 1 = before training, 1 test per
+250 iterations), one line per network with the same status markers as row 1 (no mean +- SEM).
+Row 3: per route, the mean +- SEM of Optimal - accuracy over the runs.
 
     python fig_b1k_status.py [--pull]
 """
@@ -42,59 +39,35 @@ def main():
     from matplotlib.lines import Line2D
     plt.rcParams.update({"font.family": "serif", "font.serif": "cmr10", "mathtext.fontset": "cm",
                          "axes.formatter.use_mathtext": True, "font.size": 11, "axes.labelsize": 11, "xtick.labelsize": 9.5,
-                         "ytick.labelsize": 9.5, "legend.fontsize": 11, "axes.linewidth": .7})   # 11-14: 5 columns, phone
+                         "ytick.labelsize": 9.5, "legend.fontsize": 11, "axes.linewidth": .7})   # large type: several columns
     import matplotlib.ticker as mticker
     joint, naive = np.load(os.path.join(fb.ROOT, "main", "DATA", "cache", "bayes_bounds_ctx2_T30.npy"))
-    # John 11-14 00:35: "put on the left what we have for the 10K equivalents": column 1 = batch 10,000 (fb.PANELS[0]:
-    # rcc60k_lr4 -> rcc120k_lr4 / rccclf60k_lr4 -> rccclf120k_lr4, 6 + 6 seeds), column 2 = batch 1,000 (fb.PANELS[1])
-    # John 11-14 02:10: "please include the shuffled channel runs as a 3rd panel": column 3 = batch 1,000 with the channel
-    # order shuffled in every episode (readin_perm): rccpermb1k1m_lr4_s0-2 (Generator route, tasks 386-388) and
-    # rccclfpermb1k1m_lr4_s0-3 (Classifier route, tasks 377/380/383/385); runs not started yet are counted as queued.
-    # 11-15 01:25 IST (John: "for the 3rd column, let's train all seeds to the point"): the continuations to 450k
-    # (rcc{,clf}permb1k450_lr4_s*, RESUME: their logs start with the source's) are drawn when they exist
-    # 11-15 04:35 FL (John: "continue training the seeds ... to the length of the longest run"): the 643k continuations
-    # (rcc{,clf}permb1k643_lr4_s*) are drawn when they exist, else the 450k ones; since 11-15 08:10 FL the 700k ones (rcc{,clf}permb1k700_lr4_s*) first
-    # 11-15 08:55 FL (John: "start training new seeds"): seeds 13-21 of both routes (rcc{,clf}permb1kfin_lr4), trained to the final
-    # length X; counted once their logs exist
+    # column 1 = batch 10,000 (fb.PANELS[0]: rcc60k_lr4 -> rcc120k_lr4 / rccclf60k_lr4 -> rccclf120k_lr4, 6 + 6 seeds),
+    # column 2 = batch 1,000 (fb.PANELS[1]), column 3 = batch 1,000 with the channel order shuffled in every episode
+    # (readin_perm): rccpermb1k1m_lr4 (Generator route) and rccclfpermb1k1m_lr4 (Classifier route); runs not started yet are
+    # counted as queued. Their continuations (RESUME: the logs start with the source's) are drawn when they exist, the longest
+    # first; seeds 13-21 of both routes (rcc{,clf}permb1kfin_lr4) were trained straight to the final length
     panels = list(fb.PANELS) + [("perm", "batch 1,000, shuffled channels",
                                  ("rccpermb1k1m_lr4", ("rccpermb1kfin_lr4", "rccpermb1k700_lr4", "rccpermb1k643_lr4",
                                                        "rccpermb1k450_lr4")),
                                  ("rccclfpermb1k1m_lr4", ("rccclfpermb1kfin_lr4", "rccclfpermb1k700_lr4", "rccclfpermb1k643_lr4",
-                                                          "rccclfpermb1k450_lr4")), 1000, range(17))]   # 11-15 14:20 FL: seeds 17-21 stopped (John: "kill the runs that will finish only after 7pm"); 0-16 = finished + ongoing   # Gen s0-9, Clf s0-12
-    # John 11-14 05:40: "remove the bottleneck from both the classifier and the generator ... check 1 seed of each route";
-    # 06:00: "the no bottleneck condition can have its own panel": column 4 = z_raw runs (shuffled channels, no K.Q dot
-    # products), rccrawpermb1k1m_lr4_s0 (Generator route) / rccclfrawpermb1k1m_lr4_s0 (Classifier route), tasks 389-390
-    # 09:45: "remove the downscale and the normalization loss in this 'no world structure' setting": column 4 now draws
-    # the z_full pair (full embeddings, no down-scaling, no norm loss; tasks 401-402, solid) and, thin dashed, the z_raw
-    # pair it replaced (stopped at ~260k, both routes at chance)
-    # 14:40 IST (John: "make the first layer from embeddings a transformer attention layer (in the no world structure
-    # version)"): solid = z_attn pair (tasks 403-404); dashed = z_full pair (stopped ~300k); dotted = z_raw pair (282k)
-    # 11-14 18:25 IST (John: "move the lr 1e-3 to a new panel so we can see the classifier route"): its own column after
-    # the shuffled one, seed 3 of both routes at Classifier lr 1e-3 (solid) beside the same seed at 1e-4 (dashed)
-    # 20:00 IST (John: "switch the classifier lr 1e-3 runs to both classifier and generator having lr 1e-3"): solid = both
-    # modules (and so the embeddings) at 1e-3 (tasks 407-408); dashed = lr 1e-4; dotted = Classifier-only 1e-3 (stopped)
-    # 20:30 IST (John: "remove panels e and k, and put the generator lr 1e-3 in a new column"): the attention column is
-    # gone; seed 3 at Classifier lr 1e-3 only (tasks 405-406, stopped) and at Classifier + Generator lr 1e-3 (tasks 407-408)
-    # each get a column, with the same seed at lr 1e-4 dashed in both
-    # 11-14 ~23:00 IST (John: "kill the lr = 1e-3 runs and remove them from the figure"): both lr-1e-3 columns removed; the
-    # local runs (tasks 407-408, 423-424) stopped by STOP files, the held cluster pack 66690228 (tasks 417-422, 425-426)
-    # cancelled. The columns were:
+                                                          "rccclfpermb1k450_lr4")), 1000, range(17))]   # seeds 17-21 were stopped
+    # not drawn: the pairs without the K.Q dot products (z_raw, tasks 389-390), with full embeddings and no norm loss (z_full,
+    # tasks 401-402) and with an attention layer (z_attn, tasks 403-404), and those at lr 1e-3 (tasks 405-408, 417-426), whose
+    # columns were:
     #   ("lrc", seed 3, Classifier lr 1e-3, rcc{,clf}permb1k1m_lrc1e3, (3,)) and
     #   ("lrboth", Classifier + Generator lr 1e-3, rcc{,clf}permb1k1m_lr1e3, seeds 0-5)
-    # 11-14 14:40 IST (John: pause the batch-10,000 continuations for "10K shuffled routes"): last column = batch 10,000 with
-    # shuffled channels, rcc{,clf}perm100k_lr4_s0-7 (tasks 332-339 + 409-416; one seed's pair per GPU), paused at .60 since
-    # 20:30 IST (John: "pause all runs that surpass .6 accuracy")
+    # last column = batch 10,000 with shuffled channels, rcc{,clf}perm100k_lr4_s0-11, paused at .60
     panels += [("perm10k", "batch 10,000, shuffled channels", ("rccperm100k_lr4", None),
                 ("rccclfperm100k_lr4", ("rccclfperm300k_lr4", "rccclfperm100kR_lr4")), 10000,   # 11-15: s2 to 300k, s7 resumed
-                range(12))]   # 11-14 23:00: seeds 8-11 added
+                range(12))]   # 11-14: seeds 8-11 added
     TWIN = [(("rccclfpermb1k1m_lr4", None), fb.RED, "--"), (("rccpermb1k1m_lr4", None), fb.BLUE, "--")]
     EXTRA = {"lrc": TWIN}
     NOTE = {"lrc": "\ndashed: the same seed at lr $10^{-4}$", "lrboth": "\n(the same seeds at lr $10^{-4}$: column c)"}
     LETTERS = "abcdefghijklmnop"
-    # John 11-15 00:50 IST: "add a row showing how the paper form would look as a mean +/- fill (continue to the last run,
-    # use the network's that exist at a given point to compute the +/-)": row 3 = per route, at every test episode, the mean
-    # +- SEM (ddof 1, as plot_ablation.py) of Optimal - accuracy over the runs that have a test there (n shrinks as runs
-    # pause or stop; no band where n = 1); n at the last point printed beside each curve
+    # row 3 = per route, at every test episode, the mean +- SEM (ddof 1, as plot_ablation.py) of Optimal - accuracy over the
+    # runs that have a test there (n shrinks as runs pause or stop; no band where n = 1); n at the last point printed beside
+    # each curve
     fig, axs = plt.subplots(3, len(panels), figsize=(3.7 * len(panels), 11.6), sharey="row")
     for col, (tag, title, gen, clf, batch, seeds) in enumerate(panels):
         ax, bx, cx = axs[0, col], axs[1, col], axs[2, col]
@@ -133,7 +106,7 @@ def main():
                         per.setdefault(b_, []).append(g_)
                     for b_, v_ in per.items():
                         pooled[colr].setdefault(b_, []).append(float(np.mean(v_)))
-                if ls == "-":                                       # failing-seed bookkeeping (John 11-14 23:05)
+                if ls == "-":                                       # failing-seed bookkeeping
                     m5 = np.convolve(y, np.ones(5) / 5, mode="valid") if len(y) >= 5 else y
                     runs.append((colr, e[-1], bool((m5 >= .2).any())))
                     if colr == fb.BLUE:
@@ -146,7 +119,6 @@ def main():
         ax.axhline(np.mean(jt) if jt else joint, color="k", ls="--", lw=.8)
         ax.axhline(np.mean(nv) if nv else naive, color="k", ls=":", lw=.9)
         ax.set(xscale="log", xlim=(250, 1.05e6), ylim=(0, .8), xlabel=f"training iterations (batch {batch:,})")
-        # John 11-14 23:05: "put a marker (with some jitter) below the failing seeds so i can count how many are failing".
         # Failing = never left chance (running mean of 5 tests always < .2) and trained past 3x the slowest Generator-route
         # seed's Naive crossing in the same panel. One triangle per failing run, at its last test, stacked downward so
         # overlapping ones stay countable.
@@ -213,7 +185,7 @@ def main():
                    "paused or queued (will continue)", "failing: never left chance", "3x slowest Generator Naive crossing"],
                ncol=4, loc="upper center", frameon=False, bbox_to_anchor=(.5, 1.0), columnspacing=1.5)
     fig.text(.5, .941, "the RCC's own feedback, lr $10^{-4}$; 1 test every 250 iterations on novel environments ($10^4$ episodes "
-                       "at batch 10,000, $10^3$ at batch 1,000); status on "   # John is in Florida (11-13): ET
+                       "at batch 10,000, $10^3$ at batch 1,000); status on "   # ET
                        + datetime.now(ZoneInfo("America/New_York")).strftime("%a %H:%M ET"),
              ha="center", fontsize=10)
     fig.tight_layout(rect=(0, 0, 1, .932))

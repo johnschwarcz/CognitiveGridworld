@@ -1,5 +1,5 @@
-"""The rule M u >= d_E (zscale_law.py) for goal-only training (truth1 runs of train_bayes_generator.py; John 11-15: "do not
-leave anything unsettled"). No network, nothing fitted.
+"""The rule M u >= d_E (zscale_law.py) for goal-only training (truth1 runs of train_bayes_generator.py). No network,
+nothing fitted.
 
 In goal-only training the Generator sees the goal's realization alone, so a pair gives 10 marginal cells
 c[r_goal] = mean over the other variable's realization of the likelihood. A held-out variable h is never the goal in
@@ -9,7 +9,7 @@ read differently:
   second  K_h, from z01 = <K_h, Q_goal>, by a straight line whose weights may depend on z10, which the first step has made
           known. Novel pairs need the goal's K, so this step is necessary.
 Each step has a noise ratio rho (zscale_proxy.pooling's read-out: the pseudo-inverse of the cells' slopes), a usable share
-u = 1 / (1 + rho) and a need d_E / u; the larger need binds. Result (11-15) against the truth1 runs (seed 0, 8,000 episodes):
+u = 1 / (1 + rho) and a need d_E / u; the larger need binds. Result against the truth1 runs (seed 0, 8,000 episodes):
   d_E 30   need 102 partners, |S| >= 113   runs: chance up to |S| 100, transfer from 125
   d_E 90   need 149 partners, |S| >= 165   runs: .19-.23 up to |S| 125, .38 from 250 (150 and 200 were not run)
   d_E 10   need far above 1000             runs: chance at every |S|

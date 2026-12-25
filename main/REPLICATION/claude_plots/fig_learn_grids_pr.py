@@ -1,7 +1,5 @@
 """fig_learn_grids_pr.png: fig_learn_grids' belief grids coloured by the state's effective dimension next to the same grids
-coloured by Factorization Regret (John 11-13: "can you tell me if theres a within episode correlation between FR and
-effective dim throughout training?", then "like for our grid through training figure, if we color the Scatterpoints by
-PR, does it match FR?").
+coloured by Factorization Regret.
 
 Rows: Trained RNN by FR, by effective dimension; ESN the same. Each point is one realization r = (r_1, r_2), placed as
 in fig_learn_grids (the network's posterior means at T = 30, 50 test environments x 24 trajectories per realization).
@@ -11,20 +9,20 @@ checkpoint's k-th PC), mean over the realization's 100 probe trajectories (50 en
 networks (no per-column scaling). Bottom: Spearman rho over the 100 realizations between effective dimension and FR
 (the probes' FR_T, both variables averaged) at all 114 checkpoints; dashed: the partial rho given the realization's
 distance from the grid centre max(|r_1 - 4.5|, |r_2 - 4.5|), which sets FR (rho .96; border 5.9 vs interior 1.4 nats).
-RESULTS (11-13): Trained rho -.21 (100) / -.59 (300) / -.54 (800) / -.78 (2,000) / -.81 (5,000 and 40k): effective
-dimension LOWEST where FR is highest; given the distance ~0 until 800 (+.01 / +.09), -.27 to -.31 from 2,000; inside
-the border alone -.2 to -.27 late; it also falls with the state's size (rho with |u_T| -.78 to -.87). ESN: its effective
-dimension varies little across realizations (9.8-11.6 at 40k) and rises with FR (+.22 -> +.61), +.1 to +.27 given the
-distance. Within episodes (John's first question; not drawn): per probe, Pearson r over the 30 steps of effdim_u and
-FR_t, then the mean over probes: Trained -.14 to +.05, ESN +.33 to +.35, each equal to the r with ANOTHER episode's FR
-(the shared time course only); with each step's mean over probes removed from both: Trained -.05 to 0, ESN 0 to +.05
-(300 / 800 / 2,000 / 5,000 / 40k training episodes). usage:  python fig_learn_grids_pr.py"""
+RESULTS: Trained rho -.21 (100) / -.59 (300) / -.54 (800) / -.78 (2,000) / -.81 (5,000 and 40k): effective dimension
+LOWEST where FR is highest; given the distance ~0 until 800 (+.01 / +.09), -.27 to -.31 from 2,000; inside the border
+alone -.2 to -.27 late; it also falls with the state's size (rho with |u_T| -.78 to -.87). ESN: its effective dimension
+varies little across realizations (9.8-11.6 at 40k) and rises with FR (+.22 -> +.61), +.1 to +.27 given the distance.
+Within episodes (not drawn): per probe, Pearson r over the 30 steps of effdim_u and FR_t, then the mean over probes:
+Trained -.14 to +.05, ESN +.33 to +.35, each equal to the r with ANOTHER episode's FR (the shared time course only);
+with each step's mean over probes removed from both: Trained -.05 to 0, ESN 0 to +.05 (300 / 800 / 2,000 / 5,000 / 40k
+training episodes). usage:  python fig_learn_grids_pr.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")

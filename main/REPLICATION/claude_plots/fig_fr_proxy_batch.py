@@ -1,6 +1,4 @@
 """Batch 8,000 vs 80,000: does a 10x larger batch make the Trained-vs-ESN divergence track FR in fewer updates?
-(John 11-18: "i'm wondering if we could see the growth in R^2 within 10 episodes if we trained with a massive
-batch?";: "run the 100 episode at batch 80K, though also save all of the first 10 episodes")
 
 Data (fig_fr_proxy_training.py caches, all on the probes' 50 environments x 5,000 trajectories, T = 30):
     batch  8,000  fr_proxy_training_{dense,big,ext}.npz: the training-dynamics pair, episodes 5-2,000
@@ -24,10 +22,10 @@ update; 10 batches): per update the count curve matches (R^2 .49 at 8 updates, d
 So fresh data helps the FR link a little, but 1% of the data gets most of the way per update. The lr 0.1, batch
 100,000 run never learned (Trained RNN accuracy .100 at 100 episodes, logits to 350 per step, divergence median 614 nats)
 and is not drawn.
-ONE batch of 100,000 with 100 updates (slices of 20,000; John 11-18 "Lets do 100 updates with the 100K batch"): per update
-the same curves again: R^2 with FR .059 / .056 / .038 at 16 / 32 / 64 updates (fresh batches of 8,000: .059 / .060 /
-.038), with the count .59 / .62 / .36 (.51 / .64 / .35); at 100 updates FR .056, count .19. Within the first 100
-updates, neither more data per update nor fresh data changes anything: the number of updates sets the pace.
+ONE batch of 100,000 with 100 updates (slices of 20,000): per update the same curves again: R^2 with FR .059 / .056 / .038
+at 16 / 32 / 64 updates (fresh batches of 8,000: .059 / .060 / .038), with the count .59 / .62 / .36 (.51 / .64 / .35); at
+100 updates FR .056, count .19. Within the first 100 updates, neither more data per update nor fresh data changes
+anything: the number of updates sets the pace.
 ONE batch of 20,000 x 2,000 updates (--onebatch -> fig_fr_proxy_onebatch.png; slices of 10,000): the Trained RNN
 memorises it (accuracy on that batch .63 / .73 / .75 at 400 / 800 / 1,600 updates, Joint .78) while on a second batch
 of 20,000 it stays at .24 from ~200 updates (fresh-data run on that batch: .29 / .46 / .65); R^2 with FR on held-out
@@ -73,7 +71,7 @@ def main():
     apply_fig_style()
     plt.rcParams.update({"axes.labelsize": 12, "xtick.labelsize": 11, "ytick.labelsize": 11})
     # (label, batch, curves, line style, x = updates?, updates per batch); the lr 0.1 run (batch100k_lr1e-1) is left out:
-    # it never learned (accuracy .100 at 100 episodes; John 11-18: "we dont need to compare without learning")
+    # it never learned (accuracy .100 at 100 episodes)
     runs = [("8,000, 1 update per batch", 8000, r2_curves([DENSE_CACHE, BIG_CACHE, EXT_CACHE], 2000), "-", False, 1)]
     for lab, batch, cache, ls, is_u, k in (("80,000, 1 update per batch", 80000, B80K_CACHE, (0, (4, 1.5)), False, 1),
                                            ("8,000, 100 updates per batch", 8000, K100_CACHE, (0, (1, 1)), True, 100),
@@ -120,10 +118,10 @@ def main():
 
 
 def one_batch():
-    """fig_fr_proxy_onebatch.png (John 11-18: one 20K batch, 2K updates; "i dont see the single batch curves in the first
-    panel" -> one colour per run, one panel per measure): R^2 with FR, R^2 with the count, and the Trained RNN's goal
-    accuracy on the fixed batch's training batch vs a second batch, per update; fresh batches of 8,000 (one update each)
-    vs ONE fixed batch (20,000 x 2,000 updates; 100,000 x 100 updates)"""
+    """fig_fr_proxy_onebatch.png (one 20K batch, 2K updates; one colour per run, one panel per measure): R^2 with FR, R^2
+    with the count, and the Trained RNN's goal accuracy on the fixed batch's training batch vs a second batch, per
+    update; fresh batches of 8,000 (one update each) vs ONE fixed batch (20,000 x 2,000 updates; 100,000 x 100
+    updates)"""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt

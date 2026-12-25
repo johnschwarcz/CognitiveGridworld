@@ -1,25 +1,24 @@
-"""Where on the grid each measure is high, step by step (27 Oct 2026; John on the measures movie: "the effective dim
-moves from external to internal, and the delta W energy is so strong at the corners before relaxing")
+"""Where on the grid each measure is high, step by step
 -> main/REPLICATION/figure_bin/fig1c_measures_rings.png
 
 Panels (3 x 3, as the movie): one measure each, the Trained RNN's, on the alias scan (39 environments x 5,000 streams,
-each cell's mean over its 50 streams; the data line at the top says so, John 10-28). Heat map: rows, the cells grouped
-by their distance from the grid's border, min(r_g, r_c, 9 - r_g, 9 - r_c): the four corners, the rest of the edge (32
-cells), rings 1, 2, 3 (28, 20, 12 cells) and the centre (4 cells); columns, step t; colour, the cells' mean percentile
-(each cell's mean measure ranked among its environment's 100 cells at that step; the movies showed these ranks until
-10-28, now raw values), mean over the group's cells and the 39 environments: 0.5 = no preference for the group. Viridis:
-bright = more. Data: plot_fig1c_measures_movie.data(). Two more rows (John 10-28): the settled and the unsettled
-particles (posterior means within 0.15 cells of a lattice node / farther than 0.35, as plot_fig1c_measures_settled),
-their mean percentile among their environment's 5,000 streams at that step, mean over the environments.
+each cell's mean over its 50 streams; the data line at the top says so). Heat map: rows, the cells grouped by their
+distance from the grid's border, min(r_g, r_c, 9 - r_g, 9 - r_c): the four corners, the rest of the edge (32 cells),
+rings 1, 2, 3 (28, 20, 12 cells) and the centre (4 cells); columns, step t; colour, the cells' mean percentile (each
+cell's mean measure ranked among its environment's 100 cells at that step; the movies showed these ranks until 10-28,
+now raw values), mean over the group's cells and the 39 environments: 0.5 = no preference for the group. Viridis: bright
+= more. Data: plot_fig1c_measures_movie.data(). Two more rows: the settled and the unsettled particles (posterior means
+within 0.15 cells of a lattice node / farther than 0.35, as plot_fig1c_measures_settled), their mean percentile among
+their environment's 5,000 streams at that step, mean over the environments.
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_fig1c_measures_rings.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402

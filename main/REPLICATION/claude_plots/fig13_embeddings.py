@@ -1,6 +1,4 @@
-"""What do embeddings learned through the Classifier lack? (John 11-11: "Can you see any differences in the properties of
-the learned embeddings or Z? Can the generator use the embeddings learned by the classifier or are they not useful for
-generation?")
+"""What do embeddings learned through the Classifier lack?
 
 Fig 13's 60k batch (lr 1e-4): oracle Generator route gen60k, oracle Classifier route clf60k, the RCC rcc60k (original
 feedback, Generator route), original feedback Classifier route rccclf60k; seeds 0-1 at 60,000 episodes (checkpoints
@@ -22,7 +20,7 @@ k = 10, fit on the training environments, scored on the novel ones):
     PR(Z)                  participation ratio of the learned Z across environments (10 numbers)
 R^2 = 1 - SSE / SST over the 100 table entries and the channels (SST around the training mean).
 
-RESULT 11-11 13:10 (novel environments):
+RESULT 11-11 (novel environments):
     own Z_o -> table_o, shared decoder   Generator route .99 / .99 (oracle), .98 / .98 (RCC); Classifier route -.11 / -.05
                                          (oracle), -.11 / -.05 (original)
     best single channel per table        Classifier route .98 (oracle, both seeds), .96 (original): the SAME quality of
@@ -39,14 +37,14 @@ gradient the embeddings encode each channel's likelihood as well as with it, but
 not a generative model; the Generator trained on them stays at its starting plateau (gen_loss .356, plug-in .13) for
 all 60,000 episodes.
 
-11-11 13:45, learned Z against the true Z (fig13_z_vs_truth.png; novel environments, codes matched to their channel):
+11-11, learned Z against the true Z (fig13_z_vs_truth.png; novel environments, codes matched to their channel):
     distribution   SD .182 / .191 / .184 / .189 (gen / clf / rcc / rccclf) vs true .181; tails |Z| > .5 .004-.006 vs .004
     Generator route   learned Z = the true Z with its two numbers swapped and sign-flipped: r = -.999 (oracle), -.998
                       (RCC); swapping the two numbers (with the table transposed) leaves the likelihood exactly unchanged
-    Classifier route  (13:45 reading "NOT a copy, a strongly nonlinear re-encoding" was WRONG: an artifact of pooling the
-                      channels.) Per channel it IS an exact linear copy (R^2 .996), learned = true x A_o with A_o a sign
-                      flip and / or swap, but a DIFFERENT A_o per channel (oracle s0: -id, +id, -swap, -id, +id; original
-                      s1: -swap, -id, +swap, -id, -swap), while the Generator route uses -swap in every channel. Pooled over
+    Classifier route  (an earlier reading, "NOT a copy, a strongly nonlinear re-encoding", was WRONG: an artifact of pooling
+                      the channels.) Per channel it IS an exact linear copy (R^2 .996), learned = true x A_o with A_o a sign
+                      flip and / or swap, but a DIFFERENT A_o per channel (oracle s0: -id, +id, -swap, -id, +id; original s1:
+                      -swap, -id, +swap, -id, -swap), while the Generator route uses -swap in every channel. Pooled over
                       channels the frames cancel (linear R^2 .04). A decoder per channel reads the true Z (k-NN .994) and any
                       new table built from it (sin -> cos, reversal 1 - p, offset sin + 1, sin 2x: .94-.98); one decoder
                       shared by the channels does not (.43-.47). The table is unchanged by (Z1, Z2) -> (Z1 +- 1/2, Z2 +- 1/2)
@@ -181,12 +179,11 @@ def frame_name(A):
 
 
 def z_figure():
-    """fig13_z_vs_truth.png (John 11-11: "a colorcoded Z_1 (x-axis) Z_2 (y-axis) for the True, Generator learned and
-    classifier learned"): rows true Z / Generator-route code / Classifier-route code (oracle feedback, seed 0), one column
-    per observation channel; each point = one novel environment, coloured by its TRUE Z of that channel (hue = angle,
-    saturation = distance from 0), the same colour in all three rows. A learned row that repeats the true row's colour
-    wheel, rotated or mirrored, is a linear copy of the truth; the title names the copy (learned = true x A) and the
-    model slot the code sits in"""
+    """fig13_z_vs_truth.png: rows true Z / Generator-route code / Classifier-route code (oracle feedback, seed 0), one
+    column per observation channel; each point = one novel environment, coloured by its TRUE Z of that channel (hue =
+    angle, saturation = distance from 0), the same colour in all three rows. A learned row that repeats the true row's
+    colour wheel, rotated or mirrored, is a linear copy of the truth; the title names the copy (learned = true x A) and
+    the model slot the code sits in"""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt

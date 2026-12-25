@@ -11,7 +11,7 @@ first; the answers and the splitting of near beliefs are half-way to Bayes befor
   d-f gap fraction per measure and crossings (td_tt_timeline; every definition there)
 The family order is an ordered sequence, not two clusters (td_tt_timeline): the additive c50 test is 1,000 of 1,000 paired
 resamples, the families interleave at f = .25, and on a log scale the separation shrinks (paired test .47-.85).
-Run: MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/fig_main_1_two_waves.py"""
+Run: MPLBACKEND=Agg python main/REPLICATION/claude_plots/fig_main_1_two_waves.py"""
 from fig_main_common import *                                                     # noqa: F403
 import matplotlib.patheffects as pe                                               # noqa: E402
 import matplotlib.transforms as mtr                                               # noqa: E402

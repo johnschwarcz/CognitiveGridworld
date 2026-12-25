@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Non-interactive helpers for the ELSC Slurm cluster (ssh alias elsc-cluster), safe to drive from a phone session: every
-# call is BatchMode (never waits for a password), quiet (no login banner), gives up after 20 s if the cluster is down and
-# after 2 min if a remote command hangs.
+# Non-interactive helpers for the ELSC Slurm cluster (ssh alias elsc-cluster), safe to call from a script: every call is
+# BatchMode (never waits for a password), quiet (no login banner), gives up after 20 s if the cluster is down and after
+# 2 min if a remote command hangs.
 #
 #   cluster.sh status                  per job name: running / pending tasks, GPUs and CPUs in use, why tasks pend
 #   cluster.sh watch [-i SEC] ID...    one line per change in the jobs' state counts (array, task or raw job IDs);
@@ -17,9 +17,8 @@
 #                                      main/DATA/experimental/cluster_runs), keeping SRC's path below DEST (a /./ in SRC
 #                                      keeps only the part after it); refuses more than 5 GB without -f
 #
-# Anything else: ssh elsc-cluster '...'. To be told when jobs end, run `cluster.sh watch ID` as a background task: its
-# exit wakes the session, which can then send a phone notification. Pushing into ~/cgw changes the code that queued
-# jobs start with.
+# Anything else: ssh elsc-cluster '...'. To be told when jobs end, run `cluster.sh watch ID` in the background: it exits
+# once none is queued. Pushing into ~/cgw changes the code that queued jobs start with.
 set -uo pipefail
 
 HOST=${CLUSTER_HOST:-elsc-cluster}

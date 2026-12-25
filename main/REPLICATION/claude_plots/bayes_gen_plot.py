@@ -1,12 +1,12 @@
-"""Figure (John 11-09): the Generator and embeddings trained on an observer's answers, by |S|, in the format of Fig 12's
-"Overlaid learning curves" (compare_RL_state_num.py): rows = training / novel environments, x = |S|, one curve per training
-stage, one column per source of the answers:
+"""Figure: the Generator and embeddings trained on an observer's answers, by |S|, in the format of Fig 12's "Overlaid
+learning curves" (compare_RL_state_num.py): rows = training / novel environments, x = |S|, one curve per training stage,
+one column per source of the answers:
   True answers             both variables' true realizations, every answer right (oracle mode's Generator input)
   Joint's answers          sampled from the Bayes posterior's marginals at T (right .69 of the time)
   Naive's answers          sampled from the factorized observer's marginals at T (right .40 of the time)
-  True answer, goal only   (John 11-09: "only provide the generator with a single variable's realization") the goal's true
-                           realization alone; the contextual variable's sample embedding and confidence are zeroed, so the
-                           Generator can learn only the marginal likelihood P(o | r_g). Its ceiling is Naive Bayes.
+  True answer, goal only the goal's true realization alone; the contextual variable's sample embedding and confidence are
+                           zeroed, so the Generator can learn only the marginal likelihood P(o | r_g). Its ceiling is Naive
+                           Bayes.
   Network's answers (RCC)  the RCC at the main-text protocol (train_cluster_runs.py rcc_rl_S{S}_s0: batch 20,000, lr 1e-4,
                            30,000 episodes, 20,000 episodes per test, novel environments only); drawn once runs exist at
                            MIN_S values of |S| (11-10: only |S| 400 has run)
@@ -24,7 +24,7 @@ One seed per |S|, d_E = 30; every test is 10,000 episodes (random variable pairs
 Naive Bayes with the true likelihood (mean over all tests). The first Joint / Naive runs (tests every 500) are in
 DATA/experimental/bayes_gen/jsonl_every500/.
 
-Novel environments, last test (11-10 05:00; all / low-FR / high-FR cells):
+Novel environments, last test (11-10; all / low-FR / high-FR cells):
   threshold: True and Joint's answers transfer from |S| 100 (.61 / .59; 125: .71 / .68), Naive's and goal only from 125
   (.48 / .30); below it every source is at chance (.07-.13) although training environments are learned (True .74 / .67 /
   .58, Joint's .73 / .65 / .51, Naive's .52 / .49 / .42, goal only .41 / .40 / .36 at |S| 25 / 50 / 75).

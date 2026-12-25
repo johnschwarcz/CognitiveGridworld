@@ -1,25 +1,23 @@
-"""Two lean figures of the neural / mechanistic results through training (John 11-02, on td_tt_mechanism.png,
-td_tt_neural*.png, td_tt_replication.png, td_tt_memory_events.png: "there is just a lot going on ... Let's try to
-compress the neural and mechanistic results into clear visualizations that show the processes happening, without all
-the noise"; "Swaps and lesions are also very overwhelming").
+"""Two lean figures of the neural / mechanistic results through training (compressing td_tt_mechanism.png,
+td_tt_neural*.png, td_tt_replication.png and td_tt_memory_events.png into a few clear visualizations).
 -> main/REPLICATION/figure_bin/td_tt_processes.png    figure_processes(): what changes inside the Trained RNN as it
                                                        learns (6 panels, one shared training-episode axis)
    main/REPLICATION/figure_bin/td_tt_mechanisms.png   figure_mechanisms(): what each mechanism test shows (4 panels)
    numbers()   every drawn value with its source (and the built-in reproduction checks)
-Supersedes the synthesis figure td_tt_mechanism.png (deleted 11-02, John agreed it can be ignored; td_tt_mechanism.py
-itself is left unchanged and would re-create it if run).
-Labels round (11-02, after the independent check: FIXABLE, every drawn number correct): titles, suptitles, legends,
-footnotes and this docstring restated within the source modules' scopes ('depend on', not 'use', memory; no tie of the
-memory horizon to passing naive; 'shrinks on average', not 'never expands'; transient amplification, not 'the state
-grows'; tau_1 94-111 at the end; the lesion's overlapping early intervals no longer ordered; the swaps claim scoped to
-the drawn classes; 'separate more after', not 'split by', entangled observations); panel d of the first figure draws
-every stored lag (1, 2, 5, 10, 20) instead of lag 20 alone (John: never handpick a lag); the count-code band's end is
-read from the count-preserving growth (the same 100 episodes as before); no other drawn value changed.
-Panel f round (11-03): panel f of the first figure draws td_tt_chaos_ent's verified headline, the one-step expansion
-log rho(J_t) by entanglement fifth (it replaces the flip's growth g_t by fifth, which showed only 'shrinks on average');
-its title, the suptitle's (f) clause (the suptitle's line break moved so that it fits; the other clauses verbatim) and
-the footnote's f lines (one line more; the footnote sits .06 in lower to keep clear of the x labels) follow from it;
-nothing else in either figure changed.
+Supersedes the synthesis figure td_tt_mechanism.png (td_tt_mechanism.py itself is left unchanged and would re-create
+it if run).
+Labels round (11-02, after the independent check; every drawn number correct): titles, suptitles, legends, footnotes and
+this docstring restated within the source modules' scopes ('depend on', not 'use', memory; no tie of the memory horizon
+to passing naive; 'shrinks on average', not 'never expands'; transient amplification, not 'the state grows'; tau_1
+94-111 at the end; the lesion's overlapping early intervals no longer ordered; the swaps claim scoped to the drawn
+classes; 'separate more after', not 'split by', entangled observations); panel d of the first figure draws every stored
+lag (1, 2, 5, 10, 20) instead of lag 20 alone; the count-code band's end is read from the count-preserving growth (the
+same 100 episodes as before); no other drawn value changed.
+Panel f round: panel f of the first figure draws td_tt_chaos_ent's verified headline, the one-step expansion log
+rho(J_t) by entanglement fifth (it replaces the flip's growth g_t by fifth, which showed only 'shrinks on average'); its
+title, the suptitle's (f) clause (the suptitle's line break moved so that it fits; the other clauses verbatim) and the
+footnote's f lines (one line more; the footnote sits .06 in lower to keep clear of the x labels) follow from it; nothing
+else in either figure changed.
 
 Nothing new is measured here. Every drawn series is recomputed at run time from the caches of the verified modules,
 with their own functions (their docstrings are the record: definitions, checks, caveats, failed hypotheses):
@@ -62,17 +60,17 @@ td_tt_processes.png
   c  within-episode speed: the first step t (linear between steps) at which the uncut network's goal accuracy at
      step t reaches Bayes's at step 5 (.424); Bayes = 5 by definition; never within 30 steps before 800 (the bar at
      the top); Trained RNN only (the ESN's is not in td_tt_memcuts' record).
-  d  a flipped observation's growing effect: chi(s + lag, s) - chi(s, s) at every stored lag (1, 2, 5, 10, 20; John:
-     never handpick a lag), chi = Hilbert distance d_H between the intact and flipped marginal beliefs (mean of 2
-     variables), one of 5 observations flipped at s = 1, 3, 5, 10. Trained RNN: one viridis line per lag with its
-     5-95% band (as td_tt_chaos_sweep e); ESN: thin orange lines at the same lags, no bands (its rise grows with the
-     lag at all 114 checkpoints, so lag 20 is its top line). Bayes's rise +.064 / +.100 / +.153 / +.191 / +.236 at
-     lags 1 / 2 / 5 / 10 / 20 (drawn: lag 20, its largest; the others in the footnote), naive 0 (exact, same flips).
-     Shaded: td_tt_flips' early count code (the response follows how many of the 5 observations are 1): darker = on
-     (count-preserving 2-bit flips grow < .1 of count-changing ones: 20, 40), lighter = switching off until the
-     count-preserving growth is within a tenth of the count-changing growth (100: +1.894 vs +1.998); the same window
-     as td_tt_flips' 'switches off between 40 and 100 episodes', which is read from the count-preserving growth, not
-     from the count-code index (that also measures a partial count dependence).
+  d  a flipped observation's growing effect: chi(s + lag, s) - chi(s, s) at every stored lag (1, 2, 5, 10, 20), chi =
+     Hilbert distance d_H between the intact and flipped marginal beliefs (mean of 2 variables), one of 5 observations
+     flipped at s = 1, 3, 5, 10. Trained RNN: one viridis line per lag with its 5-95% band (as td_tt_chaos_sweep e);
+     ESN: thin orange lines at the same lags, no bands (its rise grows with the lag at all 114 checkpoints, so lag 20
+     is its top line). Bayes's rise +.064 / +.100 / +.153 / +.191 / +.236 at lags 1 / 2 / 5 / 10 / 20 (drawn: lag 20,
+     its largest; the others in the footnote), naive 0 (exact, same flips). Shaded: td_tt_flips' early count code (the
+     response follows how many of the 5 observations are 1): darker = on (count-preserving 2-bit flips grow < .1 of
+     count-changing ones: 20, 40), lighter = switching off until the count-preserving growth is within a tenth of the
+     count-changing growth (100: +1.894 vs +1.998); the same window as td_tt_flips' 'switches off between 40 and 100
+     episodes', which is read from the count-preserving growth, not from the count-code index (that also measures a
+     partial count dependence).
   e  tau_1 = -1/lambda_1, the networks' (u, c) state's asymptotic decay time when driven beyond the 30 trained steps
      (lambda_1: Trained RNN 1,500-step QR estimate, mean of 4 frames, band = union of the frames' bands; ESN 300-step
      estimate); every lambda_1 < 0: never chaotic; Bayes and naive never decay (all exponents exactly 0 in log
@@ -213,7 +211,7 @@ CHECKS: numbers() reproduces every quoted number from the caches, except the td_
 
 Run from the repository root (CPU only, ~1 min; nothing is written except the two PNGs):
     CUDA_VISIBLE_DEVICES= MPLBACKEND=Agg PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 \\
-        OPENBLAS_NUM_THREADS=2 /home/johns/anaconda3/envs/eureka/bin/python \\
+        OPENBLAS_NUM_THREADS=2 python \\
         main/REPLICATION/claude_plots/td_tt_processes.py [numbers] [figure]"""
 import os
 import sys
@@ -221,7 +219,7 @@ import warnings
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")         # CPU only: every series is read from caches

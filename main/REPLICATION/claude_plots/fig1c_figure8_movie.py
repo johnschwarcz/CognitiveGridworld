@@ -1,5 +1,4 @@
-"""The figure 8 over time: fig1c_figure8_learning.png as a movie (29 Oct 2026; John: "Can you see what you wanted to
-show in animated gifs?")
+"""The figure 8 over time: fig1c_figure8_learning.png as a movie
 -> main/REPLICATION/figure_bin/fig1c_movie_figure8_learning.gif   movie_surface() (default)
 
 movie_surface(): the wrap of fig1c_figure8_learning (every Optimal belief from step 8 on, >= 30 visits, 0.25 spacing),
@@ -14,15 +13,13 @@ bridges deepens (b orange) while the narrowing fades (c pale): the time course o
 fig1c_figure8_learning's docstring (activity lower only at steps 2 - 7; cancellation growing with step and with how
 long the split lasts).
 
-movie_processes() -> fig1c_movie_figure8_processes.gif (John 29 Oct: "show the other relevant measures, like error and
-effective dim etc. ... in particle form ... can we conclude that the wormhole corner splitting and entanglement
-representation unfolding are different processes? Or the same process at different steps (early vs late)"): the
-beliefs as particles in the evidence geometry (grey: Q_BACK streams per cell), with two rows of coloured particles from
-Q_POOL streams per cell: top, beliefs split across a wormhole (|Cov| > 8); bottom, the top-3% most entangled steps of
-their environment and step (not wormholes); columns: which beliefs, then each one's own value (raw, minus typical; no
-averaging) of the RNN's error vs the Optimal, its update's size, the update's pieces (cross-band share), credit
-coherence, activity effective dimension and turn; PuOr, purple above typical, orange below (matplotlib's PuOr runs
-orange at 0 to purple at 1; the first test used PuOr_r and inverted the legend, caught on the test frame).
+movie_processes() -> fig1c_movie_figure8_processes.gif: the beliefs as particles in the evidence geometry (grey: Q_BACK
+streams per cell), with two rows of coloured particles from Q_POOL streams per cell: top, beliefs split across a
+wormhole (|Cov| > 8); bottom, the top-3% most entangled steps of their environment and step (not wormholes); columns:
+which beliefs, then each one's own value (raw, minus typical; no averaging) of the RNN's error vs the Optimal, its
+update's size, the update's pieces (cross-band share), credit coherence, activity effective dimension and turn; PuOr,
+purple above typical, orange below (matplotlib's PuOr runs orange at 0 to purple at 1; the first test used PuOr_r and
+inverted the legend, caught on the test frame).
 Measured 29 Oct (stream-steps, minus typical; wormhole splits vs top-10% entangled steps that are not wormholes):
 - Steps 8 - 30: error +0.62 vs +0.02 (log10); update size +0.72 vs +0.06; cross-band share -0.83 vs +0.32; coherence
   -0.03 vs +0.12; activity dimension -0.06 vs +1.95; turn +0.03 vs +0.11; FR +0.26 vs +0.03 [the symmetric FR of
@@ -66,7 +63,7 @@ found; draw order is random (strong colours are not put on top). Timing: Catmull
 step at FPS frames per second, a 1.2 s hold at the end; the camera swings +-SWING degrees around the wrap figure's view.
 Numbers behind the effect: fig1c_figure8_learning.py's docstring (verified 29 Oct).
 Run from the repository root (about 10 - 20 min; TEST=4,11 renders those steps as PNGs into TEST_DIR instead):
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/fig1c_figure8_movie.py \\
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/fig1c_figure8_movie.py \\
         [surface|processes|particles|particles_raw]"""
 import os
 import sys
@@ -74,7 +71,7 @@ import warnings
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402
@@ -398,8 +395,7 @@ def movie_surface():
 
 
 # ═══════════════════════════════════════════════════════════════════
-# Particles with every measure (John 29 Oct: "show the other relevant measures, like error and effective dim etc.
-# ... in particle form")
+# Particles with every measure
 # ═══════════════════════════════════════════════════════════════════
 
 P_STREAMS = 4                                                                     # particles drawn per cell
@@ -558,10 +554,7 @@ def movie_particles():
 
 
 # ═══════════════════════════════════════════════════════════════════
-# The two processes as particles (John 29 Oct: "show the other relevant measures, like error and effective dim etc.
-# ... in particle form ... can we conclude that the wormhole corner splitting and entanglement representation
-# unfolding are different processes? Or the same process at different steps")
-# ═══════════════════════════════════════════════════════════════════
+# The two processes as particles ═══════════════════════════════════════════════════════════════════
 
 Q_POOL, Q_BACK = 10, 3                                                            # streams per cell: coloured / grey
 Q_ENT = .97                                                                       # entangled: top 3% of env x step

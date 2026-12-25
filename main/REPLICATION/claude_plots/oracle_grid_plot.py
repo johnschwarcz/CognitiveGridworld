@@ -1,7 +1,7 @@
-"""Generalization vs memorization against |S| and the embedding dimension d_E, for every source of the Generator's answers
-(John 11-08/09; heat maps, John 11-09 21:40; all agents over a larger range, John 11-09 22:40): one row per agent, left =
-training environments, right = novel environments; x = |S|, y = d_E, colour and number = accuracy at T = 30 at the end of
-training. Grey cells have no finished run (not run, or still running: the figure fills in as runs finish).
+"""Generalization vs memorization against |S| and the embedding dimension d_E, for every source of the Generator's
+answers: one row per agent, left = training environments, right = novel environments; x = |S|, y = d_E, colour and number
+= accuracy at T = 30 at the end of training. Grey cells have no finished run (not run, or still running: the figure fills
+in as runs finish).
 
 Rows
   True answers / Joint's answers / Naive's answers / True answer, goal only
@@ -13,23 +13,23 @@ Rows
       train_cluster_runs.py oracle_S{S}_d{d} (oracle mode at Fig 13's settings: batch 10,000, lr 1e-3, 10,000 episodes;
       d_E = KQ_dim, which also sets the network's embedding size). Accuracy = the Classifier's own: novel = the run's last
       test (10,000 episodes), training = the last training batch before it (train_acc_through_training of the saved run,
-      pulled as small arrays by ~/cgw/tools/extract_acc.py).
+      pulled as small arrays).
 One seed per cell.
 
-RCC with oracle feedback, 11-09 22:15 (all 12 cells; final test, training / novel):
+RCC with oracle feedback, 11-09 (all 12 cells; final test, training / novel):
   d_E 10   |S| 100 .65 / .10   250 .30 / .10   500 .14 / .10   1000 .11 / .10
   d_E 30        .71 / .54       .71 / .69       .70 / .69        .70 / .69
   d_E 90        .69 / .26       .67 / .67       .66 / .66        .65 / .64
 
-11-11 11:20, fine grid complete (Generator rows, |S| 25-1000 x d_E 10 / 30 / 90; "both true" row and |S| 150 / 200 not
-drawn, John 11-10): novel-environment transfer from |S| 100-125 at d_E 30 (Joint answers .59 / .68), from 250 at d_E 90
-(.66; .39 at 125), never at d_E 10 (.08-.11, and training accuracy falls .57 -> .11 with |S|). Naive answers / goal only
-follow the same pattern at their plateaus (.48-.52 / .37-.39). Larger d_E needs more variables before it generalizes.
+11-11, fine grid complete (Generator rows, |S| 25-1000 x d_E 10 / 30 / 90; "both true" row and |S| 150 / 200 not drawn):
+novel-environment transfer from |S| 100-125 at d_E 30 (Joint answers .59 / .68), from 250 at d_E 90 (.66; .39 at 125),
+never at d_E 10 (.08-.11, and training accuracy falls .57 -> .11 with |S|). Naive answers / goal only follow the same
+pattern at their plateaus (.48-.52 / .37-.39). Larger d_E needs more variables before it generalizes.
 
-11-12 23:00, d_E 20 added (John 11-12 12:25): RCC |S| 25-100 (local GPU, tasks 213-216) memorize (training .66-.72) and do
-not transfer (novel .10-.12), like d_E 30 below |S| 100; |S| 125-1000 at d_E 20 queued (cluster 66678029_6-7). Generator
-rows at d_E 20 are irregular with one seed: Joint's answers transfer at |S| 250 / 500 (.69 / .71) but not 1000 (training
-.24, novel .10); Naive's at 500 / 1000 only; goal only never (.09-.12).
+11-12, d_E 20 added: RCC |S| 25-100 (local GPU, tasks 213-216) memorize (training .66-.72) and do not transfer (novel
+.10-.12), like d_E 30 below |S| 100; |S| 125-1000 at d_E 20 queued (cluster 66678029_6-7). Generator rows at d_E 20 are
+irregular with one seed: Joint's answers transfer at |S| 250 / 500 (.69 / .71) but not 1000 (training .24, novel .10);
+Naive's at 500 / 1000 only; goal only never (.09-.12).
 
     python oracle_grid_plot.py [--pull]
 """
@@ -44,9 +44,9 @@ EXP = os.path.join(ROOT, "main", "DATA", "experimental")
 LOGS = os.path.join(EXP, "cluster_runs", "jsonl")
 ACC = os.path.join(EXP, "cluster_runs", "acc_through_training.npz")
 BAYES_LOGS = os.path.join(EXP, "bayes_gen", "jsonl")
-DIMS = (10, 20, 30, 90)      # 20 added 11-12 (John)
+DIMS = (10, 20, 30, 90)      # 20 added 11-12
 AGENTS = (("Joint's answers", "joint"), ("Naive's answers", "naive"), ("True answer, goal only", "truth1"))
-DROP_S = (150, 200)            # John 11-10: no "both true" row, no |S| 150 / 200 (their runs stay on disk, not drawn)
+DROP_S = (150, 200)            # no "both true" row, no |S| 150 / 200 (their runs stay on disk, not drawn)
 
 
 def pull():

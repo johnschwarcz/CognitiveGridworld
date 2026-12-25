@@ -1,23 +1,19 @@
-# Rebuilt 2026-12-17 from the transcripts of the Claude Code session that wrote it ("cluster training", 2026-11-15/16):
-# every Write and Edit replayed in order. The original is on the local branch zscale-exp of the worktree
-# ~/Desktop/cgw_zscale, never pushed and now unreachable. Below this header is the rebuilt file. It is the local GPU queue
-# that trained the Var(z) figure's local runs (runs/bayes_gen/joint_S*_d*_s*_z*.jsonl). It passes --stop-converged to
-# train_bayes_generator.py, which has it again since 12-17 (the worktree's options, rebuilt from the same transcripts and
-# added off by default), so it runs against this repository; the docstring's ZTASKS 307-338 are tasks 339-370 here.
-"""More seeds on the law's border, Generator on Joint Bayes' answers (John 11-15: "it seems like it's just a matter of
-stochasticity, nothing else. Let's just put our compute onto filling out more seeds onto the border of the law (with joint
-Bayes)"). The 16 border cells of ZTASKS 307-338 (per world, the last tested |S| below the law's threshold and the first at
-or above it) have seeds 0-3 on the cluster; this queue adds seeds 4, 5, ... on the local GPUs, two runs per GPU, every cell
-once per seed round, cells nearest the threshold (smallest |log lambda|) first. Same runs as the cluster's (label joint,
-sampled observations, 8,000 episodes, batch 10k), except that a transfer stops once converged (--stop-converged: past
-3,000 episodes, >= .3 and < .02 change over 2,000 episodes; failures run all 8,000).
+# The local GPU queue that trained the Var(z) figure's local runs (runs/bayes_gen/joint_S*_d*_s*_z*.jsonl), restored
+# 2026-12-17. It passes --stop-converged to train_bayes_generator.py, an option that is off by default there; the
+# docstring's ZTASKS 307-338 are tasks 339-370 here.
+"""More seeds on the law's border, Generator on Joint Bayes' answers. The 16 border cells of ZTASKS 307-338 (per world, the
+last tested |S| below the law's threshold and the first at or above it) have seeds 0-3 on the cluster; this queue adds seeds
+4, 5, ... on the local GPUs, two runs per GPU, every cell once per seed round, cells nearest the threshold (smallest |log
+lambda|) first. Same runs as the cluster's (label joint, sampled observations, 8,000 episodes, batch 10k), except that a
+transfer stops once converged (--stop-converged: past 3,000 episodes, >= .3 and < .02 change over 2,000 episodes; failures run
+all 8,000).
 
     nohup setsid python joint_border_local.py > runs/bayes_gen/joint_border_local.out 2>&1 &   # from the worktree root
     nohup setsid python joint_border_local.py --ring > runs/bayes_gen/joint_ring_local.out 2>&1 &
     touch runs/STOP_joint_border                                                                 # launch nothing new (either)
---ring (11-16 05:50 ET, once seeds 0-9 of the border cells were done and the GPUs idle): the cells one step further out,
-past the law (and the graded original d_E 90 at |S| 75), which had one to three seeds, filled to ten seeds (0-9, skipping
-those the cluster ran), so that one-seed cells beside the border cannot hide a miss.
+--ring (11-16, once seeds 0-9 of the border cells were done and the GPUs idle): the cells one step further out, past the law
+(and the graded original d_E 90 at |S| 75), which had one to three seeds, filled to ten seeds (0-9, skipping those the cluster
+ran), so that one-seed cells beside the border cannot hide a miss.
 -> runs/bayes_gen/joint_S<S>_d<d>_s<seed>_z<arm>.jsonl (read by zscale_theory_fig.py), stdout in runs/bayes_gen/border_out/.
 """
 import os, sys, time, subprocess

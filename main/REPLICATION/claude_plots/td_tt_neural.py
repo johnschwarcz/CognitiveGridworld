@@ -1,12 +1,9 @@
-"""The neural timeline of the Trained RNN, on the footing of the behavioural one (John 11-02: "Can we identify the
-neural changes that precede [the behavioural developments]? How does the network get to the correct answer before
-learning optimal bayes dynamics? Does it co-occur with changes in effective dimensionality, weight gradients,
-correlations with entanglement, etc? ... Ideally ... a causal account"). Every neural measure is reduced per test
-environment and resampled with the behavioural timeline's shared matrix (td_tt_gap.boot_counts), so each neural crossing
-is paired with each behavioural crossing of td_tt_timeline's tested rows. The ESN is the null, placed on the Trained
-RNN's scale; the slower trained runs (power-1 loss, widths 200 / 100 / 50) test whether a precursor moves with the
-behaviour. See also td_tt_replication for the cross-run results with each run's own behaviour rows (the order on each
-run's clock, matched accuracy, the N100 / N50 natural experiment) and td_tt_credit_lags for the credit at every lag
+"""The neural timeline of the Trained RNN, on the footing of the behavioural one. Every neural measure is reduced per
+test environment and resampled with the behavioural timeline's shared matrix (td_tt_gap.boot_counts), so each neural
+crossing is paired with each behavioural crossing of td_tt_timeline's tested rows. The ESN is the null, placed on the
+Trained RNN's scale; the slower trained runs (power-1 loss, widths 200 / 100 / 50) test whether a precursor moves with
+the behaviour. See also td_tt_replication for the cross-run results with each run's own behaviour rows (the order on
+each run's clock, matched accuracy, the N100 / N50 natural experiment) and td_tt_credit_lags for the credit at every lag
 (r(coherence, entanglement) per lag and cumulated over lags).
 -> main/REPLICATION/figure_bin/td_tt_neural.png         figure(): (a) progress f of every row, Trained RNN (top: the
                                                            behavioural families' mean f), (b) the ESN on the Trained
@@ -230,7 +227,7 @@ printed by numbers().
 
 Run from the repository root (CPU only; at most 4 processes):
     PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 \\
-        /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_neural.py build \\
+        python main/REPLICATION/claude_plots/td_tt_neural.py build \\
         trained echo trained_p1 trained_N200 trained_N100 trained_N50        # ~5 min, one process
     ... td_tt_neural.py replay <run> <part> <nparts>     # ~75 s per checkpoint per process at 2 threads (~1.5 h
                                                          # for trained and echo, 3-4 processes)
@@ -244,7 +241,7 @@ import warnings
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402

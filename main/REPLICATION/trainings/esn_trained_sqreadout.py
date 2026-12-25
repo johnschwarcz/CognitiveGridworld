@@ -1,5 +1,5 @@
-"""The channel-local read-in's read-outs on the trained read-in networks (John 11-14: "Do we have that fancy readout for
-the trained readin versions?"). esn_convex.py scores its fixed reservoirs with soft-target logistic read-outs of
+"""The channel-local read-in's read-outs on the trained read-in networks. esn_convex.py scores its fixed reservoirs with
+soft-target logistic read-outs of
     sum       summed [x; u]           (x = reservoir state, u = the counts and T x Z, esn_convex.feats2)
     sum_sq    summed [x; x^2; u]      (the read-out of the channel-local points in esn_convex.png)
 while esn_trained_readin.py's exact read-out uses the summed states x alone. This refits both feature sets on the saved
@@ -10,12 +10,11 @@ logistic path is esn_convex.logistic_path (same lambdas, standardized features, 
 target), run on the GPU.
     python esn_trained_sqreadout.py <name> [<name> ...]   -> runs/esn_trained_readin/<name>_sq.json
 
-RESULT 11-14 03:43 IST (the 4 saved N 1,000 nets; test accuracy, summed x (the run's exact read-out) / summed [x; u] /
-summed [x; x^2; u]): rho 1.2 .420 / .422 / .427; alpha .03 .406 / .402 / .423; p .006 .400 / .403 / .398; rho 1.5
-.392 / .397 / .396. Squares add <= .02 here, against +.08 for the channel-local fixed read-in (best setting at N 1,000:
-.377 -> .458). So with the SAME squared read-out the channel-local still beats the trained read-in by ~.03; with plain
-summed read-outs the trained read-in wins by ~.03. Not "all the read-out" (my 11-14 claim, corrected the same hour).
-"""
+RESULT 11-14 (the 4 saved N 1,000 nets; test accuracy, summed x (the run's exact read-out) / summed [x; u] / summed [x;
+x^2; u]): rho 1.2 .420 / .422 / .427; alpha .03 .406 / .402 / .423; p .006 .400 / .403 / .398; rho 1.5 .392 / .397 /
+.396. Squares add <= .02 here, against +.08 for the channel-local fixed read-in (best setting at N 1,000: .377 ->
+.458). So with the SAME squared read-out the channel-local still beats the trained read-in by ~.03; with plain summed
+read-outs the trained read-in wins by ~.03. So the difference is not all in the read-out. """
 import os, sys, json, time
 import numpy as np
 import torch

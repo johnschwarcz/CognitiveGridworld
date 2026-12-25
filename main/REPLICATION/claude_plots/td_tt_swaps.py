@@ -1,16 +1,14 @@
 """Which parameter group's change produced each behavioural family's improvement, and in which training window? Exact
-weight swaps between the stored checkpoints of the Trained RNN (John 11-02: link the neural changes to the behavioural
-developments through training, ideally causally - "How does the network get to the correct answer before learning
-optimal bayes dynamics?"; approved experiment (2) of three, weight swaps along training; inference only, no training).
-Fix round (11-02, after the adversarial check): size-matched random controls, read-out split, gate gains, paired
-orderings; the class-level reading of the first version is corrected (FAILED / NULL). Final round (11-02, after the last
-check): four labels restated (the read-out on the answers rows; the read-in / read-out 'concentration'; the read-out's
-held share; W_out's 'direction', now measured by a fixed-norm direction swap, 48 networks), W_ih also set against its
-proportional share, lean figures (John: "Swaps and lesions are also very overwhelming, let me know if there is anything
-significant there"). Labels round (11-02, after the final check; wording and figure text only, no computation or
-stored value changed): the direction swap is fixed-norm, not matched on calibration (finding 11); scopes and exceptions
-added to the SIGNIFICANT / ANSWER wording; black panel titles in td_tt_swaps.png, formula titles in
-td_tt_swaps_alpha.png.
+weight swaps between the stored checkpoints of the Trained RNN (to link the neural changes to the behavioural
+developments through training, ideally causally; experiment (2) of three, weight swaps along training; inference only,
+no training). Fix round (11-02, after the independent check): size-matched random controls, read-out split, gate gains,
+paired orderings; the class-level reading of the first version is corrected (FAILED / NULL). Final round (11-02, after
+the last check): four labels restated (the read-out on the answers rows; the read-in / read-out 'concentration'; the
+read-out's held share; W_out's 'direction', now measured by a fixed-norm direction swap, 48 networks), W_ih also set
+against its proportional share, lean figures. Labels round (11-02, after the final check; wording and figure text only,
+no computation or stored value changed): the direction swap is fixed-norm, not matched on calibration (finding 11);
+scopes and exceptions added to the SIGNIFICANT / ANSWER wording; black panel titles in td_tt_swaps.png, formula titles
+in td_tt_swaps_alpha.png.
 
 SIGNIFICANT (what survived every check). In 800-11,200 training episodes, where the random sets ran, the g (candidate)
 rows' change carries more of the learning than random weights of the same size (which family in which window: the
@@ -292,7 +290,7 @@ FINDINGS
      on average .0031-.0067 against .0106). W_ih is therefore also given against its proportional share, which is built
      like the class (W_IH AGAINST BOTH BASELINES; e.g. holding 1,600-4,000 -.093 [-.124, -.059] f against -.120 [-.155,
      -.080] for the random 4M; end-mass slope 4,000-11,200 +.163 [.064, .255] against +.129 [.034, .215]); no
-     conclusion changes. The adversarial check's 'a random 4M of W (.088) is not 4x a random 1M (.030)' (one draw each,
+     conclusion changes. The independent check's 'a random 4M of W (.088) is not 4x a random 1M (.030)' (one draw each,
      held per variable 4,000-11,200; the first version had no 4M set) was draw spread at that cell: the 3 draws give
      .125 / .129 / .104 (proportional share .111). Seed spread, random 1M of W: accuracy 800-1,600 .074 / .067 / .063,
      held per variable 4,000-11,200 .030 / .029 / .017; random 2k of biases on held per variable 4,000-11,200: -.003 /
@@ -395,14 +393,13 @@ CHECKS (`checks` -> swaps/checks.json)
   Intact goal accuracy = the stored ck trunc_acc (td_analysis) at 113 of 114 checkpoints, one probe of 10,000 apart at
   training 200 (an fp16 tie). Training-loss port vs the stored td_tt_entangled_learning losses (114 checkpoints): max
   per-episode relative difference 2.6e-5 (fp32 GPU vs CPU matmuls). Three intact checkpoints re-measured in another
-  process: values, resamples and losses identical (0; rerun 11-02 18:50, after the engine's last edit at 18:27, the
-  ro_dir runs' engine). Final round: `numbers` reproduces the fix round's output (2,062 of its 2,076 lines verbatim, the
-  other 14 extended in place); every resolved figure point keeps its sign for each random draw (FIGURE block); the
-  adversarial check's 4th random 4M draw (below) reproduced with its own code. Labels round: `numbers` differs from the
-  final round's output in 2 labels only (every numeric token identical); the figures' plotted values are unchanged
-  (td_tt_swaps.png: its panels pixel-identical). Bookkeeping, true by construction (not checks): change = Sigma phi +
-  interaction (0 in values and resamples); telescoping 8.9e-16. Pair (39,000, 40,000) was computed twice (two workers
-  met there; identical content).
+  process: values, resamples and losses identical (0; rerun 11-02 with the ro_dir runs' engine). Final round: `numbers`
+  reproduces the fix round's output (2,062 of its 2,076 lines verbatim, the other 14 extended in place); every resolved
+  figure point keeps its sign for each random draw (FIGURE block); the independent check's 4th random 4M draw (below)
+  reproduced with its own code. Labels round: `numbers` differs from the final round's output in 2 labels only (every
+  numeric token identical); the figures' plotted values are unchanged (td_tt_swaps.png: its panels pixel-identical).
+  Bookkeeping, true by construction (not checks): change = Sigma phi + interaction (0 in values and resamples);
+  telescoping 8.9e-16. Pair (39,000, 40,000) was computed twice (two workers met there; identical content).
 
 CAVEATS
   One seed, one run. Two-endpoint Shapley uses 2 of the 15! orderings (exact for quadratic dependence; the interaction
@@ -410,31 +407,30 @@ CAVEATS
   between checkpoints are not resolved. Threshold rows (accuracy, held shares) move by near-tie flips. Shares are given
   only where the change's 5-95% excludes 0, |change| >= .05 and |interaction| <= |change| (the figure: >= .1); the
   family means are equal-weight means of rows on their own naive-Bayes scales. Random families: 3 draws each; the seed
-  range is the range of 3 independent draws and understates the draw spread (the adversarial check's own 4th draw of a
-  random 4M of W, seed 7, gives +.088 [.035, .139] on held per variable 4,000-11,200 against the module's .104-.129;
-  reproduced from verify_weight_swaps/res_ctl3.npz with its code, not printed by `numbers`); the intervals cover the
-  environments only. The read-in (16,000) and read-out (20,020) are whole tensors with no random counterpart: their
-  values say what those tensors' changes did, not that they are concentrated per weight. A gate's 2,000 biases are
-  unmatched in rW2M (the g gate's carry <= .007 f in 800-11,200). Not run (CTRL_NOT_RUN): every new family in 10-800;
-  rIH1M, rG1M and seeds 2-3 of rW1M / rb2k in 1,600-4,000 and 11,200-39,996; rHH1M, rHH2M, rW2M and rW4M in
-  11,200-39,996 (there: the proportional share, finding 6). Far errors and merged pairs start far outside the
-  naive-Bayes range (10-800: +1.615 and +38.754 f). The probes are test environments; the loss is on training-
-  distribution episodes (its own resamples). Long-pair grafts and rewinds mix function with co-adaptation (finding 10).
+  range is the range of 3 independent draws and understates the draw spread (the check's own 4th draw of a random 4M of
+  W, seed 7, gives +.088 [.035, .139] on held per variable 4,000-11,200 against the module's .104-.129; reproduced from
+  verify_weight_swaps/res_ctl3.npz with its code, not printed by `numbers`); the intervals cover the environments only.
+  The read-in (16,000) and read-out (20,020) are whole tensors with no random counterpart: their values say what those
+  tensors' changes did, not that they are concentrated per weight. A gate's 2,000 biases are unmatched in rW2M (the g
+  gate's carry <= .007 f in 800-11,200). Not run (CTRL_NOT_RUN): every new family in 10-800; rIH1M, rG1M and seeds 2-3 of
+  rW1M / rb2k in 1,600-4,000 and 11,200-39,996; rHH1M, rHH2M, rW2M and rW4M in 11,200-39,996 (there: the proportional
+  share, finding 6). Far errors and merged pairs start far outside the naive-Bayes range (10-800: +1.615 and +38.754 f).
+  The probes are test environments; the loss is on training- distribution episodes (its own resamples). Long-pair grafts
+  and rewinds mix function with co-adaptation (finding 10).
 
 Run from the repository root (GPU 0 beside other jobs; 2 CPU threads per process):
     export CUDA_VISIBLE_DEVICES=0 PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2
-    PY=/home/johns/anaconda3/envs/eureka/bin/python; S=main/REPLICATION/claude_plots/td_tt_swaps.py
+    PY=python; S=main/REPLICATION/claude_plots/td_tt_swaps.py
     for j in 0 1 2; do $PY $S run --worker $j --nworkers 3 & done; wait     (resumable; a STOP file in the cache stops)
     ($PY $S run --kinds pair,alpha --reverse: a late helper that takes the missing units from the end)
     fix round: for j in 0 1; do $PY $S run --worker $j --nworkers 2 --kinds ro,alpha_ctrl,ctrl1,ctrl2 & done; wait
     final round: for j in 0 1; do CUDA_VISIBLE_DEVICES=$j $PY $S run --worker $j --nworkers 2 --kinds ro_dir & done; wait
     $PY $S checks; $PY $S numbers; $PY $S summary; MPLBACKEND=Agg $PY $S figure; MPLBACKEND=Agg $PY $S figure_alpha
-  Cost (11-02, GPU 0 shared with other jobs): path 3,956 networks + alpha 408, median 5.4 s per network, 12:03-13:55
-  (3 workers + 1 helper, ~1.1 GB GPU each). Fix round 15:48-17:13 (2 workers, then 1 + 1 helper; load 5-12 from other
-  jobs): 1,928 random-family networks (median 4.3 s per network), 192 read-out split networks, 48 alpha networks,
-  gate gains on 34 pairs. Final round 18:29-18:31: 48 fixed-norm direction read-out networks (4-5 s each; one worker
-  per GPU, both shared). checks + numbers + summary + both figures ~2 min (1 min 42 s on 11-02 18:50; 7 min when
-  loaded).
+  Cost (11-02, GPU 0 shared with other jobs): path 3,956 networks + alpha 408, median 5.4 s per network (3 workers + 1
+  helper, ~1.1 GB GPU each). Fix round (2 workers, then 1 + 1 helper; load 5-12 from other jobs): 1,928 random-family
+  networks (median 4.3 s per network), 192 read-out split networks, 48 alpha networks, gate gains on 34 pairs. Final
+  round: 48 fixed-norm direction read-out networks (4-5 s each; one worker per GPU, both shared). checks + numbers +
+  summary + both figures ~2 min (1 min 42 s on 11-02; 7 min when loaded).
 Cache: main/DATA/experimental/training_dynamics/through_training/swaps/ (intact/ck_EEEEE.npz, pairs/pair_E0_E1.npz,
 alpha/alpha_E0_E1_<set>.npz (incl. rW1M_2 / rW1M_3), ctrl/<family>_<seed>/pair_E0_E1.npz, ro/pair_E0_E1.npz,
 ro_dir/pair_E0_E1.npz: per network the 26 rows' values, their 1,000 resamples (float32) and the 2,000 per-episode
@@ -448,7 +444,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402

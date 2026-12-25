@@ -17,7 +17,7 @@ collect(net)  one replay of the first N_EP harvested episodes (CPU is fine: run 
 collect_directions(net)  the error's own direction and two random directions sent back instead (<net>_directions.npz)
 
 `python gradflow_explain.py explain` writes explain.png: explain_two, explain_error and explain_crossband as the rows of
-one figure (John 2026-11-01; fig_explain), panel letters running on.
+one figure (fig_explain), panel letters running on.
 `python gradflow_explain.py plot` (after both collects, for trained and echo) writes into figure_bin:
   explain_error.png      the error at entangled steps: its size, its direction, and the swap test (fixed / random
                          directions sent back in its place)
@@ -856,10 +856,10 @@ def fig_bandsplit(Rb):
 
 
 def fig_effcross():
-    """John's test: is dW's effective dimension (effective dim of the activity) - (cross-band share)?  Each measure
-    against the exact part of dW's effective dimension it stands for: the cross-band share against the backward part,
-    the activity's effective dim (one step earlier: the update at step s takes u_{s-1}, u_{s-2}, ... as input) against
-    the forward part"""
+    """Is dW's effective dimension (effective dim of the activity) - (cross-band share)?  Each measure against the
+    exact part of dW's effective dimension it stands for: the cross-band share against the backward part, the
+    activity's effective dim (one step earlier: the update at step s takes u_{s-1}, u_{s-2}, ... as input) against the
+    forward part"""
     N = N_FIG
     b = _ref("trained", N)
     DD, ZU, ZX = _grams("trained", N)
@@ -1057,10 +1057,10 @@ def fig_two(name="explain_two.png", first=None):
 
 
 def fig_explain(R=None, Rd=None, name="explain.png"):
-    """explain_two, explain_error and explain_crossband as the rows of one figure (John 2026-11-01), in that order:
-    what dW's effective dimension follows, why the credit changes, why the cross-band share does not flip. Each row is
-    drawn by its own function (unchanged content), panel letters running on across rows (a-c, d-g, h-j), and the rows
-    stacked centred"""
+    """explain_two, explain_error and explain_crossband as the rows of one figure, in that order: what dW's effective
+    dimension follows, why the credit changes, why the cross-band share does not flip. Each row is drawn by its own
+    function (unchanged content), panel letters running on across rows (a-c, d-g, h-j), and the rows stacked
+    centred"""
     import io
     from PIL import Image
     R = R or {net: collect(net) for net in ("trained", "echo")}

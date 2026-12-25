@@ -1,10 +1,5 @@
 """fig_learn_holdout.png: does learning transfer across a factorization-regret (FR) threshold, and in which direction?
-John 11-10: "Could we show that blocking learning when FR is above .1 does not Generalize (the network fails at high
-FR) but blocking when FR is below .1 does (the network succeeds at low FR). With balanced number of blocked steps of
-course." Then: "lets keep just panels a and b, but turn them into 2 rows and have N columns for different thresholds of
-FR that make significant differences (remember to balance the number of steps and episodes etc). also lets span a
-greater range of FR on the x axis." After the .1 and 1 columns (12:25): "I think the only other theta we need is a
-smaller one, maybe 0.01 nats" (the 3 / .3 / 10 runs, queue6, stopped; .01 and the .1 random block: learnmask_queue7.sh).
+The columns are thresholds; the numbers of blocked steps and of episodes are balanced.
 
 Networks: Trained RNNs trained from initialization in the first world (train_learn_masks.py, scratch, seed 20261029,
 batch 8,000, excl_*), two per FR threshold theta (THRS, nats). Blocked = held out of training: the update's loss term is
@@ -21,14 +16,13 @@ evenly: printed by --numbers and noted under each column title).
 
 Panels: accuracy at the last step (T = 30) by the probe state's FR_T (half-decade bins, .003 to 30 nats, plus the two
 open ends; drawn at the bins' mean FR_T), at the stages of training (colour); thin black lines: Bayes (solid) and naive
-Bayes (dashed); shaded red: the blocked side of theta (John 11-10: "keep blocked region as red and we dont need no block
-or chance"; the unblocked Trained RNN, analysis/trained, stays in --numbers).
+Bayes (dashed); shaded red: the blocked side of theta (the unblocked Trained RNN, analysis/trained, is in --numbers).
 
 Data: the runs' checkpoints replayed on the probe set (analysis/probes.npz: 50 test environments x 100 cells x 2
 trajectories = 10,000 episodes x 2 variables = 20,000 states; CPU, ~10 s per checkpoint) into
 through_training/fr_holdout/<run>_<raw>.npz (ans (n, 30, 2) = each variable's answer at every step, logit_T (n, 2, 10)).
-EQUAL-CHUNK RESULTS (figure_bands, 11-10 19:54; (.1 | 1), each network learns the same 20.4% of updates at every
-step; accuracy at T on probe states with FR_T < .1 / .1-1 / > 1; 2,400 -> 4,800 -> 7,200 -> 9,600 training episodes):
+EQUAL-CHUNK RESULTS (figure_bands, 11-10; (.1 | 1), each network learns the same 20.4% of updates at every step;
+accuracy at T on probe states with FR_T < .1 / .1-1 / > 1; 2,400 -> 4,800 -> 7,200 -> 9,600 training episodes):
   learned low FR    low .772 .795 .807 .807 | mid .583 .662 .693 .713 | high .225 .309 .388 .437 (still rising)
   learned high FR   low .573 .716 .754 .774 | mid .560 .666 .695 .707 | high .593 .656 .676 .688
   (.03 | 3), 7.8% learned at every step; FR_T < .03 / .03-3 / > 3:
@@ -68,7 +62,7 @@ import time
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
@@ -82,7 +76,7 @@ import fig_learn_profile as flp                                                 
 TD, AN = flp.TD, flp.AN
 OUT = os.path.join(TD, "through_training", "fr_holdout")
 T, NO, R, N_ENV = flp.T, flp.NO, flp.R, flp.N_ENV
-THRS = (.01, .1, 1)                                                               # nats (John 11-10, below)
+THRS = (.01, .1, 1)                                                               # nats
 EDGES = np.array([0, .003, .01, .03, .1, .3, 1, 3, 10, 30, np.inf])               # FR_T bins: every threshold an edge
 BLOCK = "#d62728"                                                                 # the blocked FR range (both rows)
 ROWS = (("hi", "blocked above", BLOCK), ("lo", "blocked below", BLOCK))
@@ -90,7 +84,7 @@ RAND = "excl_rand_thr10_s0"                                                     
 FULL = ("trained", "no block", "#1f77b4")                                         # the Trained RNN (analysis/trained)
 STAGES = (100, 300, 600, 1100, 1600, 3000)                                        # raw; 3,000 = 2,400 training episodes
 EXTRA = (6000, 9000, 12000)                                                       # the .1 runs' later stages (numbers)
-CONT = tuple(range(12400, 37501, 400)) + (37500,)                                 # the (.1 | 1) runs continued (11-11):
+CONT = tuple(range(12400, 37501, 400)) + (37500,)                                 # the (.1 | 1) runs continued:
                                                                                   # every 4th checkpoint to 30,000 episodes
 DRAW = STAGES + (6000, 12000, 18800, 37500)                                       # stages drawn in figure_bands
 TS, FL, FT, DPI, CMAP, NORM = flp.TS, flp.FL, flp.FT, flp.DPI, flp.CMAP, flp.NORM
@@ -154,7 +148,7 @@ LEARN = "#2ca02c"                                                               
 
 
 def band_name(side, lo, hi):
-    return f"excl_band{side}_b{tag(lo)}_{tag(hi)}_c{tag(lo)}_{tag(hi)}_s0"            # own count (John 11-10 16:20)
+    return f"excl_band{side}_b{tag(lo)}_{tag(hi)}_c{tag(lo)}_{tag(hi)}_s0"            # own count
 
 
 BRAND = band_name("rand", .1, 1)                                                  # the same count, random updates
@@ -491,10 +485,7 @@ def split_curve(ax, x, y, th, side, color, last):
     else:
         xin, yin = np.r_[th, xin], np.r_[yb, yin]
         xout, yout = np.r_[xout, th], np.r_[yout, yb]
-    kw = dict(color=color, lw=.8, zorder=3, solid_capstyle="round")              # one width for every stage (John
-                                                                                  # 11-10: "why is the last episode line
-                                                                                  # so thick?": only fig_learn_profile's
-                                                                                  # highlight of the latest stage)
+    kw = dict(color=color, lw=.8, zorder=3, solid_capstyle="round")              # one width for every stage
     ax.plot(xin, yin, **kw)
     ax.plot(xout, yout, ls=GEN_LS, **kw)
     ax.plot(x, y, ls="none", marker="o", ms=1.4, mew=0, color=color, zorder=kw["zorder"])
@@ -516,12 +507,10 @@ def end_profile(Z, run, last=12000):
 
 
 def end_panel(fig, Z, W_, H, xl, w, top, h, cols, lasts):
-    """John 11-11 00:40: "a panel for the end of training results, just the last however many training episodes (1k
-    or 2k, however many we can get for a stable batch of data), with all the different conditions, green curves for
-    training at high FR, red curves for training at low FR. Again with solid curves for the training range and dashed
-    curves for the testing range": accuracy at T by FR_T bin, the mean over each run's replayed checkpoints in its last
-    1,920 training episodes (end_profile; lasts: each column's last common checkpoint, so both networks of a column, and
-    the random control of (.1 | 1), end at the same episode); dotted: the random control"""
+    """The end of training (green: trained at high FR, red: at low FR; solid: the training range, dashed: the testing
+    range): accuracy at T by FR_T bin, the mean over each run's replayed checkpoints in its last 1,920 training episodes
+    (end_profile; lasts: each column's last common checkpoint, so both networks of a column, and the random control of
+    (.1 | 1), end at the same episode); dotted: the random control"""
     from matplotlib.colors import to_rgb
     ax = fig.add_axes([xl / W_, 1 - (top + h) / H, w / W_, h / H])
     axes(ax, True, True)
@@ -555,18 +544,15 @@ def end_panel(fig, Z, W_, H, xl, w, top, h, cols, lasts):
 
 
 def figure_bands(Z, cols=None, path=None):
-    """John 11-10 (13:58): "Does learn_holdout control for the amount of training data and weight updates? Everything
-    should be balanced. Also maybe switching from red for blocked, let's go green for the learned chunk, and order the
-    panels so the columns have an equal chunk of FR (i.e. equal size of green chunk). Also adding theta = 10 could be
-    good." Columns: a pair of equal FR chunks (lo, hi), lo * hi = .1, so on the log axis (centred on .32 nats) the two
-    green chunks have the same width; rows: the network that learned only from updates with FR < lo / FR > hi
+    """Columns: a pair of equal FR chunks (lo, hi), lo * hi = .1, so on the log axis (centred on .32 nats) the two green
+    chunks have the same width; rows: the network that learned only from updates with FR < lo / FR > hi
     (train_learn_masks band modes): every network learns exactly n(t) = min(#FR < .01, #FR > 10) updates at step t of
     every batch (2.9% of all), the same in every panel, for the same 2,400 training episodes (2,400 weight updates; the
     loss is the mean over the learned terms). Grey: the same count of random updates (excl_bandrand) at 2,400.
-    Since 11-11 17:10 (John: "update everything with the most recent data"): each column runs to its own last checkpoint
-    that all its networks have reached (the (.1 | 1) networks continue to 30,000 training episodes, train_learn_masks
-    cont; the (.03 | 3) ones end at 9,600), so the networks of a column always compare at equal training; the random
-    control dotted; the key in the GIF's wording (Training set / Evaluation set / Training at random steps)."""
+    Each column runs to its own last checkpoint that all its networks have reached (the (.1 | 1) networks continue to
+    30,000 training episodes, train_learn_masks cont; the (.03 | 3) ones end at 9,600), so the networks of a column
+    always compare at equal training; the random control dotted; the key in the GIF's wording (Training set / Evaluation
+    set / Training at random steps)."""
     apply_fig_style()
     plt.rcParams["mathtext.fontset"] = "cm"
     b, x, r = Z["bin"], Z["x"], Z["r"]
@@ -615,10 +601,9 @@ def figure_bands(Z, cols=None, path=None):
             sts = sorted({raw for raw in DRAW if raw <= lasts[k]} | {lasts[k]})
             sts = [raw for raw in sts if at_T(Z, run, raw) is not None]
             for n_, raw in enumerate(sts):                                # solid on the learned chunk, dashed where
-                split_curve(ax, x, profile(at_T(Z, run, raw) == r, b), th, side,  # it generalizes (John 11-10)
+                split_curve(ax, x, profile(at_T(Z, run, raw) == r, b), th, side,  # it generalizes
                             CMAP(NORM(train_x(raw))), n_ == len(sts) - 1)
-                                                                          # no naive / Bayes lines (John 11-10: "keep it
-                                                                          # simpler")
+                                                                          # no naive / Bayes lines
             if k == 0:
                 ax.set_ylabel("accuracy", fontsize=FL - .5, labelpad=2)
     ftext(left - .3, top0 + 2 * ph + rgap + tick + .02,
@@ -628,7 +613,7 @@ def figure_bands(Z, cols=None, path=None):
     hs = [Patch(fc=LEARN, alpha=.26, lw=0), Line2D([], [], color="0.35", lw=1.2),
           Line2D([], [], color="0.35", lw=1.2, ls=GEN_LS), Line2D([], [], **RND_STYLE)]
     lb = ["training FR range", "Training set", "Evaluation set", r"Training at random steps (.1 $|$ 1)"]   # the GIF's
-                                                                                  # wording (John 11-11)
+                                                                                  # wording
     fig.legend(hs, lb, loc="upper left", bbox_to_anchor=((left + 2.05) / W_, 1 - (y0 + .02) / H), ncol=1,
                fontsize=FT - .5, frameon=False, handlelength=1.6, columnspacing=1.2, handletextpad=.4, borderpad=0,
                borderaxespad=0)
@@ -652,16 +637,16 @@ def figure_bands(Z, cols=None, path=None):
 
 
 def figure_saturation(Z, chunk=(.1, 1), path=None):
-    """fig_learn_holdout_saturation.png: has learning saturated? (John 11-11: "Are you sure the red is levelling off?")
-    Accuracy at T of the (.1 | 1) networks at every replayed checkpoint (every 80 training episodes to 9,600, then
-    every 320: the continued runs, train_learn_masks cont), against training episodes on a LINEAR axis; left: the probe
-    states with FR_T > 1 (the learned-high network's training set, the learned-low network's evaluation set), right:
-    FR_T < .1. Thin: every checkpoint; thick: a running mean over 1,000 training episodes. Dotted vertical: 15,040
-    episodes, where the runs were stopped and continued (a fresh episode stream, the episode-9,600 Adam state).
-    RESULTS (11-11 22:56, all three to 30,000; mean over the checkpoints near 15,040 / 20,000 / 25,000 / 30,000 training
+    """fig_learn_holdout_saturation.png: has learning saturated? Accuracy at T of the (.1 | 1) networks at every replayed
+    checkpoint (every 80 training episodes to 9,600, then every 320: the continued runs, train_learn_masks cont), against
+    training episodes on a LINEAR axis; left: the probe states with FR_T > 1 (the learned-high network's training set, the
+    learned-low network's evaluation set), right: FR_T < .1. Thin: every checkpoint; thick: a running mean over 1,000
+    training episodes. Dotted vertical: 15,040 episodes, where the runs were stopped and continued (a fresh episode
+    stream, the episode-9,600 Adam state).
+    RESULTS (11-11, all three to 30,000; mean over the checkpoints near 15,040 / 20,000 / 25,000 / 30,000 training
     episodes, FR_T < .1 | FR_T > 1): learned FR < .1 .813|.508 -> .817|.565 -> .817|.593 -> .817|.609 (its FR > 1 slope
-    per 1,000 episodes .015 at 10-15k, .008, .006, .003 at 25-30k; last five checkpoints .604-.614: levelled off);
-    learned FR > 1 .788|.702 -> .799|.707 -> .801|.714 -> .805|.716; random steps .814|.712 -> .817|.718 -> .815|.720 ->
+    per 1,000 episodes .015 at 10-15k, .008, .006, .003 at 25-30k; last five checkpoints .604-.614: levelled off); learned
+    FR > 1 .788|.702 -> .799|.707 -> .801|.714 -> .805|.716; random steps .814|.712 -> .817|.718 -> .815|.720 ->
     .818|.722. At 30,000 the learned-low network stays .11 below on FR > 1, the learned-high one .012 below on FR < .1."""
     apply_fig_style()
     plt.rcParams["mathtext.fontset"] = "cm"
@@ -706,14 +691,12 @@ def figure_saturation(Z, chunk=(.1, 1), path=None):
 
 
 def figure_saturation_one(Z, chunk=(.1, 1), path=None, logx=False, logy=False, random=False):
-    """fig_learn_holdout_saturation_1panel.png: figure_saturation's curves in ONE panel (John 11-13: "i wonder if we can
-    put it on 1 panel. with color indicating "Trained on" and linestyle indicating "Evaluated on", and a log-log scaling
-    maybe?", then "maybe let's drop the log scale x axis here and the random steps lines"): colour = the updates a
-    network learned from (red FR_t < .1, green FR_t > 1; random=True adds the grey random-steps network), line = the
-    probe states it is evaluated on (solid FR_T > 1, dashed FR_T < .1); linear axes (logx / logy: log axes, the 11-13
-    first draft). Thin: every replayed checkpoint; thick: a running mean over 1,000 training episodes (log x: +-.06
-    decades). No 'continued' marker: the restart at 15,040 episodes (a fresh episode stream, the episode-9,600 Adam
-    state) leaves no step in any curve. Numbers: figure_saturation's RESULTS."""
+    """fig_learn_holdout_saturation_1panel.png: figure_saturation's curves in ONE panel: colour = the updates a network
+    learned from (red FR_t < .1, green FR_t > 1; random=True adds the grey random-steps network), line = the probe
+    states it is evaluated on (solid FR_T > 1, dashed FR_T < .1); linear axes (logx / logy: log axes, the 11-13 first
+    draft). Thin: every replayed checkpoint; thick: a running mean over 1,000 training episodes (log x: +-.06 decades).
+    No 'continued' marker: the restart at 15,040 episodes (a fresh episode stream, the episode-9,600 Adam state) leaves
+    no step in any curve. Numbers: figure_saturation's RESULTS."""
     from matplotlib.lines import Line2D as L2
     apply_fig_style()
     plt.rcParams["mathtext.fontset"] = "cm"
@@ -774,25 +757,23 @@ def figure_saturation_one(Z, chunk=(.1, 1), path=None, logx=False, logy=False, r
 
 
 def figure_saturation_cols(Z, chunks=((.03, 3), (.1, 1)), path=None, xunit="updates", gap=True):
-    """fig_learn_holdout_saturation_2col.png: figure_saturation_one with one column per FR band (John 11-13: "do we have an
-    equivalent for the other threshold that we could put as another column?", then "and if the x axis is episdes *
-    updates? Also can we add another panel that shows all of their Eval - Training"): (.03 | 3), continued 11-13/14
-    from 12,000 raw to 66,750 to match the learned updates (John: "we'd want to match the learning updates"; last
-    checkpoint raw 66,700 = 53,360 training episodes), and (.1 | 1), to 30,000. x: learned updates = training episodes
-    x the band's learned share (sel.npz: 1 - the blocked share per episode; .0780 +- .0017 and .2044 +- .0023, constant
-    through training) x 8,000 trajectories x 30 steps, i.e. 18,720 and 49,056 learned updates per episode; totals
-    9.99e8 and 1.47e9 (xunit "episodes": training episodes, each column its own axis). Colour = trained on (red low FR,
-    green high FR), line = evaluated on (solid high-FR probe states, dashed low-FR ones), the band's own edges. Thin:
-    every replayed checkpoint ((.03 | 3): 270 per run, every 25 raw to 500, every 100 to 12,000, every 400 from 12,400,
-    and the last, 66,700); thick: a running mean over 1,000 training episodes. Last panel: evaluation minus training
-    accuracy of every network (red: high-FR minus low-FR probe states, green: the reverse), both bands on one axis of
-    learned updates ((.03 | 3) dotted, (.1 | 1) solid); triangles: Joint Bayes's own difference (it too is better on
-    low-FR states: low / high .854 / .726 for (.03 | 3), .826 / .736 for (.1 | 1), so -.128 / +.128 and -.090 / +.090;
-    open (.03 | 3), filled (.1 | 1)); its key sits under the panel (the dotted red curve ran into it). At the end
-    (running means): (.03 | 3) at 9.99e8 learned low .849 / .243 -> gap -.61 (its high-FR accuracy at 1 / 2 / 4 / 6 / 8
-    / 10e8: .081 / .080 / .112 / .138 / .188 / .243, still rising), learned high .799 / .702 -> +.10 (its low-FR
-    accuracy .545 / .692 / .767 / .781 / .796 / .799, levelled off); (.1 | 1) learned low .817 / .609 -> -.21, learned
-    high .805 / .716 -> +.09 (= Joint Bayes's +.090). The matched-range version: figure_holdout_matched."""
+    """fig_learn_holdout_saturation_2col.png: figure_saturation_one with one column per FR band: (.03 | 3), continued
+    11-13/14 from 12,000 raw to 66,750 to match the learned updates (last checkpoint raw 66,700 = 53,360 training
+    episodes), and (.1 | 1), to 30,000. x: learned updates = training episodes x the band's learned share (sel.npz: 1 - the
+    blocked share per episode; .0780 +- .0017 and .2044 +- .0023, constant through training) x 8,000 trajectories x 30
+    steps, i.e. 18,720 and 49,056 learned updates per episode; totals 9.99e8 and 1.47e9 (xunit "episodes": training
+    episodes, each column its own axis). Colour = trained on (red low FR, green high FR), line = evaluated on (solid
+    high-FR probe states, dashed low-FR ones), the band's own edges. Thin: every replayed checkpoint ((.03 | 3): 270 per
+    run, every 25 raw to 500, every 100 to 12,000, every 400 from 12,400, and the last, 66,700); thick: a running mean over
+    1,000 training episodes. Last panel: evaluation minus training accuracy of every network (red: high-FR minus low-FR
+    probe states, green: the reverse), both bands on one axis of learned updates ((.03 | 3) dotted, (.1 | 1) solid);
+    triangles: Joint Bayes's own difference (it too is better on low-FR states: low / high .854 / .726 for (.03 | 3), .826
+    / .736 for (.1 | 1), so -.128 / +.128 and -.090 / +.090; open (.03 | 3), filled (.1 | 1)); its key sits under the panel
+    (the dotted red curve ran into it). At the end (running means): (.03 | 3) at 9.99e8 learned low .849 / .243 -> gap -.61
+    (its high-FR accuracy at 1 / 2 / 4 / 6 / 8 / 10e8: .081 / .080 / .112 / .138 / .188 / .243, still rising), learned high
+    .799 / .702 -> +.10 (its low-FR accuracy .545 / .692 / .767 / .781 / .796 / .799, levelled off); (.1 | 1) learned low
+    .817 / .609 -> -.21, learned high .805 / .716 -> +.09 (= Joint Bayes's +.090). The matched-range version:
+    figure_holdout_matched."""
     import glob as _g
     from matplotlib.lines import Line2D as L2
     apply_fig_style()
@@ -1215,25 +1196,17 @@ def draw_holdout_matched(P, path=None, return_fig=False, opposite=False, key="to
 
 def figure_holdout_matched(Z, path=None):
     """fig_learn_holdout_matched.png, at print size (5.5 x 2.76 in, >= 7 pt): the two FR-band hold-outs over the range
-    of learned updates both bands reach (John 11-14: "show the figure with an xlim for where we have matched updates";
-    polish 1: "make high and low FR, thick and thin lines, so we can reserve dashed and dotted linestyles for panel
-    c ... clarify why the 4 bayes triangles differ ... put the legends into the panels ... show the structure of 0.03
-    and 3, and 0.1 and 1"; polish 2: "put the legends from panel a and b into both panels a and b (without the joint
-    bayes line or scatters) ... put the actual decade into 'low FR (< decade)' ... remove the bars ... fit titles into
-    1 line"; polish 3: "ooof this is a little rough", redesigned from four candidate designs, two judges and a
-    synthesis; polish 4 (11-15): "put both the color and size legend on the right or left of the text"; drawn by
-    draw_holdout_matched from holdout_matched_primitives' numbers alone; two-panel version: figure_holdout_opposite).
-    Columns a, b: one band each, titled by the FR gap between its two sets (.03 | 3: 2 decades, .1 | 1: 1 decade; both
-    gaps centred at ~.3 nats, .03 x 3 = .1 x 1 = .1; the probes' median FR_T is .45), the edges in powers of ten in each
-    panel's key. Colour = trained on, line width = evaluated on (thick: the band's high-FR test answers, thin: its
-    low-FR ones); lines: running means over 1,000 training episodes, computed on the full runs, then cut at the matched
-    range (the (.03 | 3) runs' last checkpoint, 9.99e8 learned updates = 53,360 training episodes; (.1 | 1): 20,160 of
-    its 30,000). Grey triangles: Joint Bayes's own accuracy on the low-FR (upper) and high-FR (lower) answers: .854 /
-    .726 (a, open) and .826 / .736 (b, filled). c: evaluation minus training accuracy of each network (red: high-FR
-    minus low-FR answers, green: the reverse), line style = gap (dotted: 2 decades, solid: 1 decade); triangles: the
-    same two differences for Joint Bayes (the differences of the grey triangles in a and b: -.128 / +.128 open, -.090 /
-    +.090 filled, coloured by learner; Joint Bayes is less accurate on high-FR answers, the more so the wider the gap),
-    i.e. where a learner matching Joint Bayes on both sets would sit.
+    of learned updates both bands reach (drawn by draw_holdout_matched from holdout_matched_primitives' numbers alone; two-panel
+    version: figure_holdout_opposite). Columns a, b: one band each, titled by the FR gap between its two sets (.03 | 3: 2 decades,
+    .1 | 1: 1 decade; both gaps centred at ~.3 nats, .03 x 3 = .1 x 1 = .1; the probes' median FR_T is .45), the edges in powers
+    of ten in each panel's key. Colour = trained on, line width = evaluated on (thick: the band's high-FR test answers, thin: its
+    low-FR ones); lines: running means over 1,000 training episodes, computed on the full runs, then cut at the matched range (the
+    (.03 | 3) runs' last checkpoint, 9.99e8 learned updates = 53,360 training episodes; (.1 | 1): 20,160 of its 30,000). Grey
+    triangles: Joint Bayes's own accuracy on the low-FR (upper) and high-FR (lower) answers: .854 / .726 (a, open) and .826 / .736
+    (b, filled). c: evaluation minus training accuracy of each network (red: high-FR minus low-FR answers, green: the reverse),
+    line style = gap (dotted: 2 decades, solid: 1 decade); triangles: the same two differences for Joint Bayes (the differences of
+    the grey triangles in a and b: -.128 / +.128 open, -.090 / +.090 filled, coloured by learner; Joint Bayes is less accurate on
+    high-FR answers, the more so the wider the gap), i.e. where a learner matching Joint Bayes on both sets would sit.
     Layout: one row of three equally wide axes (1.47 x 2.0 in) on one baseline, all at one vertical scale (1.0 per axes
     height, ticks every .2 that line up across the row; c spans the 1.0-wide window from its data's minimum floored to
     .2, -.8 to .2), one x label (under b), the letters (8 pt, the titles' size) centred under the panels. The x axis line (and c's zero line)
@@ -1253,23 +1226,17 @@ def figure_holdout_matched(Z, path=None):
 
 
 def figure_holdout_opposite(Z, path=None):
-    """fig_learn_holdout_opposite.png, the two-panel version of figure_holdout_matched and the one John keeps (11-15:
-    "maybe let's try showing only the trained on evaluated on opposites, reducing panels a and b into 1 panel where the
-    linestyle indicated decade"; then "let's stick with the 2 panel ... legend style 'Trained on high, evaluated on
-    low' (etc) and with both legends just the first panel. Also let's get rid of the bayes markers, I think it's still
-    too confusing"): same size, data, smoothing and matched range (x 0-10; no Joint Bayes column). a: each learner's
-    accuracy on the OTHER set only (red: trained on low FR, evaluated on its band's high-FR answers; green: the
-    reverse), line style = gap (dotted: 2 decades, solid: 1 decade, as in b). b: the last panel of
-    figure_holdout_matched (evaluation - training) without the Joint Bayes markers. One key, centred above both
-    panels (John 11-15: the gap legend as "X-decade gap (Low < Y | High > Z)", "put it below the other legend. we can
-    adjust the height / width of the figure if necessary, you can also move both legends around"): colour chips
-    "Trained on low, evaluated on high" / "Trained on high, evaluated on low" (FR is named in a's title, "evaluated on
-    the other FR set"), then, 4 pt lower, line styles "2-decade gap (Low < 3e-2 | High > 3e0)" / "1-decade gap (Low <
-    1e-1 | High > 1e0)". The stacked key (about 141 x 40 pt) fits in neither panel without stretching its axes (a's
-    room above the green curves is 29 pt), so it sits outside: 0.1 in above the titles, figure 5.5 x 3.46 in, two
-    equal axes 2.28 x 2.0 in, one x label each. draw_holdout_matched(..., key="right") puts it in a column right of
-    the panels instead (labels wrapped after "Trained on low," and "gap"; panels 1.49 in wide; 5.5 x 2.76 in). For the
-    caption, Joint
+    """fig_learn_holdout_opposite.png, the two-panel version of figure_holdout_matched: same size, data, smoothing and
+    matched range (x 0-10; no Joint Bayes column). a: each learner's accuracy on the OTHER set only (red: trained on
+    low FR, evaluated on its band's high-FR answers; green: the reverse), line style = gap (dotted: 2 decades, solid: 1
+    decade, as in b). b: the last panel of figure_holdout_matched (evaluation - training) without the Joint Bayes
+    markers. One key, centred above both panels: colour chips "Trained on low, evaluated on high" / "Trained on high,
+    evaluated on low" (FR is named in a's title, "evaluated on the other FR set"), then, 4 pt lower, line styles
+    "2-decade gap (Low < 3e-2 | High > 3e0)" / "1-decade gap (Low < 1e-1 | High > 1e0)". The stacked key (about 141 x
+    40 pt) fits in neither panel without stretching its axes (a's room above the green curves is 29 pt), so it sits
+    outside: 0.1 in above the titles, figure 5.5 x 3.46 in, two equal axes 2.28 x 2.0 in, one x label each.
+    draw_holdout_matched(..., key="right") puts it in a column right of the panels instead (labels wrapped after
+    "Trained on low," and "gap"; panels 1.49 in wide; 5.5 x 2.76 in). For the caption, Joint
     Bayes: .854 / .826 on the low-FR answers, .726 / .736 on the high-FR ones (2- / 1-decade gap), so its own
     evaluation - training is +.128 / +.090 (green's direction) and -.128 / -.090 (red's). At the matched end (9.99e8 /
     9.89e8 learned updates): green .799 / .798, red .243 / .566; evaluation - training green +.097 / +.091, red
@@ -1287,7 +1254,7 @@ if __name__ == "__main__":
         numbers(Z)
     if "--numbers" in sys.argv:
         band_numbers(Z)
-    if "--thresholds" in sys.argv:                                                # the 11-10 morning design
+    if "--thresholds" in sys.argv:                                                # the first design
         figure(Z, path=fig_path("fig_learn_holdout_thresholds.png"))
     if "--one" in sys.argv:                                                       # only the one-panel saturation figure
         figure_saturation_one(Z)
@@ -1297,7 +1264,7 @@ if __name__ == "__main__":
         np.savez(out_, **holdout_matched_primitives(Z))
         print("saved", out_)
         sys.exit()
-    if "--matched" in sys.argv:                                                   # the matched-updates figures (11-14)
+    if "--matched" in sys.argv:                                                   # the matched-updates figures
         figure_holdout_matched(Z)
         figure_holdout_opposite(Z)
         sys.exit()

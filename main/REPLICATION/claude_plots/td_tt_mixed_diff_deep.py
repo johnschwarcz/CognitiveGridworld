@@ -6,7 +6,7 @@ trained 5-layer read-in and a trained 5-layer read-out), on the grid of td_tt_mi
 Same 1,000 probes (50 test environments x 20), same 34 checkpoints, same statistics and environment resamples as the
 Trained RNN and the ESN. Only the cell differs: `DeepCell` gives the network's drive table, recurrent product, LSTM
 step and centred read-out increment through the two MLPs, and md.net_md / md0.net_md0 are used unchanged.
-Question (11-10): the ESN + MLPs reaches Bayes's accuracy at high factorization regret without recurrent training
+Question: the ESN + MLPs reaches Bayes's accuracy at high factorization regret without recurrent training
 (fig_learn_profile c). Does it also combine the present observation with past ones, as the Trained RNN does and the
 ESN does not?
 
@@ -38,7 +38,7 @@ can be made after the reservoir; no claim about where it is made.
    validation.json    per checkpoint: max and mean |log q - stored|, share of probes with the same answers at T
 Run from the repository root (CPU; ~100 s per checkpoint at 5 threads with three parts in parallel, ~22 min for the
 34 checkpoints; the parts split the checkpoints):
-    CUDA_VISIBLE_DEVICES="" MD_THREADS=5 /home/johns/anaconda3/envs/eureka/bin/python \
+    CUDA_VISIBLE_DEVICES="" MD_THREADS=5 python \
         main/REPLICATION/claude_plots/td_tt_mixed_diff_deep.py harvest [part n_parts] | summary | numbers"""
 import os
 import sys
@@ -47,7 +47,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import td_tt_gap as gap                                                                       # noqa: E402
 import td_tt_intervene as ti                                                                  # noqa: E402

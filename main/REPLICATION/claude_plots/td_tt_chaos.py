@@ -1,16 +1,13 @@
-"""Chaos in the belief dynamics, through training (John 11-02: "I'm also wondering about chaotic dynamics, with regards
-to neural and marginal belief dynamics. Some of our behaviors, like splitting and such, point in this direction and I'm
-wondering if we can explore rigorous and formally precise measures of chaos throughout learning and between optimal and
-naive bayes' marginal belief dynamics.")
+"""Chaos in the belief dynamics, through training
 
-STATUS (11-02, revised after three adversarial checks): theory checked (check(), theory_checks()). The state exponents
+STATUS (11-02, revised after three independent checks): theory checked (check(), theory_checks()). The state exponents
 of the first version (a 30-step QR from a random frame) were biased and unconverged; they are replaced by converged
-estimators (M1): lyap_sweep() -> chaos/lyap/ (Trained RNN and ESN at all 114 checkpoints, the per-step log sigma_max
-at every third and the last; the other four runs at every sixth and the last, 20), lam_long() -> chaos/lyap/long/
-(the Trained RNN and power 1 at every checkpoint: their top exponents are nearly degenerate late in training),
-adf_lyap() (chaos/lyap/adf.npz), lyap_check(), lam_recheck(), lam_frames(), bound_check() and horizon_check()
-(chaos/lyap/checks.json), lam_decide() (chaos/lyap/decide/: the chaos test's decision, 64 draws per candidate).
-The flips (M2) cover every checkpoint of the 6 runs (chaos/sweep/: chi valid, its QR fields superseded); the pilot
+estimators (M1): lyap_sweep() -> chaos/lyap/ (Trained RNN and ESN at all 114 checkpoints, the per-step log sigma_max at
+every third and the last; the other four runs at every sixth and the last, 20), lam_long() -> chaos/lyap/long/ (the
+Trained RNN and power 1 at every checkpoint: their top exponents are nearly degenerate late in training), adf_lyap()
+(chaos/lyap/adf.npz), lyap_check(), lam_recheck(), lam_frames(), bound_check() and horizon_check()
+(chaos/lyap/checks.json), lam_decide() (chaos/lyap/decide/: the chaos test's decision, 64 draws per candidate). The
+flips (M2) cover every checkpoint of the 6 runs (chaos/sweep/: chi valid, its QR fields superseded); the pilot
 (chaos/pilot/, 6 checkpoints per network) is kept for the flips and as the record of the superseded QR.
 -> main/REPLICATION/figure_bin/td_tt_chaos_sweep.png.
 
@@ -120,7 +117,7 @@ MEASURES
   M3 One-step expansion vs entanglement: per step, log sigma_max of the step Jacobian (M1 d; ADF in its zero-sum chart)
     against the probes' entanglement (mean of the two variables), r within each episode over steps 6-30, then averaged
     over episodes. One measure and one window for every agent; the ADF contrast depends on the measure (RESULTS).
-  M4 (pairs: nearby marginal beliefs given the same observation, John 11-02): moved to td_tt_chaos_pairs.py and
+  M4 (pairs: nearby marginal beliefs given the same observation): moved to td_tt_chaos_pairs.py and
     td_tt_chaos_combined.py (code, results, figures).
 RESULTS
   Checks (check() and theory_checks(): chaos/checks.json; lyap_check(), lam_recheck(), lam_frames(), bound_check() and
@@ -279,7 +276,7 @@ DATA
 
 Run from the repository root:
     CUDA_VISIBLE_DEVICES=0 PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 \\
-        /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_chaos.py <command>
+        python main/REPLICATION/claude_plots/td_tt_chaos.py <command>
     commands: check, theory_checks, pilot, sweep (flips), adf_lyap, lyap_sweep (STOP file chaos/lyap/STOP), lyap_check,
     lam_recheck, lam_decide, lam_decide_float64, lam_long (STOP file chaos/lyap/STOP), lam_frames, bound_check,
     horizon_check, sweep_figure, numbers (default)"""
@@ -292,7 +289,7 @@ import torch
 from scipy.special import logsumexp
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402
@@ -1025,10 +1022,10 @@ def adf_lyap():
 
 
 def theory_checks():
-    """CPU checks of the theory's qualifiers (11-02), merged into chaos/checks.json: T1 in probability charts (joint
-    Bayes and naive from their uniform start, an infinitesimal zero-sum change of the log prior, 30 steps, 1,000 probes);
-    T3's metric (sigma_max = 1 + rho_1 in the step's own pi-weighted metric, 200 probes x 30 steps), its Euclidean
-    zero-sum chart (sigma_max quantiles), the volume (log det = sum_k log(1 - rho_k^2)) and the front-loaded coupling"""
+    """CPU checks of the theory's qualifiers, merged into chaos/checks.json: T1 in probability charts (joint Bayes and
+    naive from their uniform start, an infinitesimal zero-sum change of the log prior, 30 steps, 1,000 probes); T3's
+    metric (sigma_max = 1 + rho_1 in the step's own pi-weighted metric, 200 probes x 30 steps), its Euclidean zero-sum
+    chart (sigma_max quantiles), the volume (log det = sum_k log(1 - rho_k^2)) and the front-loaded coupling"""
     P = ti.probes()
     L, _ = tables()
     rows = subset()

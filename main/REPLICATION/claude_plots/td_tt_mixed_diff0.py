@@ -1,6 +1,5 @@
 """Within-step interaction across observation dimensions (lag 0), the companion of td_tt_mixed_diff's observation x
-past interaction (lags 1-12). John 11-09: "we want to be able to capture entanglement through time across dimensions
-of the observation space". The same mixed second difference with both flipped bits in the SAME observation:
+past interaction (lags 1-12). The same mixed second difference with both flipped bits in the SAME observation:
     MD0 = inc_t(o_t flipped at i and j) - inc_t(o_t flipped at i) - inc_t(o_t flipped at j) + inc_t(o_t),   i != j
 per variable and value, the networks stepped from their intact state at t - 1. MD0 is the part of bit i's effect on
 the update that depends on bit j of the same observation. Naive Bayes: 0 (its increment is a sum over bits).
@@ -16,7 +15,7 @@ memory-free Bayes). Bit pairs: the 10 unordered pairs i < j (MD0 is symmetric in
         and 10 values of |MD0|, MD0 MD0_Bayes, MD0^2, MD0 MD0_memory-free
    obs0: the observers' MD0 sums (bayes / stepwise / naive: s_abs, s_bb, s_ss, s_bs) on the same probes
 Run from the repository root:
-    /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_mixed_diff0.py harvest | numbers"""
+    python main/REPLICATION/claude_plots/td_tt_mixed_diff0.py harvest | numbers"""
 import os
 import sys
 import time
@@ -24,7 +23,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import td_tt_gap as gap                                                                       # noqa: E402
 import td_tt_mixed_diff as md                                                                 # noqa: E402

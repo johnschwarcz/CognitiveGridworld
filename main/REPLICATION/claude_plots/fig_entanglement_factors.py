@@ -1,8 +1,6 @@
 """Variance of the network state by factor - time, environment, joint realization, episode - split by entanglement,
-through training (John 11-01: "Maybe I need to see curves for neural variance across time, environment, episode and
-joint realization, split by entanglement."; then: "take the variance across timesteps, and then average over episodes.
-That is what I would think is the contribution of time").
--> main/REPLICATION/figure_bin/td_entanglement_factors.png             time within the episode (John's definition)
+through training.
+-> main/REPLICATION/figure_bin/td_entanglement_factors.png             time within the episode
    main/REPLICATION/figure_bin/td_entanglement_factors_time_first.png  time = the course shared by all episodes
 Data: td_entanglement_factors.py (ent_factors_tl_<run>.npz / ent_factors_<run>.npz). Every probe state u_it (episode i
 of environment e with latent pair c = (r0, r1), step t; u = the LSTM output) is split exactly into parts measured
@@ -21,13 +19,13 @@ Bins: each particle-step by its own entanglement (rev, both variables averaged),
 the parts that are constant over an episode count once per step); total = the four parts + the cross terms (column f).
 Rows: Trained RNN, ESN through training (every 3rd checkpoint and the last), and both at the end against the percentile.
 Run from the repository root (CPU, ~1 min):
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/fig_entanglement_factors.py"""
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/fig_entanglement_factors.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import matplotlib.pyplot as plt                                                   # noqa: E402

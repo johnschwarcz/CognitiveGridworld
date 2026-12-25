@@ -928,17 +928,17 @@ LSTM_STEMS = {**{n: f"widths/lstm_N{n}_p1_lr0.001_rep0" for n in (10, 20, 50, 20
 def tff1_stem(n):
     """Depth 30 with all 29 N x N layers frozen at nn.Linear's default draws x sqrt(6) (train_ff_deep.py tff_series ...
     tff1: main/model/time_ff.py with input at layer 1 only, fp64-identical to the standard depth-30 FF with those weights).
-    The time-injected nets (tff, tffs) left the analysis (John, 2026-10-16); tffs is back in its own panel (tffs_stem)."""
+    The time-injected nets (tff, tffs) left the analysis; tffs is back in its own panel (tffs_stem)."""
     return f"widths/tff1{'' if n == 1000 else f'_N{n}'}_p1_lr0.001_rep0"
 
 
 def tffs_stem(n):
     """The shared-readin net (train_ff_deep.py tff_series ... tffs, time_ff.py shared): tff1's 29 frozen layers (the same
     seeds), with input at every layer through one shared readin, the n-th layer from the readout getting the mean of the
-    first n observations with Z; 36 N + 20 trainable parameters, as depth 1 and tff1. Widths 100-5000 (2026-10-15/16),
-    back in ff_deep_frozen_widths_all_depths.png (John, 2026-10-22; its own figure until 10-25). Width 10000, 60k episodes
-    (TRAINED_ON): at lr 1e-3 its read-out overshot (10-28 run killed at 33.5k: *_killed_ep33500; with a 100-update lr
-    warm-up, later: *_ramp100_*_killed_ep1000, 10-29), so lr 2.5e-4 with that warm-up (John 2026-10-29; TFFS_LR)."""
+    first n observations with Z; 36 N + 20 trainable parameters, as depth 1 and tff1. Widths 100-5000, back in
+    ff_deep_frozen_widths_all_depths.png. Width 10000, 60k episodes (TRAINED_ON): at lr 1e-3 its read-out overshot (10-28
+    run killed at 33.5k: *_killed_ep33500; with a 100-update lr warm-up, later: *_ramp100_*_killed_ep1000, 10-29), so lr
+    2.5e-4 with that warm-up (TFFS_LR)."""
     return f"widths/tffs{'' if n == 1000 else f'_N{n}'}_p1_lr{TFFS_LR.get(n, 1e-3):g}_rep0"
 
 
@@ -952,8 +952,8 @@ def lr_text(lr):
 
 
 def reservoir_stem(n):
-    """N=10000 trained at lr 5e-4 (John 2026-10-18): at 1e-3 its readout's Adam steps, ~lr x N on logits summed over 30
-    steps, overshot in the first ~500 updates and pinned some values' logits near -100 (final-step KL ~9; kept on disk as
+    """N=10000 trained at lr 5e-4: at 1e-3 its readout's Adam steps, ~lr x N on logits summed over 30 steps, overshot in
+    the first ~500 updates and pinned some values' logits near -100 (final-step KL ~9; kept on disk as
     lstm_N10000_p1_lr0.001_reservoir_rep0)."""
     lr = "0.0005" if n == 10000 else "0.001"
     return f"widths/lstm{'' if n == 1000 else f'_N{n}'}_p1_lr{lr}_reservoir_rep0"
@@ -1219,8 +1219,8 @@ def continued_curve(stem):
     return c["ep"][m] / 1000, c["acc"][m], os.path.exists(base + "_summary.json"), c["joint"][m]
 
 
-TRAINED_ON = {tffs_stem(10000): 60000}   # runs trained past 20k in one go, with their planned episodes (John 2026-10-27:
-                                         # the shared readin at width 10000 for 60k episodes, checkpointed every 5000)
+TRAINED_ON = {tffs_stem(10000): 60000}   # runs trained past 20k in one go, with their planned episodes (the shared
+                                         # readin at width 10000: 60k episodes, checkpointed every 5000)
 
 
 def late_curve(stem):
@@ -1240,16 +1240,16 @@ SANITY_DIR = os.path.join(DATA, "sanity")
 ESN_RUNS = os.path.join(DATA, "experimental", "interaction_bounds", "analyses", "joint_esn_extension", "runs")
 ESN_ENTROPY = os.path.join(DATA, "experimental", "esn_learnability", "full_esn_entropy", "continued")
 ESN_MLP = os.path.join(DATA, "experimental", "esn_mlp_rescue")
-TD = os.path.join(DATA, "experimental", "training_dynamics")     # train_training_dynamics.py runs (another session, 10-29 - 11-01)
+TD = os.path.join(DATA, "experimental", "training_dynamics")     # train_training_dynamics.py runs (10-29 - 11-01)
 
 
 def td_curve(run, every_n = 500):
     """a training_dynamics run (a test every 5th episode, which trains nothing; 50,000 episodes = 40,000 training
-    episodes), sampled as every other curve in these figures is tested (John 2026-11-01: "different curves in the same
-    figure show the same test sampling"): one 8,000-episode test batch per `every_n` training episodes, the one nearest
-    each multiple (within 4); (thousands of training episodes before it, its final-step accuracy, joint Bayes's accuracy
-    on the same batch). Until 11-01 the tests were averaged in 500-episode blocks (smoother curves, plotted first at the
-    blocks' ends, a 2x shift of the first block on log axes, then at their means)."""
+    episodes), sampled as every other curve in these figures is tested: one 8,000-episode test batch per `every_n`
+    training episodes, the one nearest each multiple (within 4); (thousands of training episodes before it, its
+    final-step accuracy, joint Bayes's accuracy on the same batch). Until 11-01 the tests were averaged in 500-episode
+    blocks (smoother curves, plotted first at the blocks' ends, a 2x shift of the first block on log axes, then at their
+    means)."""
     d = os.path.join(TD, run)
     every = json.load(open(os.path.join(d, "run.json")))["cfg"]["checkpoint_every"]
     z = [np.load(f) for f in sorted(glob.glob(os.path.join(d, "test_*.npz")))]
@@ -1268,11 +1268,11 @@ TD_N100 = [f"trained_N100_s{s}" for s in range(20261029, 20261034)]
 
 
 def lstm_n100():
-    """the fully trained LSTM at N = 100, the one width the ff_deep LSTMs lack (train_training_dynamics.py, another
-    session, 10-31 - 11-01): 5 seeds, SANITY loss (power 0.5), each seed in its own world, 40k updates (a test every 5th
-    episode). Per 500-update block, the seeds' mean accuracy and mean joint Bayes accuracy (td_curve); None unless all
-    five are DONE. Same-protocol runs at the figure's widths sit +.024 (N=50), +.010 (N=200), +.005 (N=1000) above the
-    ff_deep LSTMs at 20k (inventory 2026-11-01). Per 500 training episodes, the mean of the five seeds' single tests."""
+    """the fully trained LSTM at N = 100, the one width the ff_deep LSTMs lack (train_training_dynamics.py, 10-31 -
+    11-01): 5 seeds, SANITY loss (power 0.5), each seed in its own world, 40k updates (a test every 5th episode). Per
+    500-update block, the seeds' mean accuracy and mean joint Bayes accuracy (td_curve); None unless all five are DONE.
+    Same-protocol runs at the figure's widths sit +.024 (N=50), +.010 (N=200), +.005 (N=1000) above the ff_deep LSTMs at
+    20k (inventory 2026-11-01). Per 500 training episodes, the mean of the five seeds' single tests."""
     runs = []
     for r in TD_N100:
         p = os.path.join(TD, r, "progress.log")
@@ -1284,16 +1284,13 @@ def lstm_n100():
 
 
 def esn_rescues():
-    """The ESNs that beat naive Bayes (John 2026-10-29: "the rescued ESNs (joint output and MLP layers)"; on every
-    frozen-widths figure from 11-01): the MLP read-in and read-out, the joint output trained from scratch with the joint
-    loss (td_curve("joint_echo_jl_s20261029"): train_training_dynamics.py, another session 10-30, seed 20261029's world,
-    joint Bayes .7677 per test batch; its 500-training-episode block means; until 11-01 the joint ESN continued with the
-    joint loss from 50k, joint_esn_extension/runs/joint_trained, drawn here; the joint output with the entropy bonus
-    was removed 11-01, John: "now that we have the joint-loss"); and as references the unrescued ESNs (John 2026-10-29:
-    "include the joint output no rescue cases as well"): Figure 1's marginal ESN and the joint-output ESN (both on their
-    own goal loss, 50k; the joint one's goal-loss continuation to 104k, .474, left out; the entropy run's control, the
-    same start without the bonus, 10k, dropped by John the same day as redundant with the joint-output ESN). All are a
-    frozen LSTM-1000 trained in mode SANITY (batch 8000, Adam 1e-3, symmetric KL
+    """The ESNs that beat naive Bayes (on every frozen-widths figure): the MLP read-in and read-out, the joint output
+    trained from scratch with the joint loss (td_curve("joint_echo_jl_s20261029"): train_training_dynamics.py, seed
+    20261029's world, joint Bayes .7677 per test batch; its 500-training-episode block means; the joint ESN continued with
+    the joint loss from 50k, joint_esn_extension/runs/joint_trained, and the joint output with the entropy bonus are not
+    drawn); and as references the unrescued ESNs: Figure 1's marginal ESN and the joint-output ESN (both on their own goal
+    loss, 50k; the joint one's goal-loss continuation to 104k, .474, and the entropy run's control, the same start without
+    the bonus, 10k, are left out). All are a frozen LSTM-1000 trained in mode SANITY (batch 8000, Adam 1e-3, symmetric KL
     to joint Bayes at power 0.5, a test every 500 episodes on 8,000 test-state episodes), each in its own world, so its
     gap is to its own world's joint Bayes: paired per test batch where the run logged joint Bayes (log.jsonl
     opt_acc_T), else that world's joint Bayes accuracy (the SANITY ESNs': the mean over their continuations' logs, run in
@@ -1346,40 +1343,37 @@ def frozen_widths_figure(running = (), running_d30 = False, depths = (1, 2), nam
     depth 30 with all 29 N x N layers frozen (purple, tff1_stem; its frozen layers are the default draws x sqrt(6),
     Kaiming-uniform, because at the default scale 29 layers erase the input: 3e-11 of layer 30 depends on it at init and
     the Oct 12 deep30 runs sat at chance), then the LSTMs: frozen (reservoirs, red) and fully trained (orange, the best
-    case). ncols: curve panels per row (default: all in one row). John 2026-10-21: no KL panel; versions, see
-    frozen_widths_figures. running: reservoir widths still training to include anyway, at their latest 3 checkpoints
-    (open markers, dotted link; their curve ends where training has got to); running_d30: the same for every depth-30
-    width past its first 500 episodes. shared_readin: also the shared-readin net (green, tffs_stem) in (a) and in its
-    own panel after depth 30's. running_shared (John 2026-10-29, "show it on the plot"): its running widths too, in its
-    curve panel past their first 500 episodes and in (a) once past 20k, when their 20k value is final (before, the
-    mean of their latest 3 tests would sit among 20k values; the width-10000 run, 60k episodes at lr 2.5e-4 with a
+    case). ncols: curve panels per row (default: all in one row). No KL panel; versions: see frozen_widths_figures. running:
+    reservoir widths still training to include anyway, at their latest 3 checkpoints (open markers, dotted link; their curve ends
+    where training has got to); running_d30: the same for every depth-30 width past its first 500 episodes. shared_readin: also
+    the shared-readin net (green, tffs_stem) in (a) and in its own panel after depth 30's. running_shared: its running widths too,
+    in its curve panel past their first 500 episodes and in (a) once past 20k, when their 20k value is final (before, the mean of
+    their latest 3 tests would sit among 20k values; the width-10000 run, 60k episodes at lr 2.5e-4 with a
     100-update lr warm-up, restarted 10-29: see tffs_stem; at lr 1e-3 it overshot as the lr-1e-3 reservoir did). A run
     trained past 20k in one go (TRAINED_ON) enters (a) at its 20k value, its latest value an open marker as a continued
     run's (moved right when the two would overlap); the curve panels then run to 40k or 60k. Reference lines: joint and naive Bayes, chance, and the
-    rule linear in the counts fitted by cross-entropy to the joint posterior, as the nets are trained (LINEAR_CE, John
-    2026-10-25). It is not a ceiling of linear rules: accuracy-tuned ones reach at least ~.55 (verify_2026-10-25).
-    loglog (John 2026-10-29: "a copy ... in log log scaling, or however is the canonical x-y scaling for this kind of
-    plot"): every accuracy replaced by its gap to joint Bayes on the same test batch, acc_joint - acc (the reducible error:
-    joint Bayes is the optimal decision rule, so the gap goes to 0 for an optimal net; the scaling-law convention plots
-    such an excess error on log axes, where a power law in width or in training is a straight line), against log width
-    and log training episodes (from the first test after training starts, 500 episodes). (a) takes the mean of the last
+    rule linear in the counts fitted by cross-entropy to the joint posterior, as the nets are trained (LINEAR_CE). It is not a
+    ceiling of linear rules: accuracy-tuned ones reach at least ~.55 (verify_2026-10-25).
+    loglog: every accuracy replaced by its gap to joint Bayes on the same test batch, acc_joint - acc (the reducible error: joint
+    Bayes is the optimal decision rule, so the gap goes to 0 for an optimal net; the scaling-law convention plots such an excess
+    error on log axes, where a power law in width or in training is a straight line), against log width and log training episodes
+    (from the first test after training starts, 500 episodes). (a) takes the mean of the last
     3 checkpoints' gaps; joint Bayes itself (gap 0) is off the log axis. No gap here is <= 0 (smallest .0087, the fully
-    trained LSTM at N = 1000); any would be left out. rescues (John 2026-10-29 log-log copy, 11-01 all four figures):
-    the ESNs that beat naive Bayes (esn_rescues: MLP read-in and read-out; joint output, joint loss), in (a) at N = 1000
-    at their end only (white: a longer run; drawn over the markers there), and in
+    trained LSTM at N = 1000); any would be left out. rescues: the ESNs that beat naive Bayes (esn_rescues: MLP read-in and
+    read-out; joint output, joint loss), in (a) at N = 1000 at their end only (white: a longer run; drawn over the markers
+    there), and in
     their own panel with the unrescued ESNs, on its own x range (their runs go to 104k). They trained in their own
     worlds, SANITY loss (power 0.5), not the seed-0 world at power 1 of the rest: compare gaps to each world's joint
-    Bayes (log-log copies). One marker per width (John 2026-11-01): a run trained past 20k shows its latest value,
-    white, in its 20k value's place on its family's line; no horizontal nudges. params_panel (John 2026-11-01): (b), the
-    same against trainable parameters (each run's summary count, else its family's formula: 36 N + 20 for the frozen FFs,
-    38 N + 20 for the reservoirs with their start state, 8 N^2 + 46 N + 20 for the LSTMs; the ESNs counted from their
-    weights, the frozen LSTM excluded: 8.05M with the MLPs, 118k with the joint output), sharing (a)'s y axis; the
-    reference labels and legends move right of (b), the curve panels' letters one on. upto (thousands of episodes; John
-    2026-11-01, "everything shown up until 20K"): every run at its value at upto in (a) and (b), filled (no longer-run
-    values, the ESNs and the N = 100 LSTM included), every curve cut there and the x axes ending there. side_legend False
-    (John 2026-11-01, the 20k copy): no family legend (the curve panels' titles name the families; the N = 100 LSTM's
-    protocol goes into the LSTM panel's legend), the top panels take its column, the line-width key runs along the
-    bottom."""
+    Bayes (log-log copies). One marker per width: a run trained past 20k shows its latest value, white, in its 20k
+    value's place on its family's line; no horizontal nudges. params_panel: (b), the same against trainable parameters
+    (each run's summary count, else its family's formula: 36 N + 20 for the frozen FFs, 38 N + 20 for the reservoirs with
+    their start state, 8 N^2 + 46 N + 20 for the LSTMs; the ESNs counted from their weights, the frozen LSTM excluded:
+    8.05M with the MLPs, 118k with the joint output), sharing (a)'s y axis; the reference labels and legends move right
+    of (b), the curve panels' letters one on. upto (thousands of episodes): every run at its value at upto in (a) and
+    (b), filled (no longer-run values, the ESNs and the N = 100 LSTM included), every curve cut there and the x axes
+    ending there. side_legend False (the 20k copy): no family legend (the curve panels' titles name the families; the N =
+    100 LSTM's protocol goes into the LSTM panel's legend), the top panels take its column, the line-width key runs along
+    the bottom."""
     fs = apply_fig_style()
     plt.rcParams["mathtext.fontset"] = "cm"
     shade = {1: RAMP(.15), 2: RAMP(.45), 3: RAMP(.75), 4: RAMP(1.)}
@@ -1411,7 +1405,7 @@ def frozen_widths_figure(running = (), running_d30 = False, depths = (1, 2), nam
         return g if g > 0 else np.nan
 
     def cut(x, y):
-        """a curve only up to `upto` thousand episodes (John 2026-11-01: a copy with everything up to 20k); all of it if None"""
+        """a curve only up to `upto` thousand episodes; all of it if None"""
         x, y = np.asarray(x, float), np.asarray(y, float)
         return (x, y) if upto is None else (x, np.where(x <= upto + 1e-9, y, np.nan))
 
@@ -1431,7 +1425,7 @@ def frozen_widths_figure(running = (), running_d30 = False, depths = (1, 2), nam
     reservoir, curves = series(reservoir_stem, RESERVOIR_WIDTHS, lambda n, c: n in running)
     d30, d30_curves = series(tff1_stem, FROZEN_WIDTH_SERIES, lambda n, c: running_d30 and c["ep"][-1] >= 500)   # not a stale start
     lstm, lstm_curves = series(lambda n: LSTM_STEMS[n], sorted(LSTM_STEMS), lambda n, c: False)
-    n100 = lstm_n100()                                           # the N = 100 LSTM (5 seeds, SANITY loss, 40k; John 11-01)
+    n100 = lstm_n100()                                           # the N = 100 LSTM (5 seeds, SANITY loss, 40k)
     if n100 is not None:
         x100, a100, J100 = n100
         m100 = x100 <= 20 + 1e-9
@@ -1445,8 +1439,8 @@ def frozen_widths_figure(running = (), running_d30 = False, depths = (1, 2), nam
     widths = sorted(set(FROZEN_WIDTH_SERIES) | set(curves) | set(LSTM_STEMS))
     thick = lambda n: .3 + .75 * np.log10(n / 10)               # line width encodes the network width
 
-    # layout in inches: (a) against width and, with params_panel, (b) against trainable parameters (John 2026-11-01),
-    # sharing (a)'s y axis, the legends right of the last; then the curve panels in rows of ncols
+    # layout in inches: (a) against width and, with params_panel, (b) against trainable parameters, sharing (a)'s y
+    # axis, the legends right of the last; then the curve panels in rows of ncols
     n_curves = len(depths) + 2 + bool(shared_readin) + bool(rescues)
     ncols = ncols or n_curves
     nrows = -(-n_curves // ncols)
@@ -1470,11 +1464,11 @@ def frozen_widths_figure(running = (), running_d30 = False, depths = (1, 2), nam
 
     # top row: accuracy at 20k episodes against width ((a)) and trainable parameters ((b)); a run trained longer
     # (continued, or one long run) shows its latest value instead, white, in its 20k value's place on its family's line
-    # (John 2026-11-01: one marker per width)
+    # (one marker per width)
     fams = ([(lambda n, d = d: frozen_width_stem(d, n), f"depth {d}", FROZEN_WIDTH_SERIES) for d in depths]
             + [(tff1_stem, "depth 30", FROZEN_WIDTH_SERIES), (reservoir_stem, "reservoir", RESERVOIR_WIDTHS)]
             + ([(tffs_stem, "shared readin", sorted(shared_curves))] if shared_readin else [])
-            + [(lambda n: LSTM_STEMS[n], "lstm", sorted(LSTM_STEMS))])   # fully trained (continue_lstm, John 2026-11-02)
+            + [(lambda n: LSTM_STEMS[n], "lstm", sorted(LSTM_STEMS))])   # fully trained (continue_lstm)
     late, cont_running, long_done = {}, [], []                    # (family, width) -> its longer run's latest value
     for stem_of, fam, ns in (fams if upto is None else []):     # cut at upto: every run at its 20k value
         for n in ns:
@@ -1638,8 +1632,8 @@ def frozen_widths_figure(running = (), running_d30 = False, depths = (1, 2), nam
             if clash > up:
                 key.set_bbox_to_anchor((xleg, y_key - (clash - up) / top_right.bbox.height))
         fig.set_dpi(dpi0)
-    else:                                                        # the families named by the curve panels' titles (John
-        fig.legend(handles = line_key, title = "line width in the training curves = width N",   # 2026-11-01); the key below
+    else:                                                        # the families named by the curve panels' titles;
+        fig.legend(handles = line_key, title = "line width in the training curves = width N",   # the key below
                    title_fontsize = fs["tick"] - 1, frameon = False, fontsize = fs["tick"] - 1.5, loc = "lower center",
                    bbox_to_anchor = (.5, .01), ncol = len(line_key), columnspacing = 1.2, handlelength = 1.8)
 
@@ -1756,23 +1750,20 @@ def frozen_widths_figure(running = (), running_d30 = False, depths = (1, 2), nam
 
 
 def frozen_widths_figures(**kw):
-    """The two versions John asked for (2026-10-21): depths 1 and 30 (ff_deep_frozen_widths.png; depth 2 dropped later the
-    same day), and every depth of this setting, 1-4 and 30, with the shared-readin net (John 2026-10-25; it had its own
-    version, ff_deep_frozen_widths_shared_readin.png, from 10-22), curve panels in two rows of four
-    (ff_deep_frozen_widths_all_depths.png), each with a log-log copy (*_loglog.png; John 2026-10-29 the all-depths one,
-    11-01 the minimal one; see loglog in frozen_widths_figure: the gap to joint Bayes on log axes), and all four with the
-    rescued ESNs and their references (esn_rescues; John 2026-11-01); and the minimal log-log one cut at 20k episodes
-    (ff_deep_frozen_widths_loglog_20k.png, upto = 20; John 2026-11-01)."""
-    for loglog, tail in ((False, ""), (True, "_loglog")):          # the ESNs on all four (John 2026-11-01)
+    """The two versions: depths 1 and 30 (ff_deep_frozen_widths.png), and every depth of this setting, 1-4 and 30, with
+    the shared-readin net, curve panels in two rows of four (ff_deep_frozen_widths_all_depths.png), each with a log-log
+    copy (*_loglog.png; see loglog in frozen_widths_figure: the gap to joint Bayes on log axes), and all four with the
+    rescued ESNs and their references (esn_rescues); and the minimal log-log one cut at 20k episodes
+    (ff_deep_frozen_widths_loglog_20k.png, upto = 20)."""
+    for loglog, tail in ((False, ""), (True, "_loglog")):          # the ESNs on all four
         frozen_widths_figure(depths = (1,), name = f"ff_deep_frozen_widths{tail}.png", loglog = loglog, rescues = True, **kw)
         frozen_widths_figure(depths = (1, 2, 3, 4), name = f"ff_deep_frozen_widths_all_depths{tail}.png", ncols = 4, shared_readin = True,
                              loglog = loglog, rescues = True, **kw)
     frozen_widths_figure(depths = (1,), name = "ff_deep_frozen_widths_loglog_20k.png", loglog = True, rescues = False, upto = 20,
-                         side_legend = False, **kw)                                    # everything only to 20k episodes, no ESN panel (John 2026-11-01:
-                                                                  # "super minimal")
+                         side_legend = False, **kw)                                    # everything only to 20k episodes, no ESN panel
 
 
-# ---- extrapolation to infinite training and width (John, 2026-10-21) ----
+# ---- extrapolation to infinite training and width ----
 EXTRAP = os.path.join(OUT, "extrapolation")
 
 
@@ -1856,28 +1847,29 @@ LINEAR_READOUT = (.497, .538)   # a fixed linear readout of the five counts (nai
                                 # Neither is a ceiling (verify_2026-10-25): .538 is one local optimum of the non-convex accuracy
                                 # fit; the best of 3 starts per pair reaches ~.550, and linear rules are bounded above only by
                                 # the joint. The extrapolation figure still shades .497-.538.
-LINEAR_CE = .503                # the linear rule fitted by cross-entropy to the joint posterior, the nets' own objective (John
-                                # 2026-10-25): convex, so one optimum; .497/.501/.503 with 1500/4000/16000 training episodes
-                                # per pair, .501-.503 on 8M of the env's own episodes (verify_2026-10-25/audit). A reference
-                                # for a linear readout trained like the nets, not an upper bound of linear rules.
+LINEAR_CE = .503                # the linear rule fitted by cross-entropy to the joint posterior, the nets' own objective:
+                                # convex, so one optimum; .497/.501/.503 with 1500/4000/16000 training episodes per pair,
+                                # .501-.503 on 8M of the env's own episodes (verify_2026-10-25/audit). A reference for a linear
+                                # readout trained like the nets, not an upper bound of linear rules.
 LINEAR_COLOR = "#6b6b47"
-JM = os.path.join(EXTRAP, "joint_models")   # the joint (width, training-time) models and the depth model, 2026-10-21 workflow
+JM = os.path.join(EXTRAP, "joint_models")   # the joint (width, training-time) models and the depth model, 2026-10-21
 
 
 def _extrap_models():
-    """the judged joint models (joint_models/judge/extrap_final.py: predict, interval, ...) and their parameter file"""
+    """the selected joint models (joint_models/judge/extrap_final.py: predict, interval, ...) and their parameter
+    file"""
     sys.path.insert(0, os.path.join(JM, "judge"))
     import extrap_final
     return extrap_final, json.load(open(os.path.join(JM, "judge", "final_extrapolation.json")))
 
 
 def extrapolation_figure(name = "ff_deep_extrapolated.png"):
-    """Extrapolated accuracy from the joint models (John, 2026-10-21, third version). Every family is fitted jointly over its
-    widths and training curves (joint_models/judge: depths 1-4 and 30 'kl-acc', reservoir 'smooth-max', trained LSTM
-    'shape'), so its curves cannot cross and share one saturation; the depth model (joint_models/depth) extends the
-    critical-init stack (frozen default draws x sqrt 6, depths 1 and 30 measured on the GPU, 10 and 100 as CPU replicas) to
-    any depth. Argmax accuracy (the env's measure). Bands: naive and joint Bayes (95% of single test batches), a fixed
-    linear readout of the counts (LINEAR_READOUT), chance.
+    """Extrapolated accuracy from the joint models. Every family is fitted jointly over its widths and training curves
+    (joint_models/judge: depths 1-4 and 30 'kl-acc', reservoir 'smooth-max', trained LSTM 'shape'), so its curves cannot
+    cross and share one saturation; the depth model (joint_models/depth) extends the critical-init stack (frozen default
+    draws x sqrt 6, depths 1 and 30 measured on the GPU, 10 and 100 as CPU replicas) to any depth. Argmax accuracy (the env's
+    measure). Bands: naive and joint Bayes (95% of single test batches), a fixed linear readout of the counts
+    (LINEAR_READOUT), chance.
     (a) acc(N, t = inf) against width for every family; markers on the line where the width was trained (the t = inf value
         is still an extrapolation in time), open beyond; from N = 10^4 up and at N = inf: 95% bootstrap (thick) and the
         structural envelope, i.e. other forms that fit the data as well (thin). Depth 1 at lr 1e-3 dies at N = 10^5 and

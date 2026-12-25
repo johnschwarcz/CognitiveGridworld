@@ -1,5 +1,4 @@
-"""Counts decoded from the state, split by factorization regret, through training (John 11-02, with td_summary.png's
-panel d attached: "I would also like a figure that shows this split by Factorization Regret.")
+"""Counts decoded from the state, split by factorization regret, through training
 
 Panel d of td_summary.png is the ridge R^2 of the counts n_T decoded from u at step 30. The counts are the 5
 observations summed over the 30 steps; Bayes's and naive's beliefs depend on the observations only through them.
@@ -62,17 +61,17 @@ FORWARD FR (11-10; numbers(), CPU, ~25 s. The figure was not redrawn: it left fi
 CHECKS (numbers)
   The total R^2 at the chosen c equals td_analysis's stored dec_r2[step 30, u, counts] at all 114 checkpoints of both
   networks (max |d| 0); the chosen c is the first maximum of the validation R^2; the parts average to the total
-  (max |d| 7e-16). The rebuild at every penalty (11-02) reproduced the first build's chosen-c per-episode SSE bit for
-  bit, and its Trained-RNN SSE at every c equals the verifier's separate rerun bit for bit.
+  (max |d| 7e-16). The rebuild at every penalty reproduced the first build's chosen-c per-episode SSE bit for bit,
+  and its Trained-RNN SSE at every c equals the check's separate rerun bit for bit.
   Precision (build64: the same decoder solved in float64 on the same replayed u, every checkpoint and penalty; its
-  float32 recomputation equals the cache bit for bit at every penalty, and its SSE equals the verifier's separate
-  numpy float64 ridge at that check's 8 checkpoints per network to 3e-10 of the mean, 11-02): the float64 choice of c
-  is the float32 one at all 114 checkpoints of both networks; at c >= .01 D5 moves by at most .0002 and the total R^2
-  by at most .0006. At c <= 1e-3 the float32 solve is ill-conditioned: the Trained RNN's D5 moves by up to .0171 /
-  .0024 and its total R^2 by up to .0658 / .0022 (c = 1e-4 / 1e-3), the ESN's by up to .0519 / .0057 and .2484 /
-  .0187 (its R^2 there falls to -2.287 / -.154 in float64). No number quoted here moves by more than .001 (the c =
-  .01 minimum .312 is .311 in float64); the five-c count above is 53 in float64 against 56; the Trained-RNN-minus-ESN
-  runs at one common penalty and at the mixed penalties (RESULTS 3) are the same in float64.
+  float32 recomputation equals the cache bit for bit at every penalty, and its SSE equals the check's separate numpy
+  float64 ridge at that check's 8 checkpoints per network to 3e-10 of the mean, 11-02): the float64 choice of c is
+  the float32 one at all 114 checkpoints of both networks; at c >= .01 D5 moves by at most .0002 and the total R^2 by
+  at most .0006. At c <= 1e-3 the float32 solve is ill-conditioned: the Trained RNN's D5 moves by up to .0171 / .0024
+  and its total R^2 by up to .0658 / .0022 (c = 1e-4 / 1e-3), the ESN's by up to .0519 / .0057 and .2484 / .0187 (its
+  R^2 there falls to -2.287 / -.154 in float64). No number quoted here moves by more than .001 (the c = .01 minimum
+  .312 is .311 in float64); the five-c count above is 53 in float64 against 56; the Trained-RNN-minus-ESN runs at one
+  common penalty and at the mixed penalties (RESULTS 3) are the same in float64.
   Fifths (of the symmetric FR, until 11-10): 1,000 decoder-test episodes each (5,000 distinct FR_T values, 25
   environments). Clipping: one variable's FR
   reaches 34.40 nats clipped (the cap: log((1 - 1e-15) / 1e-15) = 34.54), 58.1 exact; FR_T 28.05 clipped (2 episodes
@@ -149,11 +148,11 @@ RESULTS (measured 11-02 with the symmetric clipped FR: FR_T fifths 0.0032-0.42 /
   from the start to the end -.019 [-.034, -.006]; c = 0.1 -.016 [-.031, -.002]). D5 -.035 [-.051, -.019] at the end
   (chosen c = 1 at 24,800 and from 27,200), -.028 [-.047, -.011] at c = 0.1 (which never lowers the ESN's test R^2;
   up to .009 higher).
-  Corrected 11-02 (verifier): the first version's '95% bound below 0 at 200-560 and 1,280-25,600' was wrong (20-60,
-  100-560, 1,280-24,000 and 25,600, not 24,800); its 'present before and after the dip, absent at it' rested on the
-  penalty jumping to c = 1 near the dip; its size '.04-.10' left out the deficit at initialization and in the ESN and
-  fifth 4; its panel c (fifths at the start, dip and end without intervals: fifth 5 lowest at the dip, n.s.) is
-  replaced by the contrast panels c, d.
+  Corrected 11-02: the first version's '95% bound below 0 at 200-560 and 1,280-25,600' was wrong (20-60, 100-560,
+  1,280-24,000 and 25,600, not 24,800); its 'present before and after the dip, absent at it' rested on the penalty
+  jumping to c = 1 near the dip; its size '.04-.10' left out the deficit at initialization and in the ESN and fifth 4;
+  its panel c (fifths at the start, dip and end without intervals: fifth 5 lowest at the dip, n.s.) is replaced by the
+  contrast panels c, d.
   Corrected 11-02 (second check): 'near the initial network and the ESN at 20-180' held only at 20-120 (at 140-180
   below its initial value, and below the ESN's at 140 and 180, paired); the end's 'above the ESN's by +.039' is
   significant only through the penalties (only where the ESN's chosen c is 1; n.s. at c = 0.1); 'the penalty moves D5
@@ -172,7 +171,7 @@ RESULTS (measured 11-02 with the symmetric clipped FR: FR_T fifths 0.0032-0.42 /
 Run from the repository root (build: GPU, ~9 min on a crowded GPU 0, 1.2 GB; build64: GPU, ~3.5 min, 1.2 GB;
 numbers: CPU, ~20 s; figure: CPU, ~5 s), with the command build, build64, numbers or figure:
     CUDA_VISIBLE_DEVICES=0 PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 \\
-        /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_counts_fr.py numbers"""
+        python main/REPLICATION/claude_plots/td_tt_counts_fr.py numbers"""
 import os
 import sys
 import time
@@ -180,7 +179,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")

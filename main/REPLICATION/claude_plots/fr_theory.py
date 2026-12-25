@@ -3,7 +3,7 @@
 fr_theory.py -- one-file pipeline for the two theory figures of the Factorization Regret paper (fig_fr_theory: expected curve and
 single episodes, 2 x 4 panels; fig_fr_averages: averages over N episodes, 3 + 2 panels) and for the environment-dependent values
 behind the qualitative statements of the theory block (FR_theory_block_v12.tex, which quotes no numbers: `numbers` prints them).
-11-11 night (John: f noisy -> more data or R = 5, 10, 20; g and h split into more panels; bring back good lost panels): f with
+f with
 R = 5, 10, 20 and 10,000 interaction sets per point (the wiggles were the sampling of interaction sets, in theory and simulation
 alike); Figure 1 g, h = the step law of a single trapped episode and the spread of FR_t across episodes (Proposition 2(a, c), panels
 of the 11-09/11-10 versions that nothing tested since); the N-average panels moved to Figure 2 (one panel per third of q; dips by
@@ -11,9 +11,9 @@ horizon T in the whole population and by third of q at T = 30).
 11-11 noon: a third figure (fig_fr_threshold: the threshold q* and dips of averaged curves, Corollary 2) and candidate panels are
 in fr_theory_additions.py; every identity and inequality of the tex is checked on random tables by fr_theory_verify.py; the figure
 key says SEM (the manuscript's word).
-11-10 (John): no Monte Carlo dots in the top row; panels c (number of distractors) and i (dips at three temperatures) dropped;
-pairs that repeat a variable are excluded (the env's allow_repeated_vars = False; they violate (A2)). Late 11-10: (a) square inset
-at the bottom right; (d) q* dashed, no bars; (e) no inset; (f) the slope of every interaction set against its own E[Delta] at
+11-10: no Monte Carlo dots in the top row; panels c (number of distractors) and i (dips at three temperatures) dropped; pairs that
+repeat a variable are excluded (the env's allow_repeated_vars = False; they violate (A2)). Late 11-10: (a) square inset at the
+bottom right; (d) q* dashed, no bars; (e) no inset; (f) the slope of every interaction set against its own E[Delta] at
 R = 3 realizations (trap-free sets exist there); (g) one-step change of N-episode averages, N = 1, 10, 100 (violins); (h) thirds
 of the trapped fraction; "Theory" / "Simulation" key.  The full-size figure is also written to figure_bin (PNG and PDF).
 Titles: the title(...) calls in make_figure; sizes: FIGSIZE and FS.
@@ -89,12 +89,12 @@ CFG = dict(
     NZ_POOL=2000,                                                      # interaction sets behind every one-step prediction
     N_MC=100_000,                                                      # Monte Carlo episodes per exact table (row 1)
     POOL_BOTH_GOALS=True,                                              # see make_env(): use each interaction set with either variable as goal
-    FRAC_BINS=[(0.0, 0.33), (0.33, 0.66), (0.66, 1.01)],               # panels g, h: thirds of the trapped fraction of an interaction set (John 11-10)
+    FRAC_BINS=[(0.0, 0.33), (0.33, 0.66), (0.66, 1.01)],               # panels g, h: thirds of the trapped fraction of an interaction set
     G_TIMES=(3, 30, 250),                                              # panel g: steps t of the one-step changes FR_t - FR_(t-1) of single episodes
                                                                        # (11-11: averages of N episodes match their law by construction once single
                                                                        # episodes do, so g shows single episodes over time; N is panel h)
     R_SMALL=3, NZ_SMALL=300, NEP_SMALL=100, T_SMALL=1500,              # per-set check (11-10; not drawn since 11-11): 3 realizations per variable
-    OPT_RS=(5, 10, 20), OPT_DOS=(1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30),  # panel f: realizations x observables (John 11-11: R = 5, 10, 20)
+    OPT_RS=(5, 10, 20), OPT_DOS=(1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30),  # panel f: realizations x observables (R = 5, 10, 20)
     OPT_NZ=10_000, OPT_NEP=100, OPT_T1=10_000, OPT_T2=20_000, OPT_TACC=(30, 10 ** 9),   # f: interaction sets per point (theory and simulation on the
                                                                        # same tables; 10,000: with 600 the between-set spread of E[Delta], s.d. .03-.07,
                                                                        # left visible wiggles in BOTH curves), episodes per set, slope window (late, as g, h and the
@@ -124,7 +124,7 @@ CFG = dict(
     POP_NZ=2000, POP_EP=150, POP_T0=10_000, POP_TS=(1, 10, 100, 1000),  # Figure 2 d and Figure 1 g: interaction sets drawn WITHOUT selection (the
                                                                        # Gridworld's population), episodes per set, start step, horizons T
     WORKERS=int(os.environ.get("FR_WORKERS", 12)),                     # worker processes of the heavy builds (results do not depend on it)
-    Q3_ACC_EP=100, ACC_TMAX=10 ** 9, ACC_PER_DECADE=4,                 # fr_theory_figure (11-11): Joint and Naive accuracy per third of q, episodes per
+    Q3_ACC_EP=100, ACC_TMAX=10 ** 9, ACC_PER_DECADE=4,                 # fr_theory_figure: Joint and Naive accuracy per third of q, episodes per
                                                                        # set and log grid of steps (counts drawn binomially: a late step costs nothing)
     SYN_EP=50, SYN_TMAX=10 ** 4, SYN_PER_DECADE=8,                     # fr_theory_figure: synergy I(r_g; r_c | o_1:t) vs FR in the population (POP_NZ sets)
 )
@@ -193,14 +193,13 @@ def make_env(rng, lam, R=10, d_o=5):
     Env_generators.default_likelihoods) at likelihood_temp = lam, with the paper's defaults R = 10, d_o = 5, d_E = 30.  The
     project's code draws from numpy's global generator: it is seeded from `rng` here and its state restored afterwards.
     The table comes back with the goal variable on axis 1 (the project's axes are the two variables in index order).
-    TWO DISTINCT VARIABLES (11-10): by default the project's sampler draws the pair with replacement, so 2% of its pairs
-    (1 in 50) repeat a variable.  Such a table is symmetric, ell[i, a, b] = ell[i, b, a], so the goal is not identifiable
-    ((A2) fails): the Joint belief splits between r_g and r_c, and FR keeps growing linearly even at joint realizations
-    where the Naive observer converges to the truth (measured at lambda = 2: 69 such sets, FR of their untrapped episodes
-    5.8 nats at t = 30 and 50 at t = 250, against a peak of .45 at t = 64 and decay in 400 sets of distinct variables).
-    The theory assumes (A2), so the env's option allow_repeated_vars = False (Env_generators.default_context, ported from
-    coggrid's CogGridConfig; John 11-10: "if there is no downside we should take the exclusion functionality from there")
-    is set here: every pair is two distinct variables.
+    TWO DISTINCT VARIABLES: by default the project's sampler draws the pair with replacement, so 2% of its pairs (1 in 50)
+    repeat a variable.  Such a table is symmetric, ell[i, a, b] = ell[i, b, a], so the goal is not identifiable ((A2)
+    fails): the Joint belief splits between r_g and r_c, and FR keeps growing linearly even at joint realizations where the
+    Naive observer converges to the truth (measured at lambda = 2: 69 such sets, FR of their untrapped episodes 5.8 nats at
+    t = 30 and 50 at t = 250, against a peak of .45 at t = 64 and decay in 400 sets of distinct variables). The theory
+    assumes (A2), so the env's option allow_repeated_vars = False (Env_generators.default_context, ported from coggrid's
+    CogGridConfig) is set here: every pair is two distinct variables.
     """
     import os, sys
     envs = make_env.__dict__.setdefault("envs", {}); env = envs.get((R, d_o))
@@ -855,9 +854,9 @@ def _q3_chunk(task):
 
 
 def build_thirds_more(cfg):
-    """fr_theory_figure (11-11, John: f-h and l-n by the same q as o-q): for the SAME interaction sets as build_thirds (third_tables),
-    simulations from step 0 (mean and s.d. of FR_t), the first step after POP_T0 (step law of a trapped episode) and the accuracy of both
-    observers up to ACC_TMAX (Proposition 4).  Counts drawn binomially, exact observers."""
+    """fr_theory_figure (f-h and l-n by the same q as o-q): for the SAME interaction sets as build_thirds (third_tables), simulations
+    from step 0 (mean and s.d. of FR_t), the first step after POP_T0 (step law of a trapped episode) and the accuracy of both observers
+    up to ACC_TMAX (Proposition 4).  Counts drawn binomially, exact observers."""
     keep, draws = third_tables(cfg); out = []
     for i, tabs in enumerate(keep):
         parts = [c for c in np.array_split(np.arange(len(tabs)), 2 * cfg["WORKERS"]) if len(c)]
@@ -1050,7 +1049,8 @@ def derive(pools, sims, cfg, bands, small, opt, mon, mth, pop, pth, sl, qmore, s
     ph = cnt / len(stp)
     D["pop_step"] = dict(edges=edges, dens=hgt / wd, sim=ph / wd, sim_2se=2 * np.sqrt(ph * (1 - ph) / len(stp)) / wd, xmax=xmax, n=len(stp),
                          p_pred=float(wt[x < 0].sum()), p_sim=float(np.mean(stp < 0)), q=float(q), q_sim=float(np.mean(pop["trapped"])))
-    # ---- fr_theory_figure l (11-11): the same, at every lambda of LAMS_FULL, on SHARED bins (0.1 nats) over the 96% range of the widest law
+    # ---- fr_theory_figure l: the same, at every lambda of LAMS_FULL, on SHARED bins (0.1 nats) over the 96% range of the widest
+    # law
     src = {lam: (pop["pool"], pop["step"], pop["trapped"]) if lam == lam0 else (sl[lam]["pool"], sl[lam]["step"], sl[lam]["trapped"]) for lam in cfg["LAMS_FULL"]}
     xs = 0.0
     for lam, (pl, _, _) in src.items():
@@ -1061,7 +1061,8 @@ def derive(pools, sims, cfg, bands, small, opt, mon, mth, pop, pth, sl, qmore, s
         cnt, _ = np.histogram(stp, bins=edges); ph = cnt / len(stp)
         D["step_lam"][lam] = dict(edges=edges, dens=hgt / wd, sim=ph / wd, sim_2se=2 * np.sqrt(ph * (1 - ph) / len(stp)) / wd, xmax=xs, n=len(stp),
                                   p_pred=float(wt[x < 0].sum()), p_sim=float(np.mean(stp < 0)), q=float(q))
-    # ---- fr_theory_figure (11-11): per third of q (the sets of Figure 2 a-c): mean +- s.d. of FR_t, the step of a trapped episode, accuracy
+    # ---- fr_theory_figure: per third of q (the sets of Figure 2 a-c): mean +- s.d. of FR_t, the step of a trapped episode,
+    # accuracy
     qrng = np.random.default_rng(23); D["by_q"] = []; tmk3 = np.arange(T // 10, T + 1, T // 10) - 1; xs3 = 0.0
     for T3 in mon["thirds"]:
         x, w, q = step_atoms(T3["pool"]); wt = w / w.sum(); cw = np.argsort(np.abs(x)); xs3 = max(xs3, np.abs(x[cw])[np.searchsorted(np.cumsum(wt[cw]), 0.96)])
@@ -1384,7 +1385,7 @@ VIOLETS3 = ["#8e85ff", "#5c4bc4", "#310888"]; VIOLET = VIOLETS3[1]  # likelihood
 LW, MS = 1.2, 3.4                                                   # points: analytical lines, simulation markers
 FIGSIZE = (9.0, 3.94)       # inches = the print size: the tex sets the figure 9 in wide on a rotated page, so nothing is scaled; with its
                             # caption it must stay within 5.5 in of height (3.94 in is the height the 13.6 x 5.95 in version printed at)
-ROW1_MARKERS = False                                   # John 11-10: no Monte Carlo dots in the top row (exact curves alone); True draws them
+ROW1_MARKERS = False                                   # no Monte Carlo dots in the top row (exact curves alone); True draws them
 FS = dict(header=9, title=8, label=8, tick=7, key=7)                # points, at print size; nothing smaller than 7 pt
 RC = {
     "font.family": "serif", "font.serif": ["cmr10"], "mathtext.fontset": "cm", "axes.formatter.use_mathtext": True,   # the paper's figures

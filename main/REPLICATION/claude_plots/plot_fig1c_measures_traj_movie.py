@@ -1,10 +1,8 @@
-"""The nine measures on the trajectories of the split pairs' environments (28 Oct 2026; John: "can we make a gif like
-the attached (the splitting traj's environments) for our measures")
+"""The nine measures on the trajectories of the split pairs' environments
 -> main/REPLICATION/figure_bin/fig1c_movie_measures_traj.gif          raw values
-   main/REPLICATION/figure_bin/fig1c_movie_measures_traj_vs_step.gif  colour normalized per step (John: "can we also
-       have a version that normalizes color per step"): each value minus the mean of all the scan's streams (39
-       environments x 5,000) at that step, in the same units (additive, no rescaling), coolwarm, red above the step's
-       mean, blue below, +- the 98th percentile of the drawn departures
+   main/REPLICATION/figure_bin/fig1c_movie_measures_traj_vs_step.gif  colour normalized per step: each value minus the
+       mean of all the scan's streams (39 environments x 5,000) at that step, in the same units (additive, no
+       rescaling), coolwarm, red above the step's mean, blue below, +- the 98th percentile of the drawn departures
 
 As row 3 ("their environments") of plot_fig1c_movie_split_traj: the alias-scan environments of the three split pairs
 (15, 39, 20), one stream per cell (the first of each cell's 50; 300 streams, the same fixed random drawing order), each
@@ -15,14 +13,14 @@ step (linear between steps) and its head by the measure now: raw values on each 
 percentile of the drawn values; log10 for positive heavy-tailed measures, as the measures movies), viridis, bright =
 more; the measures movies' clock and timing.
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_fig1c_measures_traj_movie.py [raw|vs_step]"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402

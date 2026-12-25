@@ -1,5 +1,5 @@
-"""Which micro_batch is fastest for a wide reservoir on the GPU it is about to use (John 2026-11-05: "have them first check if a
-larger microbatch size would speed things up"). Slices change memory and speed, not the update: exact on the joint loss, near-exact
+"""Which micro_batch is fastest for a wide reservoir on the GPU it is about to use. Slices change memory and speed, not the update:
+exact on the joint loss, near-exact
 on the goal loss (model_forward.forward_pass_micro). `bench_micro.py <net> [sizes, default 1000,2000] [episodes, default 16]`
 with CUDA_VISIBLE_DEVICES set to one GPU: each size runs in its own process for a few real episodes, in a temporary folder that is
 removed, and the median training step is compared. A size that runs out of memory or peaks above 88% of the GPU is skipped. Last line printed: BEST <size>; a
@@ -14,7 +14,7 @@ import time
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 
 
 def worker(out, net, micro, episodes):
@@ -43,7 +43,7 @@ def worker(out, net, micro, episodes):
 
 def main():
     net = sys.argv[1]
-    sizes = [int(x) for x in (sys.argv[2] if len(sys.argv) > 2 else "1000,2000").split(",")]   # 1000 the prior (John 11-05: about 12 h per run faster than 250 on his other machine)
+    sizes = [int(x) for x in (sys.argv[2] if len(sys.argv) > 2 else "1000,2000").split(",")]   # 1000 the prior (about 12 h per run faster than 250 on another machine)
     episodes = sys.argv[3] if len(sys.argv) > 3 else "16"
     speed = {}
     total = int(subprocess.run(["nvidia-smi", "--query-gpu=memory.total", "--format=csv,noheader,nounits", "-i", "0"], capture_output=True, text=True).stdout.split()[0])

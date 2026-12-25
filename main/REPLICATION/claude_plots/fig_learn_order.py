@@ -1,7 +1,7 @@
-"""Draft figure for John's 11-09 asks: (1) more of "the ESN succeeds up to naive, and our theory tracks where it fails";
-(2) opposite changes of the Trained RNN and the ESN during training; (3) "can we understand if managing entanglement
-precedes managing factorization regret or vice versa". Data: td_tt_order.py (summary.npz; per probe, step and variable
-errors at every td_analysis checkpoint of every run).
+"""Draft figure: (1) the ESN succeeds up to naive, and the theory tracks where it fails; (2) opposite changes of the
+Trained RNN and the ESN during training; (3) does managing entanglement precede managing factorization regret, or the
+reverse? Data: td_tt_order.py (summary.npz; per probe, step and variable errors at every td_analysis checkpoint of every
+run).
 -> main/REPLICATION/figure_bin/fig_learn_order.png (5.5 in wide, 300 dpi)
 
 DEFINITIONS
@@ -38,13 +38,13 @@ RESULTS (11-09; printed by `numbers`)
   .55, naive .07) with Bayes's entropy (1.08 vs 1.08). Cross-correlation locks with surprise held out (scratch check):
   the update-error lock is the only opposite change (Trained .14 -> .04, ESN .14 -> .20); credit and activity locks
   rise in the Trained RNN only (ESN flat).
-Run: MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/fig_learn_order.py"""
+Run: MPLBACKEND=Agg python main/REPLICATION/claude_plots/fig_learn_order.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import matplotlib.pyplot as plt                                                   # noqa: E402

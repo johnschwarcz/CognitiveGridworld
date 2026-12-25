@@ -1,21 +1,20 @@
-"""Is the drop of the |S| threshold (Fig 12: ~500; now 100-125) the Generator fix? (John 11-10: "Has the task structure
-changed (big problem) or is this purely the optimized architecture (important to be able to show)?")
+"""Is the drop of the |S| threshold (Fig 12: ~500; now 100-125) the Generator fix?
 
 train_bayes_generator.py, Generator alone trained on Joint's answers (no Classifier, no LSTM), the paper's Generator
 (--arch old: no stream LayerNorms, no skip, default init) vs the fixed one (--arch new, gen_zflow), |S| 100 / 125 / 250 /
-500 x seeds 0-2 (+ 25 / 50 / 75, John 11-11: "let's see smaller |S| as well"), d_E 30, batch 10,000, lr 1e-3, 8,000 episodes (cluster array 66657607 + 66660113, CPU). Accuracy =
-Bayes inference with the LEARNED likelihood (plug-in), goal at T = 30, 10,000 test episodes per environment set per test.
+500 x seeds 0-2 (+ 25 / 50 / 75), d_E 30, batch 10,000, lr 1e-3, 8,000 episodes (cluster array 66657607 + 66660113, CPU). Accuracy = Bayes inference with the LEARNED likelihood
+(plug-in), goal at T = 30, 10,000 test episodes per environment set per test.
     a  novel environments at the end of training, one dot per seed
     b  training environments, the same runs
     c  novel environments through training, one line per run
 Logs pulled to main/DATA/experimental/bayes_gen_arch/.
 
-RESULT 11-11 00:20 (22 of 24 runs at 8,000 episodes; |S| 125 seed 0 still running at 7,000 / 5,500):
+RESULT 11-11 (22 of 24 runs at 8,000 episodes; |S| 125 seed 0 still running at 7,000 / 5,500):
     new  12 of 12 generalize: novel .61-.67 (|S| 100), .69-.72 (125-500); training .71-.74
     old  3 of 12 escape: |S| 100 seed 2 (.43 novel), 250 seed 0 (.71), 500 seed 0 (.70); the other 9 stay at chance on
          novel environments (.10-.12) while partly memorizing training ones (.44 / .36 / .26 / .16 at |S| 100 / 125 /
          250 / 500)
-RESULT 11-11 11:20, all 42 runs (|S| 25 / 50 / 75 added):
+RESULT 11-11, all 42 runs (|S| 25 / 50 / 75 added):
     below |S| 100 BOTH Generators memorize and neither generalizes: novel .08-.15 (chance) for all 18 runs; training
          .72-.74 / .65-.67 / .52-.57 at |S| 25 / 50 / 75 (fixed and paper's within .05 of each other: no collapse here)
     from |S| 100 the fixed Generator generalizes in 12 of 12 (novel .61-.67 at 100, .69-.72 at 125-500, = training);
@@ -23,8 +22,8 @@ RESULT 11-11 11:20, all 42 runs (|S| 25 / 50 / 75 added):
 So there IS a memorization -> generalization transition, between |S| 75 and 100, for both architectures alike (the
 number of training environments, not the architecture, sets it); above it the paper's Generator fails to optimize
 in ~3 of 4 runs. Joint / Naive are drawn per |S| (|S| 25's novel set = 3 environments, Joint .57-.63).
-(00:20 reading:) So the task is unchanged and the threshold is not a property of |S|: the paper's Generator escapes in about 1 of 4 runs
-at every |S| tested (the known channel collapse), and an escaped run generalizes at |S| 250-500 as well as the fixed one.
+So the task is unchanged and the threshold is not a property of |S|: the paper's Generator escapes in about 1 of 4 runs at every |S|
+tested (the known channel collapse), and an escaped run generalizes at |S| 250-500 as well as the fixed one.
 The fix removes the collapse; Fig 12's |S| effect was the escape probability (400: 1/3, 800: 2/3, n = 3 each).
 
     python bayes_gen_arch_plot.py [--pull]

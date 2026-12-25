@@ -28,14 +28,14 @@ Cache: figdata/round6_hidden/lowdim_story.npz (build(), about 3 min CPU; rebuilt
 fifth_<net> and <net>_<view>_pr_fifth; the file binned by the symmetric FR is kept beside it as
 lowdim_story_sym_superseded.npz).
 Run from the repository root:
-    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg OMP_NUM_THREADS=4 /home/johns/anaconda3/envs/eureka/bin/python \\
+    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg OMP_NUM_THREADS=4 python \\
         main/REPLICATION/claude_plots/plot_fig1c_lowdim_story.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402
 from matplotlib.collections import LineCollection                                 # noqa: E402
@@ -90,8 +90,8 @@ def _grid_share(Xall, k=GRID_K, seed=0):
 
 def _gpa_share(Xc, iters=15):
     """environment-specific SHAPE share: generalized orthogonal Procrustes of the environments' centred grids Xc
-    (E, K, H) onto their common mean, then V_it / (V_ce + V_it) of the aligned grids (the workflow verifier's
-    gpa_fast: each rotation only needs the K-dim row space of its grid)"""
+    (E, K, H) onto their common mean, then V_it / (V_ce + V_it) of the aligned grids (the check's gpa_fast: each
+    rotation only needs the K-dim row space of its grid)"""
     As = []
     for e in range(len(Xc)):
         U, s, _ = np.linalg.svd(Xc[e], full_matrices=False)

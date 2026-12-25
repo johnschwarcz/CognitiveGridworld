@@ -1,6 +1,5 @@
-"""Support for the law M >= d_E sinh(x) / x (zscale_law.py; John 11-14: "can you support this from literature or
-derivations?"): does the fold residual of the REAL likelihood act as plain noise in a least-squares fit of one variable's
-embedding? No network, nothing fitted.
+"""Support for the law M >= d_E sinh(x) / x (zscale_law.py): does the fold residual of the REAL likelihood act as plain
+noise in a least-squares fit of one variable's embedding? No network, nothing fitted.
 
 A held-out variable h has an unknown embedding k_h (d_E numbers). Its M partners have known unit embeddings q_j. Each
 pair's 100 cells are pooled by the matched filter into y_j = z_j + fold residual, z_j = scale <k_h, q_j> (zscale_proxy.py's

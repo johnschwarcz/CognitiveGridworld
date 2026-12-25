@@ -12,14 +12,14 @@ the same in both rows and in every frame, at one scale per agent (one box holds 
     column 5  the keys: the latent space (large), the markers and paths of row 1, the colour bar of row 2
 Timing: fig1_movie.schedule() at its full 25 frames per second (beliefs between steps by its Catmull-Rom blend).
 Run from the repository root:
-    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_fig1c_movie_fixed_envdist.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402
 from matplotlib.colors import to_rgb                                              # noqa: E402

@@ -1,4 +1,4 @@
-"""Has the no-world-structure pair learned anything on its TRAINING episodes? (John 11-14 07:00 FL)
+"""Has the no-world-structure pair learned anything on its TRAINING episodes?
 
 Every test record of train_cluster_runs.py also holds three numbers measured on the last TRAINING batch before that test
 (1,000 training episodes, training variables only): train_net (the Classifier's goal accuracy at T), train_plugin (exact
@@ -11,7 +11,7 @@ environments without generalising, these would rise while the novel-environment 
     blue = Generator route, red = Classifier route; all batch 1,000, shuffled channels, the RCC's own feedback, lr 1e-4
 Every line is a running mean over 5 tests (5 training batches, 1,250 iterations).
 
-NUMBERS (11-14 07:05 FL, no-world-structure pair at ~287k; Generator / Classifier route):
+NUMBERS (11-14, no-world-structure pair at ~287k; Generator / Classifier route):
     train_net .130 / .137 (test .121 / .130); train_plugin .123 / .114 (chance .10; reference runs .54-.66 after learning);
     train_kl_env 2.78 / 2.74 nats (start 1.2, peak ~10 at 25k; reference 2.0-2.4 at chance, .07-.13 after learning);
     gen_loss 1.64 -> 1.21 / 1.24 (reference 1.51 -> 1.16 by 50k while still at chance, .16-.25 after); policy entropy 2.24

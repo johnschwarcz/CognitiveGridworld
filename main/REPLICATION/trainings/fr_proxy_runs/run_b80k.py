@@ -1,10 +1,10 @@
-"""John 11-18 14:00 ET: the training-dynamics pair (seed 20261029) at batch 80,000 for the first 105 episodes, a checkpoint
-at every episode 0-10 and every test episode (5) to 100: train_training_dynamics.main with TD_BATCH=80000, TD_MICRO
-(16,000-trajectory slices, gradients accumulated), TD_GPU_BAYES; output training_dynamics/batch80k/<net>_s20261029_ep105.
-Usage: run_b80k.py <trained|echo> <gpu> [episodes] [out_subfolder]"""
+"""The training-dynamics pair (seed 20261029) at batch 80,000 for the first 105 episodes, a checkpoint at every episode
+0-10 and every test episode (5) to 100: train_training_dynamics.main with TD_BATCH=80000, TD_MICRO (16,000-trajectory
+slices, gradients accumulated), TD_GPU_BAYES; output training_dynamics/batch80k/<net>_s20261029_ep105. Usage: run_b80k.py
+<trained|echo> <gpu> [episodes] [out_subfolder]"""
 import os, sys
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__)))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__)))))))   # this checkout
 os.chdir(ROOT)
 os.environ.update(TD_BATCH="80000", TD_MICRO="16000", TD_GPU_BAYES="1")
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION", "trainings")]

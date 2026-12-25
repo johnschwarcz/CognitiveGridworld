@@ -1,6 +1,6 @@
 """Exact read-outs for fixed reservoirs. The question: how sensitive are the ESN results to the reservoir's hyperparameters
 (spectral radius, leak rate, sparsity) and to read-out regularization, and can a large reservoir with tuned
-hyperparameters beat Naive Bayes? (John 11-09: parts 1-3 below.)
+hyperparameters beat Naive Bayes? (Parts 1-3 below.)
 
 With the reservoir fixed, the best linear read-out is a convex problem, so it is solved exactly instead of by SGD: the
 reservoir runs once over a fixed episode set, X^T X and X^T Y accumulate, and one eigendecomposition gives the ridge
@@ -291,8 +291,8 @@ def scale(cfg_id, N, seed, readin="dense"):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# part 1b / 2b (John 11-09 21:40: span the read-in gains, the spectrum and the field's standard tricks before concluding):
-# still classical (every input and recurrent weight fixed and random, only the read-out trained), but also
+# part 1b / 2b (span the read-in gains, the spectrum and the field's standard tricks before concluding): still classical
+# (every input and recurrent weight fixed and random, only the read-out trained), but also
 #   read-in    dense, or channel-local (each unit: one observation bit and that bit's two Z values; fixed random weights)
 #   spectrum   Gaussian with connection density p, Haar-orthogonal (every eigenvalue on the circle of radius rho), or the
 #              simple cycle reservoir (a ring with weight rho; Rodan & Tino 2011); rho = 0 in 20% of settings

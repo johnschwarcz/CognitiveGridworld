@@ -1,6 +1,5 @@
-"""The geometry of the evidence, of the Optimal's updates and of the Naive's updates (27 Oct 2026; replaces the torus
-figure: John asked not to force a torus reading, and the data show a curled sheet, not a torus; the Optimal's row and
-panels g, h added after John asked how the Naive can curl less than the evidence)
+"""The geometry of the evidence, of the Optimal's updates and of the Naive's updates (the data show a curled sheet, not
+a torus; the Optimal's row and panels g, h show how the Naive can curl less than the evidence)
 -> main/REPLICATION/figure_bin/fig1c_evidence_geometry.png
 
 Data: the alias scan's likelihood tables (main/DATA/experimental/fig1c_compression/scan_meta.npz 'L', 'goal'; 39
@@ -41,14 +40,14 @@ read-out: 0.64 / 0.45.) The Naive's updates are a linear read-out of the same ev
 cells' observation probabilities), so it cannot separate what the evidence does not, but it re-weights distances, and
 ratios such as these can move either way.
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_fig1c_evidence_geometry.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402

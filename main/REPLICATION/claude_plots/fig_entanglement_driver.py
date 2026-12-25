@@ -1,8 +1,6 @@
 """Entanglement through training: where the networks' updates are wrong, where they use memory, and the dimension of
-each part of their state, all split the same way (John 11-01: "Im still not convinced that entanglement is just a
-consequence, rather than a driver of the need for memory ... splitting steps by entanglement and seeing if the PR grows
-with entanglement"; then: equal steps per bin, 5 splits, variance first then average, and the state split into time,
-trajectory stochasticity, latent pair and environment, "very careful, explicit and simple").
+each part of their state, all split the same way (equal steps per bin, 5 splits, variance first then average, and the
+state split into time, trajectory stochasticity, latent pair and environment).
 -> main/REPLICATION/figure_bin/td_entanglement_driver.png
 Split: a, b each variable's update error / memory use by that variable's own entanglement (step_dkl of the variable;
 both variables' values ranked together within each step: 5 fifths, each 4,000 values of every step; audit 11-01: the
@@ -24,14 +22,14 @@ the end of training against the percentile.
     PR = (tr M)^2 / tr(M M). The variances tr M are in td_entanglement_factors.png (same parts, same split).
 Data: td_entanglement_memcut.py (a, b), td_entanglement_parts.py (c-f).
 Run from the repository root (CPU, ~1 min):
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/fig_entanglement_driver.py"""
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/fig_entanglement_driver.py"""
 import os
 import sys
 import glob
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import matplotlib.pyplot as plt                                                   # noqa: E402
@@ -46,7 +44,7 @@ COL = {"trained": "#1f77b4", "echo": "#ff7f0e"}
 NAME = {"trained": "Trained RNN", "echo": "ESN"}
 X0, XR1, XR2 = 10, 7.5e4, 1.25e5                                                   # initial network; right-edge columns
 S = slice(1, 30)                                                                   # steps 2-30
-N_BIN = 5                                                                          # John 11-01: 5 splits
+N_BIN = 5                                                                          # 5 splits
 PARTS = (("time", "Time (within the episode)", r"$d = u_{it} - \bar u_i$"),
          ("trajectory", "Trajectory", r"$d = \bar u_i - \bar\mu_{ec}$"),
          ("pair", "Latent pair", r"$d = \bar\mu_{ec} - \bar\mu_e$"),

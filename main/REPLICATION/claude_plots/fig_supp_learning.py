@@ -1,30 +1,15 @@
-"""Supplementary figures of the learning dynamics, selected from learning_figures.pdf for the supplementary (John 11-08: "make
-a figure (or 2) of the panels from the learning_figures.pdf that you would include in the supplementary ..."). Every panel is redrawn from its verified source module's caches with that module's own code; nothing new
-is measured here.
--> main/REPLICATION/figure_bin/supp_learning_behaviour.png   behaviour and representation through training (a-l; built at
-   its final size, 7.5 in, in Figure 1's style. 11-09, John: accuracy, the update ladder, FR vs correctness, corner
-   splits, the fold strip and the shared grid's purity removed; then the notes and the stage shading removed, Pearson
-   instead of rank r; then one row with combined linestyles; then the count decoding instead of the posterior decoding
-   ("decoding of N" meant the counts n); then the per-environment decoders and the memory-use panel removed; then
-   "let's split shared and context curves again, move the count decoder to over the naive errors panel. And another
-   row for: PR, activity norm, effective dim, credit coherence, Delta W, Delta W dim. Plus the FR - credit by lag
-   correlation (trained on row 1, ESN on row 2)"; then "i meant we should put a,b,c,e,f,g onto 1 row"; 11-10: "For the
-   existing learning_behavior figure remove the grids and turn it into a 2x6 (let's remove panel j and k)": the
-   effective dimension and the credit coherence removed, the belief grids moved to fig_learn_grids.py; then "let's also
-   polish the learning behavior figure. First let's rearrange top panels so they are: top row: [copy naive, count
-   code, activity norm, Delta W, PR(Delta W), PR(u)] bottom row: [Credit vs FR trained, credit vs FR ESN, shared grid,
-   shared PR change, context grid, context PR change]"). Two rows of six (letters as drawn since 11-10):
-   a copying naive, b count code, c-f activity norm, dW energy, PR(dW), PR(u); g, h credit vs FR (Trained RNN, ESN);
-   i shared grid code, j its PR change, k context grid code, l its PR change. Then (11-10) "let's be consitent with the
-   wording, let's do titles: [Naive errors, Count decoding ( r^2 (u_t [to] [sum] o_t) ), Activity norm, Weight update
-   energy, Weight update dimension, Activity Dimension] But make sure we're not writing PR if it's not actually a
-   participation ratio ... Also let's switch the order of c and d. For the bottom row let's make sure i-l share a
-   y-lim. And for j and l maybe it would be simpler to show just PR(u-g)?": c weight update energy, d activity norm;
-   j, l PR(u_30 - g) itself; i-l one y range. Both dimensions ARE participation ratios: the activity dimension of the
-   eigenvalues of cov(u_t) (per step, then the mean), the weight update dimension (td_analysis cr_dim = tr(A)^2 /
-   tr(A^2), A = DD ZZ) of the eigenvalues of dW^T dW, dW = Sigma_k delta_k z_k^T one episode's step-t update: both
-   written (Sigma lambda)^2 / Sigma lambda^2. The count decoding is R^2 = 1 - SSE / SST (not a squared correlation)
-   of the 5 counts n_30 = Sigma_t o_t. Panel definitions (old letters):
+"""Supplementary figures of the learning dynamics, selected from learning_figures.pdf for the supplementary. Every panel is
+redrawn from its verified source module's caches with that module's own code; nothing new is measured here.
+-> main/REPLICATION/figure_bin/supp_learning_behaviour.png   behaviour and representation through training (9 in wide, two rows,
+   no panel letters; the belief grids are fig_learn_grids.py's). First column: credit k steps back vs FR, the Trained RNN above
+   the ESN, one vertical r bar right of the ESN's map. Row 1: naive errors, count decoding, weight update energy, weight update
+   dimension PR(dW^T dW). Row 2: a key column (the PR line styles), then two pairs of panels, the context-invariant and the
+   context-dependent grid code (Trained RNN and ESN each; one title, formula and x label per pair, one y range): PR(ubar_T) solid,
+   PR(u_T^grid) dashed, PR(ubar_T - u_T^grid) dotted. Both dimensions ARE participation ratios: the activity dimension of the
+   eigenvalues of cov(u_t) (per step, then the mean), the weight update dimension (td_analysis cr_dim = tr(A)^2 / tr(A^2), A = DD
+   ZZ) of the eigenvalues of dW^T dW, dW = Sigma_k delta_k z_k^T one episode's step-t update: both written (Sigma lambda)^2 /
+   Sigma lambda^2. The count decoding is R^2 = 1 - SSE / SST (not a squared correlation) of the 5 counts n_30 = Sigma_t o_t. Panel
+   definitions (old letters):
    a  the shared count code: the counts n_30 decoded from u_30 by one ridge decoder for every environment (R^2 on
       held-out environments; td_tt_count_code, td_tt_count_var.load_counts; the per-environment decoders, R^2 >= .91
       throughout, removed)
@@ -47,61 +32,25 @@ is measured here.
       1.85 (9,600) -> 1.72. ESN: PR 10.7 -> 18, norm 2.3 -> 3.6, dW energy 3.2 -> 4,750 (rising to the end), dW
       effective dim 1.01 throughout. Removed 11-10: effective dimension (Trained 5.7 -> 2.5 (20) -> 37, ESN 5.7 -> 9.7)
       and credit coherence (Trained 3.1 -> 8.5 (80) -> .54, ESN 3.1-3.6).
-   The belief grids (panel o until 11-10) went to fig_learn_grids.py, then came back (John 11-10: "let's actually try to
-   put the grids back into learning_behavior as extra rows"). LAYOUT SINCE 11-10 ~15:00 (John: "remove d and f and make
-   the figure a 2 x 5, with the heatmaps as the first column"; "the cross-corr cbar looks bad and h and j can be
-   clearer. Maybe we title them With / Without X code, and put the PR(...) solid and dashed curves as a legend"):
-   a / f credit k steps back vs FR (Trained RNN / ESN, a slim colour bar each), b naive errors, c count decoding, d
-   weight update energy, e weight update dimension PR(dW^T dW), g shared grid code, h with / without it (dashed
-   PR(u_30), solid PR(u_30 - g_sh)), i context grid code, j with / without it, k the belief grids (fig_learn_grids'
-   data and style: 100-5,000 training episodes without 200 / 400, Joint / Naive Bayes at the right). Activity norm
-   and activity dimension removed (their values above). PRINT VERSION (11-10 ~16:00, John: "polish this figure to get it
-   ready for the paper. readable text, etc."; grid codes "[trained context grid (PR(u_t), PR(grid), PR(u_t - grid)), ESN
-   context grid, trained shared grid, ESN shared grid]"): 5.5 in, 7 / 8 / 9 pt, one x label per row; g-j = Trained
-   / ESN x context / shared grid code, each with PR(u_30) solid, PR(g) dashed, PR(u_30 - g) dotted (one y range).
-   Then (John 11-10 ~16:10: "make the figure much wider and move the legend from j to g. Also let's put the shared
-   grids before the context specific grids and change their title to "Z-specific grids". Also for the heatmaps maybe
-   "Correlation(Factorization Regret, temporal credit assignment)" ... The training episodes xlabel can go below every
-   panel"): 8 in wide; g, h shared (Trained, ESN), i, j Z-specific; legend "PR of u_30 / g / u_30 - g" in g; map titles
-   as quoted; y labels on b and c. 11-11: the grids moved back to fig_learn_grids.py ("lets move the grid rows back
-   into their own figure again"); 8 in wide; the two maps fill their column with a .10 in gap, the top one under a
-   title wrapped to the column ("Correlation between the gradient reaching k steps back and FR k steps back") that
-   starts at the other titles' height; one horizontal r bar under the maps on the key line; titles "Shared PR" /
-   "Context-dependent PR". Then (11-11 ~15:00): x labels on the top row too; 9 in wide with the extra width to the line
-   panels; the bottom row = a key column (the PR line styles and the <u>_x definition) and two pairs of panels (shared,
-   context-dependent; Trained and Echo each) .10 in apart within a pair, one title, formula and x label per pair
-   (John: "push the bottom row (nonheatmap) panels closer together since they share a ylabel and then put the legend as
-   the first panel as a vertical column"); then the two pairs as close as their panels, one vertical r bar right of the
-   Echo map, and the notation <u_T|x> (the mean of the mean-centred u_T over the episodes with x; John 11-11: "maybe we
-   should also change the symbol to be <u_T | x > so the given x does not need to be explained?"); NOTATION since 11-11
-   16:30 (John: "be very confident that the notation makes sense, is proper and can be understood by readers"): the
-   paper's E for every average (it never uses angle brackets, and <a|b> reads as an inner product): ubar_T = u_T -
-   E[u_T] (u_T the RNN output at T, as in the paper's Fig. 17; E over the 10,000 probe episodes), u_T^grid =
+   The activity norm and the activity dimension are not drawn (their values above). NOTATION: the paper's E for every average (it
+   never uses angle brackets, and <a|b> reads as an inner product): ubar_T = u_T - E[u_T] (u_T the RNN output at T, as in the
+   paper's Fig. 17; E over the 10,000 probe episodes), u_T^grid =
    E[ubar_T | r] (context-invariant) or E[ubar_T | r, Z] - E[ubar_T | r] - E[ubar_T | Z] (context-dependent), exactly
    td_tt_griddim's split; PR(ubar_T), PR(u_T^grid), PR(ubar_T - u_T^grid) (PR of a random vector = PR of its
    covariance; the last is exact for the balanced 50 x 100 x 2 design); the maps E_t[corr(g_{t,k}, FR_{t-k})] (corr,
-   not r: bold r is the joint realization); then the centred state
-   defined in the key, ubar_T = u_T - <u_T>, and used in the formulas (John: "maybe \\bar{u} = u - <u>"), "Shared" ->
-   "Context-invariant", the key column narrowed to .95 in for wider PR panels. Then (John 11-10 ~16:20: "for g - j we dont need Trained and Echo, the colors
-   denote that. Also please remove your a,b,c,... labels ... make panels a and f wider so the title can fit on one line
-   (and we dont need to repeat it for both networks)"): no panel letters; one map title on one line above the Trained
-   map (it sits above the other titles, so the map column is the title's width minus .84 in), the formula under it,
-   "Trained" / "Echo" in colour above each map; g-j titled only. The maps (John asked what they show): for each probe
-   and error step t (17-30), the step-t error e_t = dL_t/du_t is carried back k = 0..15 steps; delta_k = its gradient on
-   the gate pre-activations at step t - k; the share ||delta_k||^2 / Sum_k' ||delta_k'||^2 is correlated (Pearson,
-   across 2,000 probe episodes) with FR at the LANDING step t - k (forward KL, both variables), then averaged over t.
-   The memory-use panel (r between use_t, the rise of the step-t update error when the state carried from t-1 is
-   replaced by the start state, td_entanglement_memcut, and FR_t-1; memory_corr here) was REMOVED (John 11-09: "is
-   panel e ... just restating that the network is learning a Joint bayes strategy ... Can we remove this panel if it's
-   just another behavioral measure?"): yes, mostly. The cut leaves a memoryless update, and for Bayes the error of the
-   memoryless (naive) update correlates with FR_t-1 at r = .34 (memory-free step-wise Bayes's: .12); the Trained RNN
-   rises toward it (-.19 at 480, .25 at 10,400, .19 at the end) as its updates become Bayes-like, the ESN moves away
-   (-.28): what the network's answers (b) already show.
-   (until 11-10 behaviour(by="ent") / behaviour(scale=True) drew entanglement-coloured / self-scaled grids: John chose FR,
-   unscaled; the grids are fig_learn_grids' now). Data: b, g, h 10,000 probe episodes (50 test environments x 100
-   latent pairs x 2 trajectories) at 114 checkpoints per network, i, j 5,000 of them; c-f the 10,000 probes at 13
-   checkpoints; k, l 2,000 of them (40 per test environment) at 32 checkpoints; a 50,000 fresh episodes (the 50
-   environments x 100 cells x 10 trajectories) at 18 checkpoints.
+   not r: bold r is the joint realization). The maps: for each probe and error step t (17-30), the step-t error e_t = dL_t/du_t is
+   carried back k = 0..15 steps; delta_k = its gradient on the gate pre-activations at step t - k; the share ||delta_k||^2 /
+   Sum_k' ||delta_k'||^2 is correlated (Pearson, across 2,000 probe episodes) with FR at the LANDING step t - k (forward KL, both
+   variables), then averaged over t. The memory-use panel (r between use_t, the rise of the step-t update error when the state
+   carried from t-1 is replaced by the start state, td_entanglement_memcut, and FR_t-1; memory_corr here) is not drawn: it mostly
+   restates that the network learns Joint Bayes's strategy. The cut leaves a memoryless update, and for Bayes the error of the
+   memoryless (naive) update correlates with FR_t-1 at r = .34 (memory-free step-wise Bayes's: .12); the Trained RNN rises toward
+   it (-.19 at 480, .25 at 10,400, .19 at the end) as its updates become Bayes-like, the ESN moves away (-.28): what the network's
+   answers (b) already show.
+   (the grids are fig_learn_grids' now). Data: b, g, h 10,000 probe episodes (50 test environments x 100 latent pairs x 2
+   trajectories) at 114 checkpoints per network, i, j 5,000 of them; c-f the 10,000 probes at 13 checkpoints; k, l 2,000
+   of them (40 per test environment) at 32 checkpoints; a 50,000 fresh episodes (the 50 environments x 100 cells x 10
+   trajectories) at 18 checkpoints.
    main/REPLICATION/figure_bin/supp_learning_mechanism.png   what changes inside the network (a-e)
 Why these panels:
   The link from FR to LEARNING a compositional representation: fig_learn_grids (the belief grid unfolds where
@@ -120,8 +69,7 @@ Why these panels:
     and the posterior decoding (td_tt_count_var, 11-09: tried, replaced by d), the update-measure distributions
     (carried by the lag maps), the restart heat map, the relative memory-use panels (duplicates) and memory use vs FR
     (11-09: implied by b, see above).
-Caption of supp_learning_behaviour (11-11; John: at most 1.5x the length of the main learning figure's caption; every
-number checked against the caches, details in the paragraphs above):
+Caption of supp_learning_behaviour (every number checked against the caches, details in the paragraphs above):
   \\caption{\\textbf{The Trained RNN reorganizes its updates and representation as it passes Naive Bayes ($C=2$,
   $N=1{,}000$).} Dotted lines: the Trained RNN first exceeds Naive Bayes (880 training episodes). Measures use 2,000--
   50,000 testing trajectories from 50 interaction sets. \\textbf{(a)} Fraction of Naive Bayes's errors (Joint Bayes
@@ -147,13 +95,13 @@ Networks: the seed-20261029 Trained RNN (LSTM N = 1,000) and ESN (the same LSTM 
 identical initial weights; x = training episodes (episodes with an update; the initial network at 10 = "0"); dotted:
 the Trained RNN's accuracy first exceeds naive's (880 training episodes).
 Run from the repository root (CPU, ~1 min):
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/fig_supp_learning.py"""
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/fig_supp_learning.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
@@ -224,8 +172,8 @@ def ladder(ax, S):
 
 GD_COL = {"cell": "#d62728", "envcell": "#9467bd"}            # griddim: the shared grid, the context-specific grid
 GD_NAME = {"cell": "shared grid", "envcell": "context-specific grid"}
-MESH_X = (100, 200, 300, 400, 560, 800, 1040, 2000, 5000)   # John 11-09: "[100, 200, 300, 400, 600, 800, 1K, 2K, 5K]";
-                                                         # no checkpoint at 600 / 1,000: 560 and 1,040 are the nearest
+MESH_X = (100, 200, 300, 400, 560, 800, 1040, 2000, 5000)   # no checkpoint at 600 / 1,000: 560 and 1,040 are the
+                                                         # nearest
 
 
 def mesh_grids():
@@ -274,11 +222,10 @@ def memory_series(run, by):
 
 
 def memory_corr(run, by="fr", kind="pearson"):
-    """John 11-09 ("merge d and e into correlations instead of gradients"; then "use pearson correlation for panel b
-    (instead of rank)"): at every checkpoint, the correlation across probes x variables between memory use (cut to the
-    last step - intact update error) and the FR the belief carried into the step, FR_t-1 ('fr'), or the step's own
-    entanglement ('ent'), at each step 2-30 separately, then the mean over the steps (statistic per step, average
-    after). kind: 'pearson' or 'rank'. Cached in analysis/learn_supp_memcorr_<run>_<by>[_pearson].npz"""
+    """At every checkpoint, the correlation across probes x variables between memory use (cut to the last step -
+    intact update error) and the FR the belief carried into the step, FR_t-1 ('fr'), or the step's own entanglement
+    ('ent'), at each step 2-30 separately, then the mean over the steps (statistic per step, average after). kind:
+    'pearson' or 'rank'. Cached in analysis/learn_supp_memcorr_<run>_<by>[_pearson].npz"""
     import td_tt_order as to
     cache = os.path.join(fd.AN, f"learn_supp_memcorr_{run}_{by}" + ("_pearson" if kind == "pearson" else "") + ".npz")
     if os.path.exists(cache):
@@ -342,8 +289,8 @@ def folds_both(ax, G):
 def griddim(axs):
     """td_tt_griddim (step 30): f the dimension (PR) of the shared and the context-specific grid code; g what each adds
     to the total's PR (PR(total) - PR(total without it)); h the shared grid's share of all the variance of u_30 (no
-    subspace; John 11-09: the top-10-PC measure was arbitrary, and it was dimension-confounded: with the context's
-    subspace set by 90% of its variance the grid stays inside it, .96 at the end). Solid: Trained RNN, dashed: ESN"""
+    subspace: a top-10-PC measure is arbitrary and dimension-confounded: with the context's subspace set by 90% of its
+    variance the grid stays inside it, .96 at the end). Solid: Trained RNN, dashed: ESN"""
     import td_tt_griddim as tg
     Z = {r: np.load(os.path.join(tg.OUT, f"{r}.npz")) for r in RUNS}
     for r, ls in (("trained", "-"), ("echo", (0, (4, 2)))):
@@ -402,7 +349,7 @@ def mesh_rows(fig, W, H, top, pw=1.42, gap=.14, left=None, by="fr", scale=False)
         ax = fig.add_axes([x0 / W, y0 / H, pw / W, pw / H])
         ax.add_collection(LineCollection(cells[edges], colors="0.82", linewidths=.4, linestyles=(0, (3, 2))))
         P = pos.mean(0)
-        if scale:                                          # each grid scaled to its own extent (John 11-09: "% max")
+        if scale:                                          # each grid scaled to its own extent
             c0 = P.mean(0)
             P = 4.5 + (P - c0) * 4.6 / max(np.abs(P - c0).max(), 1e-9)
         lc = LineCollection(P[edges], cmap=cmap, norm=norm, linewidths=1.25)
@@ -440,14 +387,13 @@ def mesh_rows(fig, W, H, top, pw=1.42, gap=.14, left=None, by="fr", scale=False)
 
 
 PRINT = dict(tick=7, key=7, label=8, title=8, letter=9)                         # points at print size (5.5 in)
-SHORT = {"trained": "Trained", "echo": "Echo"}                                    # one naming throughout (John 11-10)
+SHORT = {"trained": "Trained", "echo": "Echo"}                                    # one naming throughout
 
 
 def grid_block(fig, W, H, top, fs, letter):
-    """fig_learn_grids' belief grids as two extra rows (John 11-10: "let's actually try to put the grids back into
-    learning_behavior as extra rows"): Trained RNN / ESN at 100-5,000 training episodes (200 and 400 left out, John
-    11-10), Joint Bayes / Naive Bayes at the right, FR colour bar (plot_fig1c_mesh.FR_CMAP, log, the cells' range).
-    Returns the block's bottom (inches from the top)"""
+    """fig_learn_grids' belief grids as two extra rows: Trained RNN / ESN at 100-5,000 training episodes (200 and
+    400 left out), Joint Bayes / Naive Bayes at the right, FR colour bar (plot_fig1c_mesh.FR_CMAP, log, the cells'
+    range). Returns the block's bottom (inches from the top)"""
     from matplotlib.collections import LineCollection
     from matplotlib.colors import LogNorm
     import plot_fig1c_mesh as pm
@@ -479,7 +425,7 @@ def grid_block(fig, W, H, top, fs, letter):
     rows = (("trained", "Trained", "bayes", "Joint Bayes", "k"), ("echo", "Echo", "naive", "Naive Bayes", "0.45"))
     xs = [lm + j * (pw + gp) for j in range(len(stages))]
     x_ref = xs[-1] + pw + gref
-    t0 = top + .12                                                     # no block title (John 11-10)
+    t0 = top + .12                                                     # no block title
     for i, (run, nm, ref, ref_nm, rc) in enumerate(rows):
         tp = t0 + i * (pw + .17)
         for j, xv in enumerate(stages):
@@ -521,13 +467,10 @@ def wrap(text, width_in, fontsize):
 
 
 def behaviour():
-    """Drawn at print size for the paper (5.5 in, ticks and keys 7 pt, labels and titles 8 pt; John 11-10: "there is a
-    bit too much empty space, can you please polish this figure to get it ready for the paper. readable text, etc.";
-    and for the grid codes "maybe we should we arrange it into [trained context grid (PR(u_t), PR(grid), PR(u_t -
-    grid)), ESN context grid (...), trained shared grid (...), ESN shared grid (...)]"). Row 1: a credit vs FR (Trained
-    RNN), b naive errors, c count decoding, d weight update energy, e weight update dimension; row 2: f credit vs FR
-    (ESN), g-j one panel per network and grid code with PR(u_30), PR(g) and PR(u_30 - g) (one y range); k the belief
-    grids. One x label per row; no notes (data counts in the module docstring)."""
+    """Drawn at print size for the paper (5.5 in, ticks and keys 7 pt, labels and titles 8 pt). Row 1: a credit vs FR
+    (Trained RNN), b naive errors, c count decoding, d weight update energy, e weight update dimension; row 2: f credit
+    vs FR (ESN), g-j one panel per network and grid code with PR(u_30), PR(g) and PR(u_30 - g) (one y range); k the
+    belief grids. One x label per row; no notes (data counts in the module docstring)."""
     import td_tt_griddim as tg
     import td_tt_count_var as cv
     import td_xcorr_across as xa
@@ -541,36 +484,27 @@ def behaviour():
     P = ptd.probes()
     S = {r: ptd.series(r, P) for r in RUNS}
     cross = fd.passes_naive(P)
-    W = 9.0                                                            # John 11-11: narrower, so the key line holds;
-                                                                       # then "widen the figure a bit and give all the
-                                                                       # extra space to the nonheatmap pannels"
-    X0, PH, GX, GW = .46, .86, .44, .50                                # less empty space; then "a bit more space
-                                                                       # between the columns" (gaps .34 -> .44)
+    W = 9.0                                                            # the extra width goes to the line panels
+    X0, PH, GX, GW = .46, .86, .44, .50                                # less empty space; gaps .34 -> .44
     MW = 2.30                                                          # the map column (its title wraps to fit it)
-    # John 11-10: "error propogated k steps back or something of the sort", then "would it be fair to replace error
-    # with gradient?" (yes: delta_{t,k} is the gradient of the step-t loss on the gates at t - k); g is free since g-j
-    # say "grid"; 11-11: "expand the title into a multi-line sentence 'Correlation between...' so the title isnt wider
-    # than the actual column"
+    # delta_{t,k} is the gradient of the step-t loss on the gates at t - k; the title is broken into lines no wider
+    # than its column
     MAPT = "Correlation between the gradient reaching $k$ steps back and FR $k$ steps back"
     MAPF = (r"$\mathbb{E}_t[\mathrm{corr}(g_{t,k},\, \mathrm{FR}_{t-k})]$,   "     # the paper's E, subscripted
             r"$g_{t,k} = \Vert\delta_{t,k}\Vert^2 / \Sigma_{k'}\Vert\delta_{t,k'}\Vert^2$")
     PW = (W - X0 - .20 - MW - GW - 3 * GX) / 4                        # .20 in right margin: the last title fits
     CX = [X0, X0 + MW + GW] + [X0 + MW + GW + j * (PW + GX) for j in range(1, 4)]
-    # the bottom row (John 11-11: "push the bottom row (nonheatmap) panels closer together since they share a ylabel and
-    # then put the legend as the first panel as a vertical column"): the key column, then two pairs of panels (shared,
-    # context-dependent; Trained and Echo in each) .10 in apart within a pair, .30 between the pairs, one title per pair
+    # the bottom row: the key column, then two pairs of panels (shared, context-dependent; Trained and Echo in each) .10
+    # in apart within a pair, .30 between the pairs, one title per pair
     LX, LW, LG, PG, PPG = X0 + MW + GW, .95, .42, .10, .10             # key column, its width, gap to the first panel;
-                                                                       # the pairs as close as their panels (John 11-11:
-                                                                       # "push the shared and context-dependent panels
-                                                                       # together as well")
+                                                                       # the pairs as close as their panels
     PWB = (W - .20 - LX - LW - LG - 2 * PG - PPG) / 4
     CXB = [X0] + [LX + LW + LG + j * (PWB + PG) + (PPG - PG if j >= 2 else 0) for j in range(4)]
     HEAD, FOOT = .40, .40                                              # title block above, ticks + x label below
-    tops = [HEAD, HEAD + PH + FOOT + .44]                              # both rows labelled (John 11-11: "put the
-                                                                       # training episodes xlabel in the top row")
-                                                                       # 11-10); row 2 heads hold title + u_grid
-    MGAP = .10                                                         # between the two maps (John 11-11: the top
-                                                                       # map lower, very little space between them)
+    tops = [HEAD, HEAD + PH + FOOT + .44]                              # both rows labelled 11-10); row 2 heads
+                                                                       # hold title + u_grid
+    MGAP = .10                                                         # between the two maps (the top map lower,
+                                                                       # very little space between them)
     H = tops[1] + PH + FOOT + .06                                      # (no key line: the bar is beside the Echo map)
     fig = plt.figure(figsize=(W, H))
 
@@ -597,7 +531,7 @@ def behaviour():
         ax.set_xticklabels(["0", "100", "1k", "10k"] if labels else [])
         ax.axvline(cross, color="0.6", lw=.6, ls=(0, (1, 1.5)), zorder=0)
         if labels:                                                     # the bottom row only: every column shares its
-            ax.set_xlabel("training episodes", fontsize=fs["label"], labelpad=1.5)   # x axis (John 11-10)
+            ax.set_xlabel("training episodes", fontsize=fs["label"], labelpad=1.5)   # x axis
         style(ax)
 
     MAPW = wrap(MAPT, MW + .05, fs["title"])                          # the maps fill their column: the top one
@@ -606,7 +540,6 @@ def behaviour():
     A = [[add(CX[0], MT0, MW, MH) if (i, j) == (0, 0) else add(CX[0], tops[1] + PH - MH, MW, MH) if j == 0
           else add(CX[j], tops[0], PW, PH) if i == 0 else add(CXB[j], tops[1], PWB, PH) for j in range(5)]
          for i in range(2)]                                            # no panel letters
-                                                                                                # (John adds them)
     # b: copying naive's errors
     a = A[0][1]
     for r in RUNS:
@@ -626,7 +559,7 @@ def behaviour():
     a.set_ylim(.4, 1.)
     a.set_yticks([.4, .7, 1])
     a.set_yticklabels([".4", ".7", "1"])
-    title2(a, "Count decoding", r"$R^2(u_T\to\Sigma_t\,o_t)$")              # u_T throughout (John 11-10)
+    title2(a, "Count decoding", r"$R^2(u_T\to\Sigma_t\,o_t)$")              # u_T throughout
     a.set_ylabel(r"decoded $R^2$", fontsize=fs["label"], labelpad=1.5)
     # d, e: the weight update's energy and dimension (fig_learn_maps' raw data, the mean over the error steps 17-30)
     RD = {r: flm.raw_data(r) for r in RUNS}
@@ -660,14 +593,14 @@ def behaviour():
                                       (r"$u_T^{\rm grid} = \mathbb{E}[\bar u_T\,|\,\mathbf{r},Z] - \mathbb{E}[\bar u_T\,|\,\mathbf{r}]"
                                        r" - \mathbb{E}[\bar u_T\,|\,Z]$" if f_ == "envcell"   # the centred state: the
                                        else r"$u_T^{\rm grid} = \mathbb{E}[\bar u_T\,|\,\mathbf{r}]$", 3.5, fs["key"],   # grand mean drops;
-                                       "0.15")):                       # <u_T|x>: John 11-11, so that "given x" needs
-                                                                       # no explaining
+                                       "0.15")):                       # <u_T|x>: so that "given x" needs no
+                                                                       # explaining
                 a.annotate(txt, xy=(1 + PG / 2 / PWB, 1), xycoords="axes fraction", xytext=(0, dy),
                            textcoords="offset points", fontsize=fsz, ha="center",
                            va="bottom" if dy > 10 else "baseline", color=col)
     top_ = max(ln.get_ydata().max() for a in A[1][1:] for ln in a.get_lines())
     for j, a in enumerate(A[1][1:]):
-        a.set_ylim(0, 1.06 * top_)                                    # one tight y range for g-j (John 11-10)
+        a.set_ylim(0, 1.06 * top_)                                    # one tight y range for g-j
         a.set_yticks([0, 50, 100])
         if j:
             a.set_yticklabels([])
@@ -678,10 +611,8 @@ def behaviour():
                handlelength=1.6, handletextpad=.4, labelspacing=.7, borderaxespad=0)   # the key column, row 2
     fig.text(LX / W, (H - tops[1] + 12.5 / 72) / H, "Grid decomposition", fontsize=fs["title"], ha="left",
              va="bottom")                                              # the key's title, level with the pair titles
-                                                                       # (John 11-11: "give a title to the grid legend")
     fig.text(LX / W, (H - tops[1] - .02) / H, r"$\bar u_T = u_T - \mathbb{E}[u_T]$", fontsize=fs["key"], ha="left",
-             va="top")                                                 # John 11-11: "maybe \bar{u} = u - <u>"
-                                                                                                    # (John 11-10)
+             va="top")                                                 # \bar{u} = u - <u>
     for i_, row_ in enumerate(A):
         for a in row_[1:]:
             xax(a, True)                                               # every panel b-j labelled (the maps share theirs)
@@ -707,8 +638,7 @@ def behaviour():
                zorder=6, bbox=dict(fc="white", ec="none", alpha=.85, pad=1.2))   # the network, inside the map
         xax(a, i == 1)
         a.axvline(cross, color="w", lw=.6, ls=(0, (1, 1.5)), zorder=5)
-    # one vertical bar for both maps, right of the Echo map (John 11-11: "move the cbar to the right of the ESN heatmap,
-    # vertically")
+    # one vertical bar for both maps, right of the Echo map
     em = A[1][0].get_position()                                        # the Echo map, figure fraction
     cxh = fig.add_axes([em.x0 + em.width + .07 / W, em.y0 + .05 / H, .05 / W, em.height - .22 / H])
     cbh = fig.colorbar(plt.cm.ScalarMappable(norm=CN, cmap="viridis"), cax=cxh, ticks=[-.2, -.1, 0, .1, .2],
@@ -725,10 +655,9 @@ def behaviour():
             print(f"  WARNING: text {t.get_text()!r} leaves the figure")
     path = fig_path("supp_learning_behaviour.png")
     fig.savefig(path, dpi=400)
-    with plt.rc_context({"pdf.fonttype": 42}):                         # and a PDF (John 11-11: "as pdf please";
-        fig.savefig(path[:-4] + ".pdf", dpi=400)                       # TrueType fonts, maps rasterized at 400 dpi)
-    fig.savefig(path[:-4] + ".svg", dpi=400)                           # John 11-11: "make SVGs for the learning
-                                                                       # behavior and learn grids figures"
+    with plt.rc_context({"pdf.fonttype": 42}):                         # and a PDF (TrueType fonts,
+        fig.savefig(path[:-4] + ".pdf", dpi=400)                       # maps rasterized at 400 dpi)
+    fig.savefig(path[:-4] + ".svg", dpi=400)                           # and an SVG
     plt.close(fig)
     print("saved", path)
     return path

@@ -1,7 +1,4 @@
-"""Does low FR allow greater compression? (John 11-13: "I'm trying to understand if there is something about compression,
-i.e. low FR allows greater compression"; then "was this checking for compression across different Z?" (yes: i below is
-how a realization's code changes across Z), "are you sure measuring corrs of log scaled measures was correct?", "was
-this for all steps or final steps? does it matter?", "can you also show the raw departure split by FR percentiles").
+"""Does low FR allow greater compression?
 RESULTS (11-13, 8 checkpoints 300-40k): within each realization the Trained RNN's context-dependent part grows with FR:
 ||i||^2 from the lowest to the highest FR decile 7.9 -> 11.2 (300), 14.4 -> 17.4 (2,000), 5.8 -> 7.2 (40k), steepest in
 the top two deciles; the ESN's is flat to U-shaped (.58 / .48 / .61 at 300). Within-realization Spearman rho at every
@@ -23,7 +20,7 @@ mean size in each cell's highest- and lowest-FR third of environments (absolute 
 H)) per checkpoint for follow-ups.
 -> main/DATA/experimental/training_dynamics/through_training/compression/<run>_<raw>.npz
 Run from the repository root (CPU, 5 workers x 3 threads, ~1 min per checkpoint each):
-    /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_compression.py [stats | steps | figure]
+    python main/REPLICATION/claude_plots/td_tt_compression.py [stats | steps | figure]
 (steps: every step, 7 workers, ~5 min; figure: td_tt_compression.png from both harvests)"""
 import os
 import sys
@@ -34,7 +31,7 @@ os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
 import numpy as np                                                                            # noqa: E402
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import td_tt_gap as gap                                                                       # noqa: E402
 
@@ -91,7 +88,7 @@ def harvest(job):
 
 
 def harvest_steps(job):
-    """one (run, raw), every step s = 1..30 (John 11-13: "was this for all steps or final steps? does it matter?"):
+    """one (run, raw), every step s = 1..30:
     the parts' squared norms i2, e2 (30, 50, 100), a2 (30, 100), b2 (30, 50) and the PR of i over each cell's
     highest / lowest / a random third of environments by FR_s (pr_hi, pr_lo, pr_rnd (30,)) -> OUT/steps_<run>_<raw>.npz"""
     import torch
@@ -183,11 +180,10 @@ def rho_within(fr, v):
 
 
 def figure():
-    """-> figure_bin/td_tt_compression.png (John 11-13: "can you also show the raw departure split by FR percentiles",
-    "was this for all steps or final steps? does it matter?"). Rows Trained RNN, ESN; lines the 8 checkpoints (light to
-    dark through training). a ||i(e, c)||^2 and b ||eps||^2 at step 30 by FR decile within each realization (its 50
-    environments ranked by FR, 5 per decile; mean over the decile and the 100 realizations; raw units); c the
-    within-realization Spearman rho of FR_s and ||i_s||^2 at every step s (steps_*.npz)"""
+    """-> figure_bin/td_tt_compression.png. Rows Trained RNN, ESN; lines the 8 checkpoints (light to dark through
+    training). a ||i(e, c)||^2 and b ||eps||^2 at step 30 by FR decile within each realization (its 50 environments
+    ranked by FR, 5 per decile; mean over the decile and the 100 realizations; raw units); c the within-realization
+    Spearman rho of FR_s and ||i_s||^2 at every step s (steps_*.npz)"""
     import glob
     import matplotlib
     matplotlib.use("Agg")
@@ -251,12 +247,11 @@ def figure():
 
 
 def figure_training():
-    """-> figure_bin/td_tt_compression_training.png (John 11-13: "I mean seeing this splits by FR through ... training"):
-    the raw departure from the compressed code at step 30 through training, one line per FR decile within the
-    realization (each realization's 50 environments ranked by FR, 5 per decile; mean over the decile and the 100
-    realizations), grey (lowest FR) to red (highest), the paper's FR colours. Rows Trained RNN, ESN; columns the
-    context-dependent part ||i||^2 and the trajectory residual ||eps||^2. The 8 checkpoints of XS (a denser fill was
-    started 11-13 and stopped, John: "I don't think we need a denser version"; its 24 finished checkpoints are in OUT)"""
+    """-> figure_bin/td_tt_compression_training.png: the raw departure from the compressed code at step 30 through
+    training, one line per FR decile within the realization (each realization's 50 environments ranked by FR, 5 per
+    decile; mean over the decile and the 100 realizations), grey (lowest FR) to red (highest), the paper's FR colours.
+    Rows Trained RNN, ESN; columns the context-dependent part ||i||^2 and the trajectory residual ||eps||^2. The 8
+    checkpoints of XS (a denser fill has 24 finished checkpoints, in OUT)"""
     import glob
     import matplotlib
     matplotlib.use("Agg")

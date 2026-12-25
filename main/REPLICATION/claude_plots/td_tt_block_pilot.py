@@ -1,26 +1,26 @@
-"""Causal pilot (John 11-09: "which of them are causal and which are consequences?"): do the activity changes of the
-heat maps still appear when the learning signal from half of the steps is blocked from the start (learnmask *_s0 runs,
-gradient blocks only, per step 50%)? Per checkpoint: the probes' hidden states u_t; the state's participation ratio
-(u_t's covariance over the 10,000 probes at each step, then the mean over steps 2-30), the activity norm and turn,
-their entanglement locks (the locked statistic, steps 17-30), and goal accuracy at T.
+"""Causal pilot: do the activity changes of the heat maps still appear when the learning signal from half of the steps
+is blocked from the start (learnmask *_s0 runs, gradient blocks only, per step 50%)? Per checkpoint: the probes' hidden
+states u_t; the state's participation ratio (u_t's covariance over the 10,000 probes at each step, then the mean over
+steps 2-30), the activity norm and turn, their entanglement locks (the locked statistic, steps 17-30), and goal
+accuracy at T.
 -> DATA/experimental/training_dynamics/through_training/block_pilot/<run>.npz
    main/REPLICATION/figure_bin/learn_block_pilot.png (figure())
-RESULTS (11-09), at 2,400 training episodes: goal accuracy / norm lock 1-4 steps after (tau 1-4) / state PR / lag-0
-norm lock:  control .700 / .097 / 43.7 / .059;  random half .695 / .094 / 44.3 / .047;  highest-FR half .608 / .066 /
-42.7 / .073;  lowest-FR half .673 / .082 / 53.2 / .046;  most entangled half .672 / .089 / 46.4 / .120;  least
-entangled half .683 / .091 / 51.7 / .050.  Accuracy follows the after-step response (same rank order; .672 / .673 tie),
-not the state's dimension (two blocks end ABOVE the control) and not the lag-0 norm lock (highest when the most
-entangled half is blocked). The highest-FR block delays the dimension rise (24.7 vs 31.1 at 880) and cuts the
-after-step response by a third. One seed per run; the response's range is small (.066-.097); in the full Trained RNN
-it peaks at 2,400-4,000 (.099) and falls to .050 by the end while accuracy still rises: a learning-phase signature.
+RESULTS, at 2,400 training episodes: goal accuracy / norm lock 1-4 steps after (tau 1-4) / state PR / lag-0 norm lock:
+control .700 / .097 / 43.7 / .059;  random half .695 / .094 / 44.3 / .047;  highest-FR half .608 / .066 / 42.7 / .073;
+lowest-FR half .673 / .082 / 53.2 / .046;  most entangled half .672 / .089 / 46.4 / .120;  least entangled half .683 /
+.091 / 51.7 / .050.  Accuracy follows the after-step response (same rank order; .672 / .673 tie), not the state's
+dimension (two blocks end ABOVE the control) and not the lag-0 norm lock (highest when the most entangled half is
+blocked). The highest-FR block delays the dimension rise (24.7 vs 31.1 at 880) and cuts the after-step response by a
+third. One seed per run; the response's range is small (.066-.097); in the full Trained RNN it peaks at 2,400-4,000
+(.099) and falls to .050 by the end while accuracy still rises: a learning-phase signature.
 Run from the repository root (GPU 0, ~10 min for the six runs; step by step to share the GPU):
-    CUDA_VISIBLE_DEVICES=0 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_block_pilot.py
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_block_pilot.py figure"""
+    CUDA_VISIBLE_DEVICES=0 python main/REPLICATION/claude_plots/td_tt_block_pilot.py
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/td_tt_block_pilot.py figure"""
 import os, sys, time
 import numpy as np
 import torch
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))   # this file's clone
-ROOT = os.environ.get("CGW_ROOT", ROOT if os.path.exists(ROOT + "/main/utils.py") else os.getcwd())   # 12-17: was the desktop's path
+ROOT = os.environ.get("CGW_ROOT", ROOT if os.path.exists(ROOT + "/main/utils.py") else os.getcwd())
 sys.path[:0] = [ROOT, ROOT + "/main/REPLICATION", ROOT + "/main/REPLICATION/claude_plots"]
 import td_analysis as td
 import plot_training_dynamics as ptd
@@ -32,7 +32,7 @@ EPS = (0, 100, 200, 300, 400, 500, 700, 900, 1100, 1300, 1500, 1800, 2100, 2400,
 
 
 def one(m, P, dev):
-    """step by step (GPU memory is shared with John's runs): PR of u_t's covariance over probes at steps 2-30, norm and
+    """step by step (GPU memory is shared with other runs): PR of u_t's covariance over probes at steps 2-30, norm and
     turn per probe-step, log beliefs"""
     n = len(P["obs"])
     obs = torch.as_tensor(P["obs"], dtype=torch.float32, device=dev)
@@ -151,9 +151,9 @@ EPS_B = (0, 200, 400, 600, 900, 1200, 1500, 2100, 2700, 3000)
 
 
 def behaviour(runs=RUNS):
-    """John 11-09 ("if you found a strong lever can you show me the effect of it"): per checkpoint of the from-scratch
-    blocking runs (seed 20261029: the probes' world), on the 10,000 probes at T, the goal variable: accuracy; on the probes
-    where naive is wrong and Bayes right, the network's accuracy and how often it gives naive's answer (behaviour a);
+    """Per checkpoint of the from-scratch blocking runs (seed 20261029: the probes' world), on the 10,000 probes at T, the
+    goal variable: accuracy; on the probes where naive is wrong and Bayes right, the network's accuracy and how often it
+    gives naive's answer (behaviour a);
     the belief error KL(O_T || q_T) of the goal variable in the probes' top and bottom half of goal FR_T
     -> block_pilot/behav_<run>.npz"""
     import td_tt_order as to

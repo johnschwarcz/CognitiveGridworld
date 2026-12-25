@@ -1,5 +1,5 @@
 """Does a blocked half carry more of the error signal? The obvious objection to td_tt_learnmask's from-scratch FR blocks
-is "you blocked the biggest gradients". For checkpoints of the from-scratch runs, on the 10,000 probes (50 test
+is that they blocked the biggest gradients. For checkpoints of the from-scratch runs, on the 10,000 probes (50 test
 environments x 200), the training loss exactly as model_backward.SANITY_loss computes it: the mean over episodes, steps
 and goal values of (S - min S + 1e-8) ** .5, where S is the elementwise symmetric KL between the network's goal belief
 and Bayes's, each soft-clipped to [1e-3, 1 - 1e-3]. From it:
@@ -15,7 +15,7 @@ top / bottom half, and a random half from a fixed generator. Stored per checkpoi
   G, loss (n, T) float32 per (episode, step), for the control only
 -> main/DATA/experimental/training_dynamics/through_training/learnmask_grad/<cond>_EEEEE.npz
 Run from the repository root:
-    OMP_NUM_THREADS=6 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_learnmask_grad.py <cond> [raw ...]"""
+    OMP_NUM_THREADS=6 python main/REPLICATION/claude_plots/td_tt_learnmask_grad.py <cond> [raw ...]"""
 import os
 import sys
 import time
@@ -23,7 +23,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main"), os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots"), os.path.join(ROOT, "main", "REPLICATION", "trainings")]
 import td_tt_gap as gap                                                                       # noqa: E402

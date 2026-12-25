@@ -104,15 +104,15 @@ class Model_backward(Model_Customization):
         self.classifier_loss = (-belief.log() - ent).mean()
 
     def dream_sample(self):
-        """Offline imagination (2026-11-13), part 1 of 2: draw this training iteration's dream batch, or return False
-        before dream_start. The batch is dreamed on the SAME environments (this iteration's active_Z, so the same variable
+        """Offline imagination, part 1 of 2: draw this training iteration's dream batch, or return False before
+        dream_start. The batch is dreamed on the SAME environments (this iteration's active_Z, so the same variable
         pairs), with realization values drawn uniformly and independently per variable and observations sampled from the
         pre-update Generator at confidence 1 (plugin()'s and Experiment 3's call) by the env's rule
         (default_gen_observations: iid Bernoulli over steps and channels, float 0/1 as prep_model hands real ones over).
         dream_shuffle: the training targets are another dream episode's values (rows of vals permuted): same compute and
-        loss form, no information about the observations (control). All draws use a private torch RNG stream
-        (dream_rng): the global stream, hence every real-batch draw, is the same as in the same run without dreams.
-        dream_iter counts training iterations of this process (restarts at 0 on RESUME)."""
+        loss form, no information about the observations (control). All draws use a private torch RNG stream (dream_rng):
+        the global stream, hence every real-batch draw, is the same as in the same run without dreams. dream_iter counts
+        training iterations of this process (restarts at 0 on RESUME)."""
         self.dream_loss = self.dream_acc = None
         self.dream_iter = getattr(self, "dream_iter", 0) + 1
         if self.dream_iter <= getattr(self, "dream_start", 0):

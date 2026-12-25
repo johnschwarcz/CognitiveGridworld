@@ -31,7 +31,7 @@ widths  into ff_deep/widths, power 1, seed 0 (one world with every run above), M
        width gets its own rate from the usual sweep and rule (FF over LRS_WIDTHS, which adds 3e-3; LSTMs over
        LSTM_LRS); frozen runs use their depth's. Existing equivalent results are copied in and skipped; width-1000 runs
        are redone only where the chosen rate is not 1e-3. Sweep, then main, via run_scheduled on the GPUs given
-       (default GPU 0; launched 2026-10-11 on GPU 0 only, John's choice), stopped during the sweep.
+       (default GPU 0), stopped during the sweep.
 widths_fixed  the same main runs (NEW_WIDTHS and LSTM_WIDTHS; width 1000 exists) without the sweep, all at FIXED_LR,
        into ff_deep/widths (2026-10-11, finally NEW_WIDTHS = [2000] and LSTM widths 600 and 400, on both GPUs).
 deep30  depth 30 with all 29 N x N layers frozen at widths 1000, 2000, 4000 (power 1, FIXED_LR, seed 0, MAIN_EPISODES), into
@@ -43,13 +43,13 @@ d4_w20000  FF depth 4, all three N x N layers frozen, width 20000 (completes tha
 matched_a  FF at widths 200 and 2000 (depths 1-4, all N x N layers frozen) and reservoirs at loss power 1 (as the FF nets)
        at N = 100, 200, 500, batch 8000, MAIN_EPISODES, seed 0; `matched_a <gpus> <budget MB>` (default GPU 0, 13000).
 small_widths  N = 10, 20, 50 for every family of ff_deep_frozen_widths: FF depths 1-3 (every N x N layer frozen),
-       reservoirs and fully trained LSTMs (power 1), depth 30 with all 29 layers frozen x sqrt(6) (tff1; the time-injected
-       nets left the analysis, John 2026-10-16); batch 8000, MAIN_EPISODES, seed 0; `small_widths <gpus> <budget MB>`.
+       reservoirs and fully trained LSTMs (power 1), depth 30 with all 29 layers frozen x sqrt(6) (tff1; the time-injected nets
+       are not in the analysis); batch 8000, MAIN_EPISODES, seed 0; `small_widths <gpus> <budget MB>`.
 tff_series  time-injected FF (one layer per time step, layer k fed the mean of the first 31 - k observations; 29 frozen
        layers = default draws x sqrt(6)), power 1, batch 8000, MAIN_EPISODES, seed 0; `tff_series <gpus> <budget MB> <N,...>
        [tff | tffs | tff1 | tffsg] [free floor MB, default 3000] [episodes] [checkpoint every k episodes]`: tffs one shared readin; tff1 the control without time injection (input at layer 1 only: the
        standard depth-30 FF with the same frozen layers, 2026-10-16); tffsg the shared readin with one learned gain per
-       layer's input (ff_layer_gains, 30 more trainable parameters; John 2026-10-25: can a per-layer scaling rescue it?).
+       layer's input (ff_layer_gains, 30 more trainable parameters: can a per-layer scaling rescue it?).
 reservoirs_wide  reservoirs at loss power 1 on the wide path (fp16 frozen weights, deduplicating frozen LSTM, micro-batches
        with accumulated gradients; same model and batch-8000 updates), batch 8000, MAIN_EPISODES, seed 0;
        `reservoirs_wide <gpus> <budget MB> <N:micro,...> [lr, default FIXED_LR]`.
@@ -58,12 +58,12 @@ reservoir_1000  reservoir at N = 1000 with the same settings as reservoir_compar
 frozen_widths  depths 1-3 at FROZEN_WIDTHS with every N x N layer frozen (only readin and readout train; depth 1 has
        none), power 1, FIXED_LR, seed 0, MAIN_EPISODES, into ff_deep/widths; existing runs are skipped (depth 2 at
        width 1000 is there already; depth 1 at width 1000 is ff_deep/d1_p1_lr0.001_rep0). `frozen_widths <gpus>`
-       (default GPU 1, John's choice, 2026-10-12).
+       (default GPU 1).
 deep30_res  the width-4000 deep30 net with residual skips (readin_residual: h <- h + relu(W h + b) / sqrt(29) around every
-       N x N layer, the 29 frozen ones included), name suffix _res; `deep30_res <gpus>` (default GPU 1, John's choice).
+       N x N layer, the 29 frozen ones included), name suffix _res; `deep30_res <gpus>` (default GPU 1).
 small  LSTM width 200 (0.33M parameters) on GPU 0, and depth 2 with its one N x N layer frozen at widths 1000 and 2000
        on GPU 1 (depth 2's only frozen version: input end, output end and all frozen coincide); power 1, FIXED_LR,
-       seed 0, MAIN_EPISODES, into ff_deep/widths (2026-10-12).
+       seed 0, MAIN_EPISODES, into ff_deep/widths.
 
 Every run is its own process (a hard crash kills only that run) and writes log_<name>.txt,
 <name>_curve.npz (rewritten at every test checkpoint) and <name>_summary.json when it ends. Runs whose
@@ -107,13 +107,13 @@ MAIN_EPISODES, MAIN_CKPT = 20000, 500
 PARALLEL = 6                        # all on GPU 0; ~1.3 GB each; the CPU-side environment is the bottleneck
 VARIANTS = os.path.join(OUT, "d4_variants")
 # depth 4's N x N layers (1-3; 0 is the 15 x N readin), frozen from the input end and from the output end;
-# [2] and [1, 3] were run at first and stopped part way (2026-10-08): John kept only the two contiguous families
+# [2] and [1, 3] were run at first and stopped part way; only the two contiguous families are kept
 FROZEN = [[1], [1, 2], [1, 2, 3], [3], [2, 3]]
 WIDE = 4000
 VARIANT_REPS = [0]                  # one rep per variant: the depth-4 reps agreed closely
 D9_DIR = os.path.join(OUT, "d9_frozen")
 WIDTHS_DIR = os.path.join(OUT, "widths")
-NEW_WIDTHS = [2000]                 # was [2000, 3000, 4000]; John cut it to width 2000 only (2026-10-11)
+NEW_WIDTHS = [2000]                 # width 2000 only (was [2000, 3000, 4000])
 LSTM_LRS = [3e-3, 1e-3, 3e-4]       # smaller LSTMs may want larger rates than the width-1000 LSTM's 1e-3
 FIXED_LR = 1e-3                     # widths_fixed: one rate for every width, depth and LSTM size
 TFF_GAIN = math.sqrt(6)         # time-injected FF: the frozen layers' default draws x sqrt(6) (Kaiming-uniform; 2026-10-15)
@@ -134,8 +134,8 @@ def lstm_params(n):
     return 16 * n + 8 * n * n + 8 * n + 20 * n + 20 + 2 * n
 
 
-# first matched to the width-1000 FF depths 2-8 ([357, 502, 613, 708, 791, 866, 935]); John cut it to two smaller LSTMs
-# beside the existing width-1000 one (2026-10-11)
+# two smaller LSTMs beside the existing width-1000 one (at first matched to the width-1000 FF depths 2-8: [357, 502,
+# 613, 708, 791, 866, 935])
 LSTM_WIDTHS = [600, 400, 200]      # 200 added 2026-10-12 (small mode)
 
 
@@ -185,7 +185,7 @@ def train(depth, power, lr, seed, episodes, checkpoint_every, folder, save, batc
     gradients accumulated (main/model/frozen_lstm.py, model_forward.py forward_pass_micro): the same model and the same
     batch-8000 updates (fp64-tested 2026-10-13), so the run name does not change.
 
-    Continuation (John 2026-10-21: continue the width-20000 runs rather than replay them):
+    Continuation (of the width-20000 runs, instead of replaying them):
     - load_from is a saved run's path relative to main/DATA. Its _net.pth gives the weights and the world. Training goes on
       from there on fresh data, drawn from rng_seed.
     - Adam's moments come from <load_from>_optim.pth if that run saved them. Runs before 2026-10-21 saved only weights.
@@ -198,11 +198,10 @@ def train(depth, power, lr, seed, episodes, checkpoint_every, folder, save, batc
       depth-30 net overshot on resuming (its read-out's coherent first steps pinned logits: KL to joint .8 -> 8; 2026-10-21).
       It only slows the first `ramp` of the continuation's updates. A fresh run (no load_from) with ramp > 0 starts at
       lr / ramp (2026-10-29: the shared readin at width 10000 overshot from scratch in its first ~6 updates, at 1e-3 and 5e-4).
-    - save_every > 0 (with save; John 2026-10-27, for long runs): every save_every episodes the weights and world
-      (<name>_ckpt_net.pth), Adam's state (<name>_ckpt_optim.pth) and the episode reached (<name>_ckpt.json) are written,
-      each via a temp file, so a crash or a kill loses at most save_every episodes. Resume = a continuation with
-      load_from = <folder>/<name>_ckpt (Adam is loaded, so no warm-up), ep_offset = the json's episode, a new rng_seed and
-      the remaining episodes, into another folder."""
+    - save_every > 0 (with save; for long runs): every save_every episodes the weights and world (<name>_ckpt_net.pth), Adam's
+      state (<name>_ckpt_optim.pth) and the episode reached (<name>_ckpt.json) are written, each via a temp file, so a crash or
+      a kill loses at most save_every episodes. Resume = a continuation with load_from = <folder>/<name>_ckpt (Adam is loaded,
+      so no warm-up), ep_offset = the json's episode, a new rng_seed and the remaining episodes, into another folder."""
     import torch
     from main.CognitiveGridworld import CognitiveGridworld
     from main.model.model_backward import Model_backward
@@ -264,7 +263,7 @@ def train(depth, power, lr, seed, episodes, checkpoint_every, folder, save, batc
             freeze(self.model)                      # first call: after episode 0, a test episode, before any update
             if load_from:
                 start(self.model)
-            elif ramp:                              # a fresh run with a warm-up (2026-10-29): lr / ramp at the first update,
+            elif ramp:                              # a fresh run with a warm-up: lr / ramp at the first update,
                 info["lrs"] = [g["lr"] for g in self.model.classifier_optim.param_groups]   # its own lr from update `ramp`
         if "lrs" in info and self.e >= warmup:      # warm-up over (episode `warmup` is a test): the run's own lr from here,
             frac = min(1., (self.e - warmup + 1) / ramp) if ramp else 1.   # reached linearly over `ramp` updates if ramp > 0
@@ -425,7 +424,7 @@ def mem_mb(job):
         saved = BASE["step_num"] * 2 * batch * hid * (2 if depth == "tffsg" else 1)                     # layer's input as well
         return 1.15 * (1150 + (weights + saved) / 2 ** 20)
     if depth == "lstm" and micro:                  # wide path: fp16 weights + one slice's activations; measured 3356 MB at N=2000,
-        return 1.15 * (1000 + (16 * hid * hid + 1300 * hid * min(micro, batch)) / 2 ** 20)   # slices of 1000 (2026-10-13)
+        return 1.15 * (1000 + (16 * hid * hid + 1300 * hid * min(micro, batch)) / 2 ** 20)   # slices of 1000
     if depth == "lstm":                           # at most widths; small ones peak at ~2 GB whatever the width (N=100: 2024 MB,
         return max(1.15 * (280 + 9.8 * hid * batch / 8000), 2600)   # N=200: 1816 MB allocated, + CUDA context; 2026-10-16)
     k = len(frozen)
@@ -583,7 +582,7 @@ if __name__ == "__main__":
                  "d4 variants", at_once = 8)                     # 8 fit: 24 cores, ~13 GB of GPU 0
         sys.exit()
     if what == "d9_frozen":
-        # default: 8 now on GPU 1 (freed by John for this), 7 on GPU 0 once the d4 variants end.
+        # default: 8 now on GPU 1, 7 on GPU 0 once the d4 variants end.
         # `d9_frozen <first> <gpu> <slots>`: only jobs[first:], now, on that GPU (used 10-08 to start jobs 8-14 on GPU 0
         # without waiting, after the first launcher was stopped with its 8 runs left going)
         jobs = [(9, 1, 1e-3, 0, MAIN_EPISODES, MAIN_CKPT, D9_DIR, True, None, 1000, fr) for fr in d9_frozen_sets()]
@@ -596,7 +595,7 @@ if __name__ == "__main__":
                 time.sleep(60)
         run_many(jobs, "d9 frozen sweep", slots = ["1"] * 8, later = (["0"] * 7, d4_variants_done))
         sys.exit()
-    if what == "reservoir_compare":                     # John, 2026-10-13: matched comparison at 20k episodes
+    if what == "reservoir_compare":                     #matched comparison at 20k episodes
         # reservoirs (LSTM frozen, power 0.5 as in sanity_default_reps) at N = 200 and 100, and FF depth 4 with all three
         # N x N layers frozen at the widths the depth 1-3 series has (1000 and 2000 exist); seed 0, MAIN_EPISODES
         jobs = [("lstm", .5, FIXED_LR, 0, MAIN_EPISODES, MAIN_CKPT, WIDTHS_DIR, True, None, n, [], False, True) for n in (200, 100)]
@@ -604,17 +603,17 @@ if __name__ == "__main__":
         run_scheduled(sorted(jobs, key = gpu_cost, reverse = True), "reservoir_compare: reservoirs N 200/100, FF d4 frozen widths",
                       gpus = tuple(sys.argv[2].split(",")) if len(sys.argv) > 2 else ("0",))
         sys.exit()
-    if what == "small_widths":                          # John, 2026-10-16: N = 10, 20, 50 for everything in the figure
+    if what == "small_widths":                          #N = 10, 20, 50 for everything in the figure
         ns = (10, 20, 50)                               # LSTMs first: they need the largest holes (~2.6 GB each)
         jobs = [("lstm", 1, FIXED_LR, 0, MAIN_EPISODES, MAIN_CKPT, WIDTHS_DIR, True, None, n, [], False, True) for n in ns]   # reservoirs
         jobs += [("lstm", 1, FIXED_LR, 0, MAIN_EPISODES, MAIN_CKPT, WIDTHS_DIR, True, None, n, []) for n in ns]             # fully trained
         jobs += [("tff1", 1, FIXED_LR, 0, MAIN_EPISODES, MAIN_CKPT, WIDTHS_DIR, True, None, n, []) for n in ns]        # depth 30, x sqrt(6)
-        jobs += [(d, 1, FIXED_LR, 0, MAIN_EPISODES, MAIN_CKPT, WIDTHS_DIR, True, None, n, list(range(1, d))) for d in (1, 2, 3) for n in ns]   # depth 4 dropped (John 10-18)
+        jobs += [(d, 1, FIXED_LR, 0, MAIN_EPISODES, MAIN_CKPT, WIDTHS_DIR, True, None, n, list(range(1, d))) for d in (1, 2, 3) for n in ns]   # depth 4 dropped
         run_scheduled(jobs, "small_widths: N 10/20/50 for every family", gpus = tuple(sys.argv[2].split(",")),
                       budget_mb = int(sys.argv[3]), free_floor_mb = 3000)
         sys.exit()
     if what in ("continue_check", "continue_20k", "continue_tff1_ramp", "continue_10k", "continue_10k_reservoir",
-                "continue_minimal", "continue_lstm"):   # John, 2026-10-21: continue the 20K runs, don't replay
+                "continue_minimal", "continue_lstm"):   # continues the 20K runs instead of replaying them
         gpus = tuple(sys.argv[2].split(",")) if len(sys.argv) > 2 else ("0",)
         CONT_WARMUP, CONT_RNG = 500, 20000              # warm-up episodes at lr 0 (Adam's moments); data seed of a continuation
 
@@ -652,10 +651,10 @@ if __name__ == "__main__":
             run_scheduled([job], "continue_tff1_ramp: depth 30 at 20K +20k, lr ramp 1000", gpus = gpus, budget_mb = 22000, free_floor_mb = 1000)
             sys.exit()
         if what == "continue_10k":
-            # Width 10000 (John, 2026-10-22): +20000 episodes for depth 30 (tff1) and depths 4, 3, 2 (every N x N layer
-            # frozen) and 1, into widths/continued under the source run's name, all with the 1000-update lr ramp after the
-            # warm-up. `continue_10k <gpus> [budget MB] [depths, default tff1,4,3,2,1]`; the reservoir is
-            # continue_10k_reservoir. (10-25: the five were killed part way, John; then depth 30 alone beside the reservoir.)
+            # Width 10000: +20000 episodes for depth 30 (tff1) and depths 4, 3, 2 (every N x N layer frozen) and 1, into
+            # widths/continued under the source run's name, all with the 1000-update lr ramp after the warm-up. `continue_10k
+            # <gpus> [budget MB] [depths, default tff1,4,3,2,1]`; the reservoir is continue_10k_reservoir. (The five were
+            # killed part way; then depth 30 alone beside the reservoir.)
             depths = [d if d == "tff1" else int(d) for d in (sys.argv[4].split(",") if len(sys.argv) > 4 else ("tff1", 4, 3, 2, 1))]
             jobs = [cont_job(WIDTHS_DIR, os.path.join(WIDTHS_DIR, "continued"), d, 10000, [] if d == "tff1" else list(range(1, d)),
                              MAIN_EPISODES, MAIN_EPISODES) + (1000,) for d in depths]
@@ -663,12 +662,12 @@ if __name__ == "__main__":
                           gpus = gpus, budget_mb = int(sys.argv[3]) if len(sys.argv) > 3 else 22000, free_floor_mb = 1500)
             sys.exit()
         if what == "continue_minimal":
-            # John, 2026-11-01: everything in ff_deep_frozen_widths.png to 40k episodes (the fully trained LSTMs aside):
-            # +20000 episodes for depth 1 (N 10-10000), depth 30 (tff1, N 10-5000) and the reservoir (N 10-5000), the rest
-            # of each family being there already; warm-up, then the 1000-update lr ramp, a rolling checkpoint every 5000
-            # episodes; reservoirs on the micro-batches they trained with. Into widths/continued under the source run's
-            # name. `continue_minimal <gpus> <big|rest|all> [budget MB] [dry]`: big = the N=5000 reservoir (~28 h, alone on
-            # its GPU), rest = the other 27, heaviest first.
+            # everything in ff_deep_frozen_widths.png to 40k episodes (the fully trained LSTMs aside): +20000 episodes for
+            # depth 1 (N 10-10000), depth 30 (tff1, N 10-5000) and the reservoir (N 10-5000), the rest of each family being
+            # there already; warm-up, then the 1000-update lr ramp, a rolling checkpoint every 5000 episodes; reservoirs on
+            # the micro-batches they trained with. Into widths/continued under the source run's name. `continue_minimal
+            # <gpus> <big|rest|all> [budget MB] [dry]`: big = the N=5000 reservoir (~28 h, alone on its GPU), rest = the
+            # other 27, heaviest first.
             cont = os.path.join(WIDTHS_DIR, "continued")
             jobs = [cont_job(OUT if n == 1000 else WIDTHS_DIR, cont, 1, n, [], MAIN_EPISODES, MAIN_EPISODES) + (1000, 5000)
                     for n in (10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000)]
@@ -692,11 +691,10 @@ if __name__ == "__main__":
                           budget_mb = budget, free_floor_mb = 1500)
             sys.exit()
         if what == "continue_lstm":
-            # John, 2026-11-02 ("It would be great to get the fully trained LSTMs up to a similar training episodes"): the
-            # fully trained power-1 LSTMs of ff_deep_frozen_widths.png (N 10-600 in widths/, N = 1000 in ff_deep/) +20000
+            # the fully trained power-1 LSTMs of ff_deep_frozen_widths.png (N 10-600 in widths/, N = 1000 in ff_deep/) +20000
             # episodes as in continue_minimal (warm-up, 1000-update lr ramp, a rolling checkpoint every 5000 episodes), into
-            # widths/continued under the source run's name; its N = 100 is the 5-seed SANITY series, already at 40k. Smoke
-            # test 2026-11-02 (N = 10, and N = 1000 from its 10-08 save): both load and re-test at their 20k accuracy; N = 1000
+            # widths/continued under the source run's name; its N = 100 is the 5-seed SANITY series, already at 40k. Smoke test
+            # 2026-11-02 (N = 10, and N = 1000 from its 10-08 save): both load and re-test at their 20k accuracy; N = 1000
             # peaks at 9.7 GB. `continue_lstm <gpus> [budget MB] [dry]`
             cont = os.path.join(WIDTHS_DIR, "continued")
             jobs = [("lstm", 1, FIXED_LR, 0, CONT_WARMUP + MAIN_EPISODES + 1, MAIN_CKPT, cont, True, None, n, [], False, False, None,
@@ -735,16 +733,16 @@ if __name__ == "__main__":
         run_scheduled(jobs, "continue_20k: depth 30/2/1 at 20K +20k", gpus = gpus,
                       budget_mb = int(sys.argv[3]) if len(sys.argv) > 3 else 22000, free_floor_mb = 1500)
         sys.exit()
-    if what == "tff_series":                            # John, 2026-10-15: time-injected FF (main/model/time_ff.py)
+    if what == "tff_series":                            #time-injected FF (main/model/time_ff.py)
         # one layer per time step, layer k fed the mean of the first 31 - k observations through its own readin; the 29
         # frozen N x N layers are the default draws x TFF_GAIN; power 1, FIXED_LR, batch 8000, MAIN_EPISODES, seed 0, in
         # the order given: `tff_series <gpus> <budget MB> <N,...>`
-        # [episodes, default MAIN_EPISODES] [checkpoint every k episodes, default none] (John 2026-10-27: the shared readin at
-        # width 10000 for 60000 episodes, checkpointed every 5000) [lr, default FIXED_LR] [ramp: warm-up updates, default 0]
+        # [episodes, default MAIN_EPISODES] [checkpoint every k episodes, default none] (the shared readin at width 10000 for
+        # 60000 episodes, checkpointed every 5000) [lr, default FIXED_LR] [ramp: warm-up updates, default 0]
         depth = sys.argv[5] if len(sys.argv) > 5 else "tff"     # "tffs": one shared readin; "tff1": input at layer 1 only; "tffsg": tffs + layer gains
         episodes = int(sys.argv[7]) if len(sys.argv) > 7 else MAIN_EPISODES
         save_every = int(sys.argv[8]) if len(sys.argv) > 8 else 0
-        lr = float(sys.argv[9]) if len(sys.argv) > 9 else FIXED_LR    # [lr] (2026-10-29): the shared readin at width 10000 at 1e-3
+        lr = float(sys.argv[9]) if len(sys.argv) > 9 else FIXED_LR    # [lr]: the shared readin at width 10000 at 1e-3
         # overshot as the width-10000 reservoir did (its read-out's first Adam steps pinned 7 of 20 values near probability 0;
         # at 5e-4 too, less: 60-update test 2026-10-29)
         ramp = int(sys.argv[10]) if len(sys.argv) > 10 else 0          # [ramp]: warm-up, the lr rising linearly over this many updates
@@ -755,17 +753,17 @@ if __name__ == "__main__":
                       + (f" ramp {ramp}" if ramp else ""),
                       gpus = tuple(sys.argv[2].split(",")), budget_mb = int(sys.argv[3]), free_floor_mb = floor)
         sys.exit()
-    if what == "reservoirs_wide":                       # John, 2026-10-13: matched reservoirs on the wide path
+    if what == "reservoirs_wide":                       #matched reservoirs on the wide path
         # reservoirs at loss power 1 (as the FF nets), batch 8000, MAIN_EPISODES, seed 0, each N with its micro_batch:
         # `reservoirs_wide <gpus> <budget MB> <N:micro,...>`, e.g. 2000:1000,5000:500
         spec = [tuple(int(v) for v in x.split(":")) for x in sys.argv[4].split(",")]
-        lr = float(sys.argv[5]) if len(sys.argv) > 5 else FIXED_LR    # [lr]: 5e-4 at N=10000 (John 10-18): with Adam the readout's
+        lr = float(sys.argv[5]) if len(sys.argv) > 5 else FIXED_LR    # [lr]: 5e-4 at N=10000: with Adam the readout's
         # step on the 30-step cumsummed logits grows ~ lr x N; at 1e-3 the N=10000 reservoir overshoots in its first ~500 updates
         jobs = [("lstm", 1, lr, 0, MAIN_EPISODES, MAIN_CKPT, WIDTHS_DIR, True, None, n, [], False, True, m) for n, m in spec]
         run_scheduled(jobs, f"reservoirs_wide {sys.argv[4]}" + (f" lr {lr:g}" if lr != FIXED_LR else ""),
                       gpus = tuple(sys.argv[2].split(",")), budget_mb = int(sys.argv[3]))
         sys.exit()
-    if what == "matched_a":                             # John, 2026-10-13: matched widths, phase A (current code)
+    if what == "matched_a":                             #matched widths, phase A (current code)
         # FF at widths 200 and 2000 (depths 1-4, every N x N layer frozen; existing runs are skipped) and reservoirs at loss
         # power 1, as the FF nets, at N = 100, 200, 500; all batch 8000, MAIN_EPISODES, seed 0. GPU 0 also holds the
         # depth-4 width-20000 run (~10 GB), hence the smaller memory budget (argv[3], MB of mem_mb estimates).
@@ -775,32 +773,32 @@ if __name__ == "__main__":
                       gpus = tuple(sys.argv[2].split(",")) if len(sys.argv) > 2 else ("0",),
                       budget_mb = int(sys.argv[3]) if len(sys.argv) > 3 else 13000)
         sys.exit()
-    if what == "reservoir_1000":                        # John, 2026-10-13: a reservoir at width 1000 on the FF nets' data
+    if what == "reservoir_1000":                        #a reservoir at width 1000 on the FF nets' data
         # (20k episodes x batch 8000, seed 0, power 0.5), so every reservoir in ff_deep_frozen_widths has the same data
         jobs = [("lstm", .5, FIXED_LR, 0, MAIN_EPISODES, MAIN_CKPT, WIDTHS_DIR, True, None, 1000, [], False, True)]
         run_scheduled(jobs, "reservoir_1000: reservoir N 1000, matched data",
                       gpus = tuple(sys.argv[2].split(",")) if len(sys.argv) > 2 else ("0",))
         sys.exit()
-    if what == "d4_w20000":                             # John, 2026-10-13: completes the depth-4 frozen-width series
+    if what == "d4_w20000":                             #completes the depth-4 frozen-width series
         jobs = [(4, 1, FIXED_LR, 0, MAIN_EPISODES, MAIN_CKPT, WIDTHS_DIR, True, None, 20000, [1, 2, 3])]
         run_scheduled(jobs, "d4_w20000: FF depth 4, all 3 N x N layers frozen, width 20000",
                       gpus = tuple(sys.argv[2].split(",")) if len(sys.argv) > 2 else ("0",))
         sys.exit()
-    if what == "frozen_widths":                         # John, 2026-10-12: only readin and readout trained, depth 1-3
+    if what == "frozen_widths":                         #only readin and readout trained, depth 1-3
         jobs = [(d, 1, FIXED_LR, 0, MAIN_EPISODES, MAIN_CKPT, WIDTHS_DIR, True, None, n, list(range(1, d)))
                 for n in FROZEN_WIDTHS for d in (1, 2, 3) if (d, n) != (1, 1000)]      # depth 1 at width 1000 is ff_deep/d1_p1_lr0.001_rep0
         run_scheduled(sorted(jobs, key = gpu_cost, reverse = True), "frozen_widths: depths 1-3, every N x N layer frozen",
                       gpus = tuple(sys.argv[2].split(",")) if len(sys.argv) > 2 else ("1",))
         sys.exit()
-    if what == "deep30_res":                            # John, 2026-10-12: deep30 width 4000 with residual skips, on GPU 1
+    if what == "deep30_res":                            #deep30 width 4000 with residual skips, on GPU 1
         jobs = [(30, 1, FIXED_LR, 0, MAIN_EPISODES, MAIN_CKPT, WIDTHS_DIR, True, None, 4000, list(range(1, 30)), True)]
         run_scheduled(jobs, "deep30_res: width 4000, all 29 frozen, residual skips", gpus = tuple(sys.argv[2].split(",")) if len(sys.argv) > 2 else ("1",))
         sys.exit()
-    if what == "deep30":                                # John, 2026-10-12: control for a skip-connection test
+    if what == "deep30":                                #control for a skip-connection test
         jobs = [(30, 1, FIXED_LR, 0, MAIN_EPISODES, MAIN_CKPT, WIDTHS_DIR, True, None, n, list(range(1, 30))) for n in (4000, 2000, 1000)]
         run_scheduled(jobs, "deep30: all 29 N x N layers frozen", gpus = tuple(sys.argv[2].split(",")) if len(sys.argv) > 2 else ("0",))
         sys.exit()
-    if what == "small":                                 # John, 2026-10-12: one GPU each
+    if what == "small":                                 #one GPU each
         lstm = [("lstm", 1, FIXED_LR, 0, MAIN_EPISODES, MAIN_CKPT, WIDTHS_DIR, True, None, 200, [])]
         d2 = [(2, 1, FIXED_LR, 0, MAIN_EPISODES, MAIN_CKPT, WIDTHS_DIR, True, None, n, [1]) for n in (1000, 2000)]
         threads = [threading.Thread(target = run_scheduled, args = (jobs, tag), kwargs = dict(gpus = (gpu,)))
@@ -811,9 +809,9 @@ if __name__ == "__main__":
             t.join()
         sys.exit()
     if what == "widths_fixed":                          # `widths_fixed [gpu ids, comma-separated; default 0]`
-        # the widths main runs without the sweep, every run at FIXED_LR (John, 2026-10-11): at power 1 the sweeps never
-        # clearly moved the rate (1e-3 won at every width-1000 depth; width 4000 depth 4 was a 0.005 tie with 3e-4).
-        # Width-1000 runs and the width-1000 LSTM exist at this rate already.
+        # the widths main runs without the sweep, every run at FIXED_LR: at power 1 the sweeps never clearly moved the
+        # rate (1e-3 won at every width-1000 depth; width 4000 depth 4 was a 0.005 tie with 3e-4). Width-1000 runs and
+        # the width-1000 LSTM exist at this rate already.
         gpus = tuple(sys.argv[2].split(",")) if len(sys.argv) > 2 else ("0",)
         main_jobs = []
         for n in NEW_WIDTHS:

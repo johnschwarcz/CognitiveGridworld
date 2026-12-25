@@ -1,13 +1,9 @@
 """fr_definition_check.png: which KL has "factorization regret" (FR) been, in the paper and in this repository, and does
 the choice matter?
-John 11-10: "Can you tell whether we have been using a symmetric or asymmetric KL? We want to be consistent everywhere."
-Then: "are you sure the figures in the paper use the forward KL? Can you please try to regenerate light figures in the
-paper with the code here ... The probability clipping is fine ... we can just make a note that the saturation is due to
-probability clipping, if you can confirm that this is true."
 
 The paper (Sec. 4.1, B.1) defines FR_t = KL(Joint_t || Naive_t) of the goal variable's marginal belief: the FORWARD KL.
 
-STATE SINCE 11-10-2026 (John: "correct the codebase to calculate factorization regret consistently everywhere"):
+STATE SINCE 11-10-2026:
 one function, main.utils.factorization_regret(joint, naive, logs=False, clip=None) = KL(Joint || Naive), exact.
   env.SII (bayes_inference.log_outcomes)       forward exact; logs of runs made before 11-10 are of the old quantity
   probes.npz 'fr', both scan_meta.npz 'FR',    forward exact (rewritten 11-10; the old values kept as 'fr_sym' /
@@ -91,11 +87,10 @@ RESULTS (11-10, --numbers)
   Environment check (--numbers, last block): E[FR_t] of fr_theory.py's simulation (its cache, lambda = 2, 2,000
        interaction sets x 50 episodes) against the environment's own episode loop (C = 2, 40,000 episodes): z = -0.3 to
        +0.7 at t = 1, 5, 10, 30, 50, 100 (e.g. t = 100: 9.26 +- .14 against 9.31 +- .12).
-  Entanglement (John: "fine as is ... unless you think we would get better signals ... with the forward KL"): no.
-       fig1c_entanglement_definitions.scores(), within-stream r at lag 0 with seven network measures (39 environments x
-       5,000 streams, Trained RNN): the Jeffreys average, KL(Naive || Optimal) and KL(Optimal || Naive) agree within
-       .015 on every measure, late and early window, raw and beyond update size (late raw, activity norm: +.368 /
-       +.363 / +.363; credit coherence +.335 / +.340 / +.321).
+  Entanglement: no. fig1c_entanglement_definitions.scores(), within-stream r at lag 0 with seven network measures (39
+       environments x 5,000 streams, Trained RNN): the Jeffreys average, KL(Naive || Optimal) and KL(Optimal || Naive)
+       agree within .015 on every measure, late and early window, raw and beyond update size (late raw, activity norm:
+       +.368 / +.363 / +.363; credit coherence +.335 / +.340 / +.321).
 
   Calibration by FR (draft Fig. 11b, figure_bin/calibration_by_tier.png; accuracy / confidence per FR bin, C = 2 | 3):
        same networks as before (C = 3 accuracy Trained .621 / ESN .257, was .618 / .255), forward FR, bins to 64 nats:
@@ -119,7 +114,7 @@ import contextlib
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")

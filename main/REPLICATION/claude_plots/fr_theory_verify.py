@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """fr_theory_verify.py -- the identities and inequalities of the theory block (FR_theory_block_v13.tex), checked numerically.
 
-For John (11-11: "I will need to be able to verify everything"): the proofs are in the tex; this file is an independent check.
-It draws random likelihood tables (R goal x Rc context realizations, d_o = 1 or 2 binary observables, uniform priors), computes
-every quantity EXACTLY (sums over the counts of ones: no sampling, so a failure cannot be noise), and prints, per claim, the
-largest violation over all tables and steps.  A claim passes when that number is zero up to rounding (tolerance 1e-9).
+The proofs are in the tex; this file is an independent check. It draws random likelihood tables (R goal x Rc context
+realizations, d_o = 1 or 2 binary observables, uniform priors), computes every quantity EXACTLY (sums over the counts of ones:
+no sampling, so a failure cannot be noise), and prints, per claim, the largest violation over all tables and steps.  A claim
+passes when that number is zero up to rounding (tolerance 1e-9).
 
     python fr_theory_verify.py            ~1 min
     python fr_theory_verify.py --tables 1000

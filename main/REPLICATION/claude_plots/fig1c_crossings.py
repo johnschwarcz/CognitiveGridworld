@@ -1,9 +1,4 @@
-"""Coupled and uncoupled crossings of the marginal beliefs: what they go with (28 Oct 2026; John: "so we can identify
-coupled and uncoupled crossings. Are 'splitting' trajectories characterized by a crossing? How do crossings relate to
-factorization regret, entanglement, the speed of the marginal belief updates, the network properties? Can we visualize
-particles and grids by coupled and uncoupled crossings as well? ... Can wormhole crossings explain the
-entanglement-dependent representation unfoldings? (ideally you can answer these questions with gifs or cross
-correlations, etc)")
+"""Coupled and uncoupled crossings of the marginal beliefs: what they go with
 -> main/REPLICATION/figure_bin/fig1c_crossings.png        figure()
    main/REPLICATION/figure_bin/fig1c_movie_crossings.gif  movie()
    (later the same day: fig1c_crossings_coupling.png figure_coupling(), fig1c_crossings_jumps.png figure_jumps(),
@@ -50,11 +45,10 @@ Measured 28 Oct (CYCLE 0.25):
   0.88% / 0.68% of the top 1% / 5% most entangled steps carry a coupled flow >= 0.1 (all steps 0.51%): wormhole
   crossings do not explain the entanglement-dependent unfolding; entanglement precedes crossings, but the unfolding it
   drives runs through ordinary (non-crossing) joint updates.
-figure_coupling() -> fig1c_crossings_coupling.png (John: "treat it as a continuous variable from uncoupled to fully
-coupled ... where is the wormhole acting meaningfully different from the uncoupled crossing?"): a crossing = the larger
-of the two flows >= CYCLE; coupling = smaller / larger flow (0 alone, 1 both alike). Of the Optimal's 18,166 crossings
-22% have coupling < 0.1, 18% > 0.9, the rest spread evenly (Trained RNN 24 / 10%; Naive and ESN 88 - 89% < 0.1): the
-binary split (both >= 0.25) cut through a continuum. By coupling decile (0 -> 9, the Optimal's crossings):
+figure_coupling() -> fig1c_crossings_coupling.png: a crossing = the larger of the two flows >= CYCLE; coupling =
+smaller / larger flow (0 alone, 1 both alike). Of the Optimal's 18,166 crossings 22% have coupling < 0.1, 18% > 0.9,
+the rest spread evenly (Trained RNN 24 / 10%; Naive and ESN 88 - 89% < 0.1): the binary split (both >= 0.25) cut
+through a continuum. By coupling decile (0 -> 9, the Optimal's crossings):
 - shortcut: evidence distance moved per grid cell 0.665 -> 0.270 (grid moves 3.4 - 4.5 cells alike; evidence 2.23 ->
   1.20 lattice spacings); large non-crossing moves 0.640;
 - correction: P(true cell) after 0.126 -> 0.239 (non-crossing large moves 0.066); accuracy below typical before every
@@ -67,23 +61,20 @@ binary split (both >= 0.25) cut through a continuum. By coupling decile (0 -> 9,
 - corners (hybrid observer): the Optimal's coupled-crossing steps unfold the 16 corner cells 2.8 / 5.3 / 9.7% at 0.5 /
   1 / 2% of stream-steps vs most entangled 0.9 / 2.4 / 6.7% and random 0.8 / 1.7 / 3.4%; for the other 84 cells they
   are no better than random (1.1 / 2.9 / 6.6 vs 1.7 / 3.4 / 6.8); from 5% on entanglement wins everywhere.
-  50 bins (John: "bin coupling at a much finer resolution"): the correction is concentrated at near-full coupling
-  (P(true) after ~0.10 - 0.13 up to coupling ~0.9, then 0.31 in the last bin); evidence per grid cell 0.69 -> 0.22;
-  the cross-band drop is confined to the top bins.
-- the joint's coupling (John: "what is the joint's split? that's the coupling according to the joint?"): |Cov| is the
-  covariance of r_g and r_c inside the Optimal's joint belief, the joint's coupling weighted by distance (a 50 / 50
-  split between (0, 0) and (9, 9): 20.25; between (3, 3) and (4, 4): 0.25). Distance-free: the mutual information
-  I(r_g; r_c) (joint_mi; ln 2 for any 50 / 50 diagonal split). At the crossings it is 0.60 - 0.68 nats at EVERY
-  coupling (all other steps: median 0.03): in the joint nearly every crossing is a coupled jump of both variables; at
-  coupling 0 the other variable's mean still moves 1.2 cells (the leading one 3.0; at coupling 1 both ~3.0). So the
-  marginal coupling measures the jump's shape: the other variable stays inside its range (oblique jump) or spans it
-  too (corner to corner, the wormhole proper: the shortcut and the corrections).
+  50 bins: the correction is concentrated at near-full coupling (P(true) after ~0.10 - 0.13 up to coupling ~0.9, then
+  0.31 in the last bin); evidence per grid cell 0.69 -> 0.22; the cross-band drop is confined to the top bins.
+- the joint's coupling: |Cov| is the covariance of r_g and r_c inside the Optimal's joint belief, the joint's coupling
+  weighted by distance (a 50 / 50 split between (0, 0) and (9, 9): 20.25; between (3, 3) and (4, 4): 0.25).
+  Distance-free: the mutual information I(r_g; r_c) (joint_mi; ln 2 for any 50 / 50 diagonal split). At the crossings
+  it is 0.60 - 0.68 nats at EVERY coupling (all other steps: median 0.03): in the joint nearly every crossing is a
+  coupled jump of both variables; at coupling 0 the other variable's mean still moves 1.2 cells (the leading one 3.0;
+  at coupling 1 both ~3.0). So the marginal coupling measures the jump's shape: the other variable stays inside its
+  range (oblique jump) or spans it too (corner to corner, the wormhole proper: the shortcut and the corrections).
 - is the shortcut trivial? Not diagonal motion: diagonal non-crossing moves of >= 3 cells cost 0.61 evidence spacings
   per grid cell (non-diagonal 0.76) vs 0.27 for crossings with coupling > 0.9; it is the wrap of opposite corners in
   the evidence itself (what makes them wormholes), so expected from the geometry; the findings are who uses it.
-figure_jumps() -> fig1c_crossings_jumps.png (John: "This coupling measure still feels arbiturary. We may need to have
-2 variables, an unthresholded coupling and an amplitude?"). The crossing above has three arbitrary choices (the ends,
-the 0.25, the ratio); here every step is described by the jump of the posterior mean, Delta mu = (Delta E[r_g],
+figure_jumps() -> fig1c_crossings_jumps.png. The crossing above has three arbitrary choices (the ends, the 0.25, the
+ratio); here every step is described by the jump of the posterior mean, Delta mu = (Delta E[r_g],
 Delta E[r_c]) (the movies' trajectories; jumps() caches it per agent in figdata/round7_jumps/jumps.npz), in polar form:
 amplitude |Delta mu| (cells) and coupling = its angle from the nearest axis (0 deg: one variable moves alone, 45 deg:
 both alike), no threshold. Mean coupling of jumps of 0.1 - 1 / 1 - 2 / 2 - 4 / >= 4 cells: Optimal 20.5 / 25.0 / 31.6 /
@@ -107,16 +98,12 @@ opposite sign). Corner truths, steps 8 - 30: split across the wormhole (|Cov| > 
 corner +0.08 (n 96,493); on the partner or an adjacent corner too rare (66 / 52) to compare. So while the belief
 straddles the wormhole the bands' weight updates cancel (cross-band share is negative when they do) and activity is
 lower-dimensional; the old "cross-band -0.6 at coupled crossings" was this state.
-figure_help_hurt() -> fig1c_wormhole_help_hurt.png (John: "So 'wormhole need' is basically, the probability that a
-neighbor gets you to the truth ... I'm not sure i folllow the math. Also i think you should plot the % in true cell in
-probability scale so it doesn't fall off at 0, and maybe a finer resolution of the x axis. It could be that the
-wormhole doesn't 'help' optimal / trained, but it hurts the Naive / ESN. But we'd need to see this clearly. It's still
-very unclear what the wormholes give us besides unfolding of the grid corners."). Wormhole need (geodesic_need) is not
-a probability: each grid step costs the evidence distance between its two cells; G_grid = the shortest route from the
-belief's MAP cell to the true cell stepping between grid neighbours, G_jumps = the same when each cell may also jump to
-its k = 8 nearest cells in evidence; need = 1 - G_jumps / G_grid, the fraction of the route a jump saves (0.84 between
-opposite corners, 0.02 between adjacent ones). k = 16 agrees with k = 8 (r = 0.96 over all pairs, corners 0.84) but k
-= 4 does not (corners 0.15): the opposite corner is only the ~8th nearest cell in evidence (median; 3rd - 25th).
+figure_help_hurt() -> fig1c_wormhole_help_hurt.png. Wormhole need (geodesic_need) is not a probability: each grid step
+costs the evidence distance between its two cells; G_grid = the shortest route from the belief's MAP cell to the true
+cell stepping between grid neighbours, G_jumps = the same when each cell may also jump to its k = 8 nearest cells in
+evidence; need = 1 - G_jumps / G_grid, the fraction of the route a jump saves (0.84 between opposite corners, 0.02
+between adjacent ones). k = 16 agrees with k = 8 (r = 0.96 over all pairs, corners 0.84) but k = 4 does not (corners
+0.15): the opposite corner is only the ~8th nearest cell in evidence (median; 3rd - 25th).
 The wormhole in numbers (lattice steps = the environment's median distance between grid neighbours; medians): from
 (0, 0) the partner (9, 9) is 2.3 lattice steps away in evidence, the adjacent corners 6.2 / 6.4; in the Naive's view
 (its averaged tables, plot_fig1c_evidence_geometry) 3.1 vs 4.4 / 4.5. It is a corner-only feature: the point reflection
@@ -136,25 +123,21 @@ routes through the wormhole cost the joint agents time, not accuracy; Naive 0.09
 step 30. (Step-5 MAPs >= 5 cells from the truth, by quartile of their evidence distance to it, ending on the truth: the
 Naive 0.03 - 0.06, the ESN 0.06 - 0.09 in every quartile; the Optimal 0.46 - 0.69, the Trained RNN 0.30 - 0.67: the
 factorized agents' far errors are folds, wormhole or not.)
-figure_split_lags() (John: "can you show the curves aligned on jump for that FR and entanglement of the 743 split
-pairs"): the split movie's 743 pairs (39 environments; 442 distinct jumping streams, 685 distinct partners), the
-stream that jumps = the one whose Optimal posterior mean moves more over the split (t_s - 1 -> t_s + 1; median 4.5
-cells vs 0.7 for its partner), step 0 = its belief just after its larger one-step move (t_s 57%, t_s + 1 43%; median
-3.6 cells); top row medians over the pairs, bottom row the mean of log10 x minus the same cell's typical (the mean of
-log10 x over its 50 streams at that step); bands 5 - 95% over environments resampled (500). Factorization regret
-does NOT spike: medians -2 / -1 / 0 / +1 / +2: the jumper 1.07 / 1.53 / 2.15 / 2.54 / 2.72 nats [1.37 / 1.76 / 2.08 /
-2.42 / 2.52], its partner 0.56 / 0.64 / 0.72 / 0.79 / 0.81 [0.68 / 0.83 / 0.96 / 1.11 / 1.19], all streams at the
-same steps 0.30 / 0.34 / 0.38 / 0.41 / 0.44 [0.39 / 0.46 / 0.52 / 0.58 / 0.64]; minus the cell's typical (log10) the
-jumper +0.18 / +0.23 / +0.31 / +0.30 / +0.29 (rising from +0.12 at -4, its largest step at the jump, then a slow
+figure_split_lags(): the split movie's 743 pairs (39 environments; 442 distinct jumping streams, 685 distinct
+partners), the stream that jumps = the one whose Optimal posterior mean moves more over the split (t_s - 1 -> t_s + 1;
+median 4.5 cells vs 0.7 for its partner), step 0 = its belief just after its larger one-step move (t_s 57%, t_s + 1
+43%; median 3.6 cells); top row medians over the pairs, bottom row the mean of log10 x minus the same cell's typical
+(the mean of log10 x over its 50 streams at that step); bands 5 - 95% over environments resampled (500). Factorization
+regret does NOT spike: medians -2 / -1 / 0 / +1 / +2: the jumper 1.07 / 1.53 / 2.15 / 2.54 / 2.72 nats [1.37 / 1.76 /
+2.08 / 2.42 / 2.52], its partner 0.56 / 0.64 / 0.72 / 0.79 / 0.81 [0.68 / 0.83 / 0.96 / 1.11 / 1.19], all streams at
+the same steps 0.30 / 0.34 / 0.38 / 0.41 / 0.44 [0.39 / 0.46 / 0.52 / 0.58 / 0.64]; minus the cell's typical (log10)
+the jumper +0.18 / +0.23 / +0.31 / +0.30 / +0.29 (rising from +0.12 at -4, its largest step at the jump, then a slow
 decline to +0.16 at +10) [+0.12 / +0.14 / +0.19 / +0.19 / +0.18: a step, then a slow decline to +0.11 at +10], the
 partner +0.09 flat, decaying to +0.03 [+0.08, to +0.02]. Entanglement peaks at the jump's own update: minus typical
 (log10) -2 / -1 / 0 / +1 / +2 the jumper +0.02 / +0.08 / +0.13 / +0.05 / +0.04, the partner -0.00 / +0.03 / +0.04 /
-+0.03 / +0.02 (medians: the jumper 0.35 / 0.37 / 0.39 / 0.33 / 0.34, the partner ~0.25, all streams 0.20). Only 10%
-of the pairs saw the same observations through t_s - 1 (29% hold identical beliefs at t_s - 1: Bayes ignores the
-order).
-Later (John: "doesnt it seem like there is a meaningful phase transition at amplitude .1? or is that due to the data
-processing? ... Maybe we should be looking at measures on the step before the jump? ... a version where we combine both
-coupled and uncoupled crossings ... split the jumps by various levels of couplings"):
++0.03 / +0.02 (medians: the jumper 0.35 / 0.37 / 0.39 / 0.33 / 0.34, the partner ~0.25, all streams 0.20). Only 10% of
+the pairs saw the same observations through t_s - 1 (29% hold identical beliefs at t_s - 1: Bayes ignores the order).
+Later:
 - figure_amplitude_check(): the white band near 0.1 cells in the maps is processing: 'minus typical' is zero where a
   jump is typical for its cell and step, and the typical jump shrinks from 1.2 cells (step 2) to 0.07 (step 30; 0.15
   or less from step 15 on, so the pooled maps put the band near 0.1). By arrival step 2 - 4 / 5 - 9 / 10 - 16 / 17 -
@@ -188,7 +171,7 @@ coupled and uncoupled crossings ... split the jumps by various levels of couplin
   with a crossing share above 0.2 hold only 25% (Naive) / 16% (ESN) of all displacement: crossings mark part of the
   factorized agents' tangling, most of it happens without an end-to-end crossing.
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/fig1c_crossings.py \\
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/fig1c_crossings.py \\
         [numbers|hybrid|figure|movie|movie_continuous|movie_combined|coupling|jumps|help_hurt|split_lags|
          split_lags_coupling|before|amplitude_check]"""
 import os
@@ -196,7 +179,7 @@ import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402
@@ -607,10 +590,7 @@ def where_numbers(nb=10):
 
 
 def figure_coupling(nb=50):
-    """crossings with a continuous coupling, in nb bins (John: "treat it as a continuous variable from uncoupled to
-    fully coupled ... where is the wormhole acting meaningfully different from the uncoupled crossing?"; "bin coupling
-    at a much finer resolution"; "what is the joint's split? that's the coupling according to the joint?") ->
-    fig1c_crossings_coupling.png"""
+    """crossings with a continuous coupling, in nb bins -> fig1c_crossings_coupling.png"""
     from main.utils import apply_fig_style, fig_path
     import fig1 as cf
     FS = apply_fig_style()
@@ -800,9 +780,8 @@ def _ptrue(agent, meta):
 
 
 def figure_jumps(na=40, nphi=30, amin=.01, amax=12., min_n=50):
-    """every step, no threshold: the jump of the posterior mean in two variables, amplitude x coupling (John: "This
-    coupling measure still feels arbiturary. We may need to have 2 variables, an unthresholded coupling and an
-    amplitude?") -> fig1c_crossings_jumps.png"""
+    """every step, no threshold: the jump of the posterior mean in two variables, amplitude x coupling ->
+    fig1c_crossings_jumps.png"""
     from main.utils import apply_fig_style, fig_path
     import fig1 as cf
     FS = apply_fig_style()
@@ -1034,10 +1013,7 @@ def figure_jumps(na=40, nphi=30, amin=.01, amax=12., min_n=50):
 
 
 def figure_help_hurt(steps=(5, 10), band=(8, 11), nb=20, nboot=500):
-    """does the wormhole help the joint agents or hurt the factorized ones? (John: "It could be that the wormhole
-    doesn't 'help' optimal / trained, but it hurts the Naive / ESN. But we'd need to see this clearly"; "plot the % in
-    true cell in probability scale so it doesn't fall off at 0, and maybe a finer resolution of the x axis") ->
-    fig1c_wormhole_help_hurt.png"""
+    """does the wormhole help the joint agents or hurt the factorized ones? -> fig1c_wormhole_help_hurt.png"""
     from main.utils import apply_fig_style, fig_path
     import fig1 as cf
     import plot_fig1c_evidence_geometry as eg
@@ -1218,10 +1194,9 @@ LEVELS = ((0, 15, "#b35806"), (15, 30, "#f1a340"), (30, 40, "#998ec3"), (40, 45,
 
 
 def figure_split_lags(lags=np.arange(-4, 11), nboot=500, seed=0, floor=1e-3, by_coupling=False):
-    """the split pairs aligned on the jump (John 10-28: "can you show the curves aligned on jump for that FR and
-    entanglement of the 743 split pairs") -> fig1c_split_pairs_lags.png: the stream that jumps and its partner;
-    by_coupling (John: "can you please split the jumps by various levels of couplings?"): the stream that jumps, by the
-    coupling angle of its jump (LEVELS, degrees) -> fig1c_split_pairs_lags_coupling.png"""
+    """the split pairs aligned on the jump -> fig1c_split_pairs_lags.png: the stream that jumps and its partner;
+    by_coupling: the stream that jumps, by the coupling angle of its jump (LEVELS, degrees) ->
+    fig1c_split_pairs_lags_coupling.png"""
     import plot_fig1c_split_movie as sm
     from main.utils import apply_fig_style, fig_path
     from matplotlib.lines import Line2D
@@ -1359,9 +1334,8 @@ def _heat_mean(B, V, shape, min_n):
 
 
 def figure_before(na=40, nphi=30, amin=.01, amax=12., min_n=50, big=2., lags=(-3, -2, -1, 0, 1), nboot=500):
-    """each measure one step BEFORE the jump beside the jump's own step, by the jump's amplitude x coupling (John
-    10-28: "look at how entanglement the update before binds amplitude and coupling more than the entanglement at the
-    jump. Maybe we should be looking at measures on the step before the jump?") -> fig1c_jumps_before.png"""
+    """each measure one step BEFORE the jump beside the jump's own step, by the jump's amplitude x coupling ->
+    fig1c_jumps_before.png"""
     from main.utils import apply_fig_style, fig_path
     FS = apply_fig_style()
     plt.rcParams["mathtext.fontset"] = "cm"
@@ -1474,9 +1448,8 @@ def figure_before(na=40, nphi=30, amin=.01, amax=12., min_n=50, big=2., lags=(-3
 
 
 def figure_amplitude_check(groups=((1, 3), (4, 8), (9, 15), (16, 29)), amin=.003, amax=12., nb=32, min_n=200):
-    """is amplitude ~0.1 a transition? (John 10-28: "doesnt it seem like there is a meaningful phase transition at
-    amplitude .1? or is that due to the data processing?") -> fig1c_jumps_amplitude_check.png: the measures against
-    the jump's amplitude, raw and minus typical, separately for jumps early and late in the episode"""
+    """is amplitude ~0.1 a transition? -> fig1c_jumps_amplitude_check.png: the measures against the jump's
+    amplitude, raw and minus typical, separately for jumps early and late in the episode"""
     from main.utils import apply_fig_style, fig_path
     FS = apply_fig_style()
     plt.rcParams["mathtext.fontset"] = "cm"
@@ -1581,14 +1554,13 @@ def movie(dpi=110, ns_show=4, flash=1.25, continuous=False, combined=False):
     (0, 9) - (9, 0)) or orange (uncoupled) as a crossing arrives (fading over +- flash steps around the move); rows 2 -
     3, every environment's grid of cell means (its 50 streams) on top of each other, each edge coloured by the share of
     its two cells' streams that have made a coupled (row 2) or uncoupled (row 3) crossing so far.
-    continuous (John: "a version of movie crossing gifs with the continuous coupling measure"): a crossing = the larger
-    flow >= CYCLE, its flash colour running from orange (coupling 0) to red / blue (coupling 1, by direction); rows 2 -
-    3, the crossings so far per stream weighted by coupling / by 1 - coupling (the cell's mean over its 50 streams)
+    continuous: a crossing = the larger flow >= CYCLE, its flash colour running from orange (coupling 0) to red / blue
+    (coupling 1, by direction); rows 2 - 3, the crossings so far per stream weighted by coupling / by 1 - coupling (the
+    cell's mean over its 50 streams)
     -> fig1c_movie_crossings_continuous.gif
-    combined (John: "maybe we want a version where we combine both coupled and uncoupled crossings. It looks like where
-    crossings end up is a good explainer of the Naive and ESN tangling"): row 2, the same particles, magenta once they
-    have made any crossing (coupled or uncoupled) so far: where crossing streams end up; row 3, the grids by the share
-    of each cell's streams with any crossing so far -> fig1c_movie_crossings_combined.gif"""
+    combined: row 2, the same particles, magenta once they have made any crossing (coupled or uncoupled) so far: where
+    crossing streams end up; row 3, the grids by the share of each cell's streams with any crossing so far ->
+    fig1c_movie_crossings_combined.gif"""
     from matplotlib.collections import LineCollection
     from matplotlib.colors import to_rgba
     P = primitives()

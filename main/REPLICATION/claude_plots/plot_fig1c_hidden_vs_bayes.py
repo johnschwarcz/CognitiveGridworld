@@ -12,7 +12,7 @@ CLR over the cells: the Optimal's joint log-posterior; for the Naive, its implie
 its update. Belief panels: log-probabilities floored at FLOOR nats before centring (where the Trained RNN's log-beliefs
 match the Optimal's; without a floor these PRs stay between 2.4 and 5.4 over all steps).
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/plot_fig1c_hidden_vs_bayes.py"""
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/plot_fig1c_hidden_vs_bayes.py"""
 import os
 import sys
 import numpy as np

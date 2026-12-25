@@ -1,7 +1,7 @@
 """The analyses behind Figure 1's caption caveats (not needed to make the figure; fig1.py does that). From the
 repository root, as fig1.py (eureka environment, CPU):
 
-    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \
+    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg python \
         main/REPLICATION/claude_plots/fig1_checks.py [planes] [time] [forget] [entcheck]   (default: all four)
 
 Each mode writes main/REPLICATION/figure_bin/<name> and prints its numbers:

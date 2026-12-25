@@ -1,8 +1,7 @@
-"""The follow-up cells of the Var(z) test (train_bayes_generator.py tasks 285-338; John 11-14: "let's run these unseen cells"),
-each against the call the bootstrap rule made before it ran. The rule (theory note of 11-14, zscale_proxy.py): a cell
-transfers (n >= .2) when its proxy r >= r*, .37 < r* <= .45; so r <= .37 is called "no transfer", r >= .45 "transfer",
-and a cell in between is "open" (its outcome narrows r*). The level was read off the seed-0 cells of tasks 155-203, so
-these cells are the rule's first test. Rows:
+"""The follow-up cells of the Var(z) test (train_bayes_generator.py tasks 285-338), each against the call the bootstrap rule
+made before it ran. The rule (theory note of 11-14, zscale_proxy.py): a cell transfers (n >= .2) when its proxy r >= r*, .37 <
+r* <= .45; so r <= .37 is called "no transfer", r >= .45 "transfer", and a cell in between is "open" (its outcome narrows r*).
+The level was read off the seed-0 cells of tasks 155-203, so these cells are the rule's first test. Rows:
   A      d_E 30 at |S| 80-95 (tasks 295-306), between the last failing size (75) and the first transferring one (100):
          80 on the band's lower edge, 85-95 open; the first size that transfers pins r*
   B      a second z0, z0^2 = 1/20 (tasks 307-324, logs *_zenv20): d_E 10 and d_E 30
@@ -13,8 +12,7 @@ A panel: n against training episodes, one line per seed; its header gives r and 
 orange = no transfer, grey = open. A run counts once it is past 3,000 episodes (runs stopped early as converged count).
 
     python zscale_tests.py [--pull] [--logs DIR] [--out PATH]
-Task numbers are train_bayes_generator.py's since the merge with main (11-30); the cluster's job arrays ran them 32 lower.
-"""
+Task numbers are train_bayes_generator.py's since the merge with main; the cluster's job arrays ran them 32 lower. """
 import os, re, sys, glob, json, time, argparse, subprocess
 import numpy as np
 
@@ -25,7 +23,7 @@ REMOTE = "cgw_zscale/runs/bayes_gen/./joint_S*_d*_s*_z*.jsonl"
 CUT, R_STAR, COUNT_FROM = .2, (.37, .45), 3000
 SURFACE, INK, INK2, HAIR = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
 CALL = {True: ("transfer", "#2a78d6"), False: ("no transfer", "#eb6834"), None: ("open", "#52514e")}
-# (d_E, 1 / z0^2): {|S|: r}. zscale_proxy.py's table; the d_E 60 rows: its pooling() and cell() with rng seed 6060 (11-14)
+# (d_E, 1 / z0^2): {|S|: r}. zscale_proxy.py's table; the d_E 60 rows: its pooling() and cell() with rng seed 6060
 R = {(30, 30): {75: .357, 80: .371, 85: .397, 90: .411, 95: .415, 100: .454},
      (10, 20): {50: .209, 75: .303, 100: .390, 125: .443, 250: .716},
      (30, 20): {125: .165, 250: .334, 500: .593, 1000: .805},

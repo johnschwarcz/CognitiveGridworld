@@ -1,7 +1,7 @@
 """Figure 1 (c) as a movie: each agent's beliefs at every step t = 1 .. T = 30, with the mean belief trajectories of
 (c)'s four cells growing through time. From the repository root, as fig1.py (eureka environment, CPU):
 
-    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \
+    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg python \
         main/REPLICATION/claude_plots/fig1_movie.py [fixed] [bridge] [pcs] [env] [env_ent] [basis]   (default: all)
 
     fixed   -> figure_bin/fig1c_movie_fixed.gif: every step in the agent's own T = 30 plane ((c)'s right panels): one

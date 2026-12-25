@@ -1,5 +1,4 @@
-"""Can the C = 3 RCC reach Joint Bayes if trained longer? (John 11-16 23:30 ET: "how about training an RCC with C = 3
-until optimality?, do you think we have time for that?")
+"""Can the C = 3 RCC reach Joint Bayes if trained longer?
 
 Data: fig_c3_routes.py's runs (11-12/13; |S| 500, batch 10,000, lr 1e-4, dense read-in, 1,000 joint values).
     blue   the RCC on its own answers (gen_zflow, Generator route): seed 0 to 120k (continued from its 60k net), seed 1 to 60k
@@ -7,9 +6,9 @@ Data: fig_c3_routes.py's runs (11-12/13; |S| 500, batch 10,000, lr 1e-4, dense r
 Dotted: seed 0's Classifier extrapolated past 120k by a + b exp(-(t - 60k) / tau) fitted from 60k or from 80k, and by the
 slope of its last 20k held constant. Speed of the 60k -> 120k continuation on one cluster GPU: 2.63 it/s (6.3 h).
 
-RESULT 11-16 23:50 ET: seed 0 at 120k: Classifier .461 (mean of the last 5k .468), plug-in .509; Joint .646, Naive .269.
-Fit from 60k: ceiling .488 +- .003 (tau 29k); from 80k: .541 +- .033 (tau 63k); plug-in .532 / .556. Last 20k: +.014 per 10k
-(plug-in +.010), which reaches Joint at ~245k if it held. Oracle labels: plug-in .576 at 10k, .600 at 50k (KL .02).
+RESULT 11-16: seed 0 at 120k: Classifier .461 (mean of the last 5k .468), plug-in .509; Joint .646, Naive .269. Fit from 60k:
+ceiling .488 +- .003 (tau 29k); from 80k: .541 +- .033 (tau 63k); plug-in .532 / .556. Last 20k: +.014 per 10k (plug-in
++.010), which reaches Joint at ~245k if it held. Oracle labels: plug-in .576 at 10k, .600 at 50k (KL .02).
 
     python fig_c3_ceiling.py
 """

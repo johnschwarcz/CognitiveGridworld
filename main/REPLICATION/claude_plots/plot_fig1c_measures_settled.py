@@ -1,7 +1,4 @@
-"""Settled vs still-settling particles on the nine measures, step by step (28 Oct 2026; John on the particles movie with
-the shared pattern removed: "an interesting contrast between particles that has settled to a location on the grid and
-those that are still settling. Can you please show curves for the gap between settled and unsettled particles for our
-9 measures through time.")
+"""Settled vs still-settling particles on the nine measures, step by step
 -> main/REPLICATION/figure_bin/fig1c_measures_settled.png
 
 Particles: the Trained RNN's streams in the alias scan (39 environments x 5,000 streams, all 50 per cell), each at its
@@ -17,14 +14,14 @@ dashed: the plain percentile. Top: the
 share of particles settled and unsettled at each step. Factorization regret averaged over both variables
 (plot_fig1c_measures_movie.fr_both).
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_fig1c_measures_settled.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402

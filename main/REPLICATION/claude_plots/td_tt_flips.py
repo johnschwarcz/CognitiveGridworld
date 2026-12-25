@@ -1,8 +1,6 @@
 """Multi-bit observation flips through training: is there a phase transition in (lag x number of bits flipped)?
-(John 11-02, on td_tt_chaos_sweep.png panel d, where the Trained RNN's growth of one flipped observation's impact rose
-to ~+2 nats at lag 20 around 300-1,000 episodes, far above Bayes's +.21, and vanished by the end: "I wonder if we would
-see a phase transition with variables 'lag' and '# bits flipped'. If we need more data at higher lags we can pool lags
-over bins of 3 lags: 1-3, 6-9, 12-15, 18-21.")
+(on td_tt_chaos_sweep.png panel d, the Trained RNN's growth of one flipped observation's impact rose to ~+2 nats at lag
+20 around 300-1,000 episodes, far above Bayes's +.21, and vanished by the end)
 -> main/REPLICATION/figure_bin/td_tt_flips.png  figure()
    main/DATA/experimental/training_dynamics/through_training/flips/combined.npz  export(): the arrays for the combined
    chaos figure (layout: COMBINED_LAYOUT, also stored in the file as 'layout')
@@ -57,7 +55,7 @@ DEFINITIONS
   Averaging (statistic per finest unit, then means): per probe and variable over the C(5, k) flip sets of each k, then
     over the 5 flip steps, the 2 variables (also kept apart) and the probes, as per-environment sums; pooled as ratios
     of sums; [5-95%] over the 1,000 shared environment resamples (td_tt_gap.boot_counts(), paired with the timeline's
-    and td_tt_replication's rows). Lag bins (John's): 1-3, 6-9, 12-15, 18-21, each the mean over its lags; every lag
+    and td_tt_replication's rows). Lag bins: 1-3, 6-9, 12-15, 18-21, each the mean over its lags; every lag
     0-21 rests on the same flips, so no pooling is needed for data.
   Count class (k, j): of the k flipped bits, j were 1, so the number of ones changes by k - 2j (net). Count-preserving
     = net 0 (2 bits: one 0 -> 1 and one 1 -> 0). Class mean = the mean over its (probe, flip step, flip set) units
@@ -262,14 +260,14 @@ CHECKS (checks(); flips/checks.json)
   SKL), with 3,100 units per environment; the exact observers' classes reproduce refs.npz (<= 9.7e-6, its float32
   storage). The Trained RNN's accuracy crossings from td_tt_gap 'jumps' equal td_tt_replication's (resampled crossings
   within 2.5e-11). pyflakes clean; the figure viewed whole and in native-resolution crops.
-COST: count classes on GPU 1 (John 11-02: both GPUs are available) 0.9-5 s per checkpoint (684 checkpoints, ~26 min,
-  peak 833 MB); the per-checkpoint harvest of the previous round: GPU 0 12-30 s, GPU 1 ~1-5 s per checkpoint (the width
-  runs by a helper running this module's harvest_one); references 48 s, their classes 31 s (CPU); analysis + numbers
-  ~1 min; figure ~40 s; checks ~6 min.
+COST: count classes on GPU 1 0.9-5 s per checkpoint (684 checkpoints, ~26 min, peak 833 MB); the per-checkpoint harvest
+  of the previous round: GPU 0 12-30 s, GPU 1 ~1-5 s per checkpoint (the width runs in a second process running this
+  module's harvest_one); references 48 s, their classes 31 s (CPU); analysis + numbers ~1 min; figure ~40 s; checks ~6
+  min.
 
 Run from the repository root (one GPU, 2 CPU threads):
     CUDA_VISIBLE_DEVICES=1 PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 \\
-        /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_flips.py harvest classes
+        python main/REPLICATION/claude_plots/td_tt_flips.py harvest classes
     (then on the CPU: refs refs_classes checks numbers figure export)"""
 import os
 import sys
@@ -281,7 +279,7 @@ import torch
 from scipy.special import logsumexp
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402
@@ -299,7 +297,8 @@ MBITS = ((MASKS[:, None] >> np.arange(NO)) & 1).astype(np.float64)              
 KOF = MBITS.sum(1).astype(np.int64)                                                 # bits flipped per subset
 SINGLE = np.array([int(np.flatnonzero(MASKS == (1 << o))[0]) for o in range(NO)])  # the k = 1 subsets
 KMAT = np.stack([(KOF == k) / comb(NO, k) for k in KS])                             # (5, 31): mean over C(5, k)
-LAG_BINS = ((1, 3), (6, 9), (12, 15), (18, 21))                                     # John's bins (inclusive)
+LAG_BINS = ((1, 3), (6, 9), (12, 15), (18, 21))                                     # the lag bins
+                                                                                    # (inclusive)
 NB = 1 + len(LAG_BINS)                                                              # lag 0 and the 4 lag bins
 NJ = NO + 1                                                    # j = 0..5: flipped bits that were 1 (net change k - 2j)
 NCLS = len(KS) * NJ                                                                 # count classes (k, j)
@@ -307,7 +306,7 @@ PAIRS = ("k2_cc", "k4_cc", "k3_cc", "k3_vs_k1")                                 
 RUNS = ("trained", "echo")
 WIDTH_RUNS = ("trained_p1", "trained_N200", "trained_N100", "trained_N50")         # replication (same seed and world)
 SWEEP_S = (1, 3, 5, 10, 15, 20, 25)                                                 # td_tt_chaos.FLIP_S (stored sweep)
-PY = os.environ.get("CGW_PY", sys.executable)   # 12-17: was the desktop's conda python
+PY = os.environ.get("CGW_PY", sys.executable)
 MEAS = ("dh", "skl")
 
 
@@ -465,7 +464,7 @@ def measures_t(C, D):
 
 
 def lag_bin_t(v, axis=2):
-    """chi at lag 0 and the mean of chi over each of John's lag bins: the lag axis (NLAG) -> (NB) (torch or numpy)"""
+    """chi at lag 0 and the mean of chi over each of the lag bins: the lag axis (NLAG) -> (NB) (torch or numpy)"""
     pick = (lambda a, b: v.narrow(axis, a, b - a)) if torch.is_tensor(v) else \
         (lambda a, b: np.take(v, np.arange(a, b), axis))
     stack = torch.stack if torch.is_tensor(v) else np.stack
@@ -826,7 +825,7 @@ def impact_env(S, var=None):
 
 
 def lag_bins(G, axis=-1):
-    """the mean over the lags of each of John's bins (equal weight per lag): lag axis (NLAG) -> (4)"""
+    """the mean over the lags of each of the bins (equal weight per lag): lag axis (NLAG) -> (4)"""
     G = np.moveaxis(G, axis, -1)
     return np.moveaxis(np.stack([G[..., a:b + 1].mean(-1) for a, b in LAG_BINS], -1), -1, axis)
 
@@ -2043,7 +2042,7 @@ def numbers(A=None):
 
 COMBINED_LAYOUT = """combined.npz (td_tt_flips.export; float32 unless noted; [lo, hi] = 5-95% over the 1,000 shared environment
 resamples, td_tt_gap.boot_counts()):
-  ks (5,) bits flipped k = 1..5; lag_bins (4, 2) John's lag bins 1-3, 6-9, 12-15, 18-21 (inclusive; each the mean over
+  ks (5,) bits flipped k = 1..5; lag_bins (4, 2) the lag bins 1-3, 6-9, 12-15, 18-21 (inclusive; each the mean over
     its lags); flip_steps (5,) s = 1, 3, 5, 7, 9; nb_index (5,) str: index 0 of the NB axis = the immediate impact
     chi(s, s) (lag 0), 1..4 = the growth in the lag bins
   for <run> in trained (Trained RNN, N = 1000), echo (ESN), trained_p1, trained_N200, trained_N100, trained_N50:

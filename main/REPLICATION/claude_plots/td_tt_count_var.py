@@ -1,9 +1,7 @@
-"""Code panels tried for the behaviour figure (John 11-09: "can we put the decoding of N?" -- he meant the counts n, not
-naive's belief N; "add the neural variance explained by count (that should capture the decoding count result,
-right?)"; then "for panel e, can we switch to decoding counts?"). The figure now uses only load_counts (td_tt_count_code's
-count decoders, with the ESN's missing checkpoints from harvest_counts); count_var and the posterior decoding stay as
-records. All on td_tt_count_code's fresh episodes (50 test environments x 100 cells x 10 trajectories, 30 steps) at
-the same checkpoints for both networks.
+"""Code panels tried for the behaviour figure. The figure now uses only load_counts (td_tt_count_code's count decoders,
+with the ESN's missing checkpoints from harvest_counts); count_var and the posterior decoding stay as records. All on
+td_tt_count_code's fresh episodes (50 test environments x 100 cells x 10 trajectories, 30 steps) at the same checkpoints
+for both networks.
   count variance  the fraction of u_30's within-environment variance (pooled over units; u and the counts n_30 demeaned
                   within each environment) explained by a linear function of the 5 counts: 'shared' one map for every
                   environment (least squares on the 25 fitting environments, R^2 on the 25 test environments; the
@@ -25,7 +23,7 @@ RESULTS (11-09; training episodes: shared / own count variance, decoded naive / 
   decoding (.80 at 100 -> .40 at 1,040) and recovers only to .46. So the variance measure does not reproduce the
   decoding result: it tracks what dominates the state, the decoder what can be read out.
 Run from the repository root (~15-35 s per checkpoint on a GPU):
-    /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_count_var.py 1"""
+    python main/REPLICATION/claude_plots/td_tt_count_var.py 1"""
 import os
 import sys
 import time
@@ -33,7 +31,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import td_tt_count_code as cc                                                                 # noqa: E402
 import td_tt_gap as gap                                                                       # noqa: E402
@@ -126,8 +124,7 @@ def load(run):
 
 def harvest_counts(gpu=1):
     """the count decoders of td_tt_count_code (lin_x across environments, lin_w within) on u_30 at the X checkpoints
-    that td_tt_count_code did not harvest (most of the ESN's): count_code/countdec_<run>_<raw>.npz (John 11-09: "for
-    panel e, can we switch to decoding counts?")"""
+    that td_tt_count_code did not harvest (most of the ESN's): count_code/countdec_<run>_<raw>.npz"""
     dev = torch.device(f"cuda:{gpu}")
     torch.cuda.set_per_process_memory_fraction(min(1., 5 * 2 ** 30 / torch.cuda.get_device_properties(dev).total_memory),
                                                dev)

@@ -1,5 +1,4 @@
-"""The Classifier-route control as it stands (John 11-12 05:50: "Can you please show me the proper classifier route control
-that we have? Do we have updated RCC feedback, generator route vs classifier route?").
+"""The Classifier-route control as it stands.
 
 The RCC as updated (gen_zflow Generator) with the Classifier's default dense read-in; the only difference between the arms
 is which loss trains the embeddings (Generator route: the Generator's; Classifier route: the Classifier's).
@@ -12,14 +11,14 @@ start, environments and episodes in all four arms); 10,000 novel episodes per te
 Thin = seeds (dashed: the trained net misses a whole channel, fig_channel_census.py), thick = mean at the tests every seed
 has. The Classifier's goal accuracy on novel environments.
 
-RESULT 11-12 22:50 (120k): b the Classifier route's seeds 0-3 end at .697-.715 (mean .707; the Generator route's 6 seeds
-end at 60k at .697 mean), so with the RCC's own answers the Classifier route gets there in about twice the iterations;
-seeds 4-5 (.38 / .57 at 60k) are queued to 120k (cluster 66675773_2). a the oracle seed that lost 2 channels ends at
-.533 at 120k (flat from 30k). The channel census (dashed) was measured on the 60k nets.
-RESULT 11-13 12:25 (all 6 Classifier-route seeds at 120k, b): s0-4 .697-.715, s5 .636 (still ignores channel 0, census
+RESULT 11-12 (120k): b the Classifier route's seeds 0-3 end at .697-.715 (mean .707; the Generator route's 6 seeds end at
+60k at .697 mean), so with the RCC's own answers the Classifier route gets there in about twice the iterations; seeds 4-5
+(.38 / .57 at 60k) are queued to 120k (cluster 66675773_2). a the oracle seed that lost 2 channels ends at .533 at 120k
+(flat from 30k). The channel census (dashed) was measured on the 60k nets.
+RESULT 11-13 (all 6 Classifier-route seeds at 120k, b): s0-4 .697-.715, s5 .636 (still ignores channel 0, census
 66685419); reach .65 at 64-94k in 5 of 6 (s5 never) vs 25.5-28.75k for the Generator route (6/6 .691-.704 at 60k).
-RESULT 11-12 12:00: the oracle seed that lost 2 channels stays flat to 90k (.52-.53 from 30k on: no recovery).
-RESULT 11-12 05:50 (60k): a Generator route .71-.74, Classifier route .70-.72 in 5 seeds and .52 in the seed that misses
+RESULT 11-12: the oracle seed that lost 2 channels stays flat to 90k (.52-.53 from 30k on: no recovery).
+RESULT 11-12 (60k): a Generator route .71-.74, Classifier route .70-.72 in 5 seeds and .52 in the seed that misses
 channels 2 and 3; b Generator route .68-.71 (6/6 past .65 by 25.5-28.75k), Classifier route .38-.63 and still rising
 (.06-.15 per 10k), 5 of 6 missing or barely using a channel.
 

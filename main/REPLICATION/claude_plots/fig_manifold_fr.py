@@ -1,7 +1,6 @@
 """fig_manifold_fr.png: the belief manifolds of single interaction sets, coloured by Factorization Regret: panels (c) and
 (d) of the paper's manifold figure ("Compositionality of a representation is trivial where Factorization Regret is
-low"), regenerated with the paper's FORWARD regret (John 11-10: "we need to make sure every plot that uses FR in any
-way is using the same forward form ... I have already added this new figure, does it need to be updated?").
+low"), regenerated with the paper's FORWARD regret.
 
   c  five test environments (interaction sets; columns) x Joint Bayes, Trained RNN, Naive Bayes, Echo (rows): each
      of the 100 cells (r_0, r_1) at the agent's posterior means (E[r_0], E[r_1]) at T = 30, averaged over the cell's
@@ -24,9 +23,9 @@ leaves a residual of .0016 (colour-map units, 7 quantiles) and implies the scale
 .031 (20 x worse). So only the colours change here, and only by the KL's direction; the convention (sum of both
 variables, edge mean, scale) is kept. With the forward KL the Joint and Trained grids lose most of their red border
 columns (environment 10's right side, 44's left side); the folds of the Naive and Echo grids stay red.
-THE SUM IS DELIBERATE (John 11-10: "keep the sum of both, just note in the code that we are doing this"): a cell's
-regret here is FR_0 + FR_1, the SUM over the two variables, so it is twice the per-variable average that
-fig_learn_grids shows (scale .4-11) and covers both variables, whereas the paper's FR_t is the goal variable's alone.
+THE SUM IS DELIBERATE: a cell's regret here is FR_0 + FR_1, the SUM over the two variables, so it is twice the
+per-variable average that fig_learn_grids shows (scale .4-11) and covers both variables, whereas the paper's FR_t is
+the goal variable's alone.
 
 RESULTS (11-10, --numbers): per (environment, cell), 5,000 pairs, sum of the two variables: forward median 2.14 nats
 (5-95%: .39-26.0, max 82.4), symmetric clipped median 3.10 (.47-24.9, max 50.6); their ratio median 1.33 (5-95%:
@@ -40,7 +39,7 @@ import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
@@ -70,7 +69,7 @@ def regret(form="fwd"):
     import fig_learn_fr as flf
     G = flf.load("grids")
     if form == "fwd":
-        return 2 * G["pair_env_fr"]          # SUM over the two variables (John 11-10): pair_env_fr is their mean, so x 2
+        return 2 * G["pair_env_fr"]          # SUM over the two variables: pair_env_fr is their mean, so x 2
     path = os.path.join(OUT, "manifold_fr_sym.npz")
     if not os.path.exists(path):
         P = np.load(os.path.join(flf.AN, "probes.npz"))

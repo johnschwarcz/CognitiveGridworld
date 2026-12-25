@@ -1,12 +1,11 @@
-"""Jumps and couplings of the belief through training (John 11-01, away: "go over our existing plots ... further
-'through training' analyses ... jumps, couplings"). The end-of-training findings (crossings-findings, fig1c_crossings.py
-figure_jumps; fig1c-round5-mechanisms "update correlation"): large jumps of the joint agents are diagonal, those of the
-factorized agents move one variable; long belief paths of the joint agents are coupled moves, those of the factorized
-agents are one-variable wandering. Here: when does each signature appear in training, relative to passing naive (880
-training episodes) and the memory-use flip (800-1,040, fig_td_summary e)?
-Revised 11-01 night after an independent verification (scratchpad tt_review/jumps.txt): 22.5 deg is the mean angle of
-isotropic jumps, not of two variables that move independently, so c and the steps figure now show the excess over a
-matched independence null; every crossing has a 5-95% environment-bootstrap interval; h shows absolute sizes.
+"""Jumps and couplings of the belief through training. The end-of-training findings (fig1c_crossings.py figure_jumps):
+large jumps of the joint agents are diagonal, those of the factorized agents move one variable; long belief paths of
+the joint agents are coupled moves, those of the factorized agents are one-variable wandering. Here: when does each
+signature appear in training, relative to passing naive (880 training episodes) and the memory-use flip (800-1,040,
+fig_td_summary e)?
+Revised 11-01 after an independent check: 22.5 deg is the mean angle of isotropic jumps, not of two variables that
+move independently, so c and the steps figure now show the excess over a matched independence null; every crossing has
+a 5-95% environment-bootstrap interval; h shows absolute sizes.
 -> main/REPLICATION/figure_bin/td_tt_jumps.png        figure()       (2 x 4 panels)
    main/REPLICATION/figure_bin/td_tt_jumps_steps.png  figure_steps() (the excess step by step)
    caches main/DATA/experimental/training_dynamics/through_training/jumps/: jumps_<run>.npz, jumps_references.npz
@@ -167,7 +166,7 @@ long-path X-shape depends on the correlation: the Spearman G is -0.052 to -0.003
 Run from the repository root (CPU; the caches ~25 min the first time, then figure + numbers + timeline ~1 min; check
 ~2 min):
     CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MPLBACKEND=Agg \\
-        /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_jumps.py \\
+        python main/REPLICATION/claude_plots/td_tt_jumps.py \\
         [data check figure numbers timeline synthesis]"""
 import os
 import sys
@@ -176,7 +175,7 @@ import numpy as np
 from scipy.special import logsumexp
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 

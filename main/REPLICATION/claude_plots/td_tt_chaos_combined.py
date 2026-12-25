@@ -1,19 +1,7 @@
-"""The combined chaos figure (John 11-02; ratios John 11-03): pairs of marginal beliefs given the same observation (40
-bins; three definitions of the distance; the split by the observation's entanglement) and a flipped observation's
-effect through training (single flips; k-bit flips by lag bin; count classes), in one figure. Every change of a
-distance is drawn as the ratio after / before.
-
-John 11-02 (verbatim): "the chaos pairs is nice, can you please split it from 20 to 40 bins. Also do you do this for
-both variable marginals seperately or use the average distance? It would be nice to try different ways of doing it.
-It would be interesting to see if this changes when both variable marganals are close versus only one. Also instead of
-splitting by fr, can you please split by the entanglement of the observation. And let's combine the chaos pairs and
-chaos pairs fr (now entanglement) into 1 figure (for the entanglement split we can just show different averages as
-curves on a single panel per agent). Chaos sweep d look extremely interesting, let's put that into this figure as well.
-I wonder if we would see a phase transition with variables 'lag' and '# bits flipped'. If we need more data at higher
-lags we can pool lags over bins of 3 lags: 1-3, 6-9, 12-15, 18-21."
-John 11-03 (verbatim): "Can you please replace the 2nd row of this figure to be the ratio of the distances, instead of
-the gaps, as a function of the pre-observation distance", then "Can we repeat this change for all the belief distance
-gaps, switching from distance to ratio?"
+"""The combined chaos figure: pairs of marginal beliefs given the same observation (40 bins; three definitions of the
+distance; the split by the observation's entanglement) and a flipped observation's effect through training (single
+flips; k-bit flips by lag bin; count classes), in one figure. Every change of a distance is drawn as the ratio after /
+before.
 
 -> main/REPLICATION/figure_bin/td_tt_chaos_pairs.png (figure()). It takes the name of the 20-bin pairs figure and
    replaces the FR figure td_tt_chaos_pairs_fr.png, which figure() deletes. td_tt_chaos_pairs.py's `figure` now writes
@@ -40,11 +28,10 @@ SOURCES. Caches of three modules and three of this module's own:
   - td_tt_chaos.py `sweep` / `pilot` -> chaos/sweep, chaos/pilot/bayes_side.npz: checks only (the difference
     version's q).
 
-RATIOS (John 11-03). Each case's (or flip set's) ratio is taken first; the log ratios are then averaged exactly as the
-  differences were (the same units, cells, weights and resamples), and a drawn value is exp(mean ln ratio), the
-  geometric mean. Log axes, labelled with the ratios. 1 = no change, > 1 = the distance grows. Naive's ratio is 1 in
-  every pair and for every flip (T1 of td_tt_chaos.py: a shared observation, or a flip, shifts the log beliefs by a
-  fixed vector).
+RATIOS. Each case's (or flip set's) ratio is taken first; the log ratios are then averaged exactly as the differences
+  were (the same units, cells, weights and resamples), and a drawn value is exp(mean ln ratio), the geometric mean. Log
+  axes, labelled with the ratios. 1 = no change, > 1 = the distance grows. Naive's ratio is 1 in every pair and for
+  every flip (T1 of td_tt_chaos.py: a shared observation, or a flip, shifts the log beliefs by a fixed vector).
 
 WHAT IS DRAWN (pairs: end of training, raw checkpoint 49995 = 39,996 training episodes; one seed per network)
   Pairs: two probes of the same test environment and step t (2-30) with the identical 5-observation vector at t and
@@ -97,8 +84,8 @@ WHAT IS DRAWN (pairs: end of training, raw checkpoint 49995 = 39,996 training ep
     naive / is half-way to Bayes for good (td_tt_gap 'jumps'; 5-95%).
   r  every subset of the 5 observations flipped at once (31 flip sets) at the same steps; per flip set the mean over
     the lag bin's lags of ln chi(s + lag, s) / chi(s, s), then the mean over the C(5, k) sets of each k, the flip steps,
-    both variables and the probes; John's lag bins. The Trained RNN at 4 of the 114 checkpoints (20, 100, 880, 39,996
-    training episodes), then Bayes and factorized-state Bayes (exact); naive 1. Shared y axis.
+    both variables and the probes; lag bins 1-3, 6-9, 12-15, 18-21. The Trained RNN at 4 of the 114 checkpoints (20,
+    100, 880, 39,996 training episodes), then Bayes and factorized-state Bayes (exact); naive 1. Shared y axis.
   s  count classes: 2-bit flip sets that change the number of 1s by 2 (both 0->1 or both 1->0) and that keep it (one
     0->1, one 1->0); class geometric means of the growth factor at lags 18-21 with 5-95% bands; the exact observers in
     the text. The note: the immediate impact chi(s, s), change / keep, paired per (probe, flip step) (td_tt_flips's
@@ -201,7 +188,7 @@ CHECKS (checks(); all pass)
 
 Run from the repository root (CPU unless noted; each about 10-30 s):
     PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MPLBACKEND=Agg \\
-        /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_chaos_combined.py \\
+        python main/REPLICATION/claude_plots/td_tt_chaos_combined.py \\
         ratios | fratio-refs | figure | numbers | checks
     The flips harvest (GPU; resumable; one process per GPU, about 4 min for 114 checkpoints on two GPUs):
     CUDA_VISIBLE_DEVICES=0 ... td_tt_chaos_combined.py fratio-harvest 0 2   and   CUDA_VISIBLE_DEVICES=1 ... 1 2"""
@@ -214,7 +201,7 @@ import time
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402
@@ -223,9 +210,9 @@ TD = os.path.join(ROOT, "main", "DATA", "experimental", "training_dynamics")
 CHAOS = os.path.join(gap.TT, "chaos")
 PAIRS = os.path.join(CHAOS, "pairs_combined.npz")          # td_tt_chaos_pairs.py combined (40 bins; splits; contrasts)
 UNITS = os.path.join(CHAOS, "pairs_v2.npz")                # td_tt_chaos_pairs.py build (per-unit measures)
-RATIO = os.path.join(CHAOS, "pairs_ratio.npz")             # ratio_build (row 2: ratios after / before; John 11-03)
+RATIO = os.path.join(CHAOS, "pairs_ratio.npz")             # ratio_build (row 2: ratios after / before)
 RATIO_SEED = 20261107 + 3000                               # the ratio violins' KDE subsamples (pairs' PAIR_SEED + 3000)
-FRATIO = os.path.join(gap.TT, "flips", "ratio")            # fratio_harvest / fratio_refs (row 5 as ratios; John 11-03)
+FRATIO = os.path.join(gap.TT, "flips", "ratio")            # fratio_harvest / fratio_refs (row 5 as ratios)
 Q_LAGS = (1, 2, 5, 10, 20)                                 # q's lags (as the chaos sweep's)
 CC_CHANGE, CC_KEEP = [6, 8], [7]                           # td_tt_flips classes (k - 1) * 6 + j: 2 bits, net +-2 / 0
 FLIPS = os.path.join(gap.TT, "flips", "combined.npz")      # td_tt_flips.py export (k-bit flips through training)
@@ -325,10 +312,10 @@ def unit_summary():
 
 
 def ratio_build():
-    """John 11-03: row 2 as the ratio of the distances after / before instead of their difference -> pairs_ratio.npz.
-    Per agent and case (pairs_v2.npz): ln r = ln(d_H after / d_H before) and ln(SKL after / SKL before); the combined
-    figure's main shuffle (td_tt_chaos_pairs.combined: the same groups and seeds, re-drawn here) as the mean over its 5
-    seeds of ln(shuffled d_H after / d_H before) per case (each draw's log, then the mean, as for the actual cases;
+    """Row 2 as the ratio of the distances after / before instead of their difference -> pairs_ratio.npz. Per agent and
+    case (pairs_v2.npz): ln r = ln(d_H after / d_H before) and ln(SKL after / SKL before); the combined figure's main
+    shuffle (td_tt_chaos_pairs.combined: the same groups and seeds, re-drawn here) as the mean over its 5 seeds of
+    ln(shuffled d_H after / d_H before) per case (each draw's log, then the mean, as for the actual cases;
     pairs_shuf40.npz stores the seeds' mean d_H after, whose log is larger by Jensen). Per bin of d_H before (the 40
     bins): the mean of each over the cases (ratios of environment sums; the full sample, then the 1,000 shared
     resamples: (1 + N_BOOT, 40)), the median of ln r and the KDE violins of log10 r (td_tt_chaos_pairs.violin_stats);
@@ -438,7 +425,7 @@ def ratios():
     return _npz(RATIO)
 
 
-# ── row 5 as ratios (John 11-03): every flip set's own chi(s + lag, s) / chi(s, s), harvested per set and lag
+# ── row 5 as ratios: every flip set's own chi(s + lag, s) / chi(s, s), harvested per set and lag
 
 def _fratio_file(run, raw):
     return os.path.join(FRATIO, f"{run}_{raw:05d}.npz")
@@ -811,8 +798,8 @@ def stats():
 
 
 def figure(path=None):
-    """td_tt_chaos_pairs.png (John 11-02, the combined figure): rows 1-4 the pairs at the end of training (40 bins of
-    the distance before), row 5 a flipped observation's effect through training (Trained RNN). Deletes the superseded
+    """td_tt_chaos_pairs.png (the combined figure): rows 1-4 the pairs at the end of training (40 bins of the
+    distance before), row 5 a flipped observation's effect through training (Trained RNN). Deletes the superseded
     td_tt_chaos_pairs_fr.png"""
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
@@ -860,8 +847,8 @@ def figure(path=None):
         _title(ax, "abcd"[j], f"{NAME[k]}: the distance after the observation",
                r"$d_H(p, q) = \mathrm{max}_r\,\log(p_r/q_r) - \mathrm{min}_r\,\log(p_r/q_r)$" + "\n" +
                r"$d_H(p_t, q_t)$ against $d_H(p_{t-1}, q_{t-1})$; violins: the cases of each bin", TS, FT)
-    # ── row 2 (John 11-03): the ratio of the distances after / before (violins, geometric mean, shuffle); h: the bulk
-    # (SKL) as the same ratio. Log axes labelled with the ratios; naive's d_H ratio is 1 in every pair (T1)
+    # ── row 2: the ratio of the distances after / before (violins, geometric mean, shuffle); h: the bulk (SKL) as the
+    # same ratio. Log axes labelled with the ratios; naive's d_H ratio is 1 in every pair (T1)
     Rt, L10 = ratios(), np.log(10.)
     a3 = [ag.index(k) for k in cols]
     rlo = float(np.nanmin(Rt["pct"][a3, :, 0])) - .08                     # the bins' .5th / 99.5th percentiles
@@ -901,9 +888,9 @@ def figure(path=None):
     _title(ax, "h", "SKL: close pairs part, the others come closer",
            r"SKL(after) / SKL(before), geometric mean per bin;" + "\n" +
            r"SKL$(p,q) = \Sigma_r(p_r - q_r)\log(p_r/q_r)/2$", TS, FT)
-    # ── rows 3-4 (John 11-03: ratios, not differences): the geometric mean of d_H after / before per bin, on log axes
-    # labelled with the ratios; naive's ratio is 1 in every pair (T1). Row 3: both close or only one (definitions of the
-    # distance); l: the other variable's thirds (matched)
+    # ── rows 3-4 (ratios, not differences): the geometric mean of d_H after / before per bin, on log axes labelled with
+    # the ratios; naive's ratio is 1 in every pair (T1). Row 3: both close or only one (definitions of the distance); l:
+    # the other variable's thirds (matched)
     dls = {"var": "-", "avg": (0, (5, 2.2)), "close": (0, (1, 1.3)), "far": (0, (8, 1.8, 1.4, 1.8))}
     dlw = {"var": 1.3, "avg": 2., "close": 2.5, "far": 2.2}
     dlab = {"var": "one variable, all pairs", "avg": "the pair's average", "close": "other variable close",
@@ -1000,7 +987,7 @@ def figure(path=None):
            r"geometric mean of $d_H$ after / before per fifth," + "\n" + r"matched on step $t$ and $d_H$ before",
            TS, FT)
     # ── row 5: a flipped observation through training (Trained RNN), as growth factors chi(s + lag, s) / chi(s, s) of
-    # each flip set (John 11-03); flips at s = 1, 3, 5, 7, 9 (td_tt_flips's), harvested per flip set (fratio_harvest)
+    # each flip set; flips at s = 1, 3, 5, 7, 9 (td_tt_flips's), harvested per flip set (fratio_harvest)
     acc = st["acc"]
     Fr = fratio_stats()
     Rf = Fr["refs"]
@@ -1470,8 +1457,8 @@ def checks():
         out[f"all-case mean Delta d_H from pairs_v2 = stat all|dh (every resample), {k}"] = float(
             np.abs((W @ s) / (W @ c) - b).max())
         out[f"unit_summary dh = stat all|dh (value), {k}"] = float(abs(U[k]["dh"][0] - b[0]))
-    # the ratios (John 11-03): pairs_ratio recomputed from pairs_v2; the splits' groups reproduce the pairs module's
-    # stored difference contrasts; flips/ratio: naive exactly 1, the class counts complete
+    # the ratios: pairs_ratio recomputed from pairs_v2; the splits' groups reproduce the pairs module's stored
+    # difference contrasts; flips/ratio: naive exactly 1, the class counts complete
     import td_tt_chaos_pairs as tp
     Rt = ratios()
     W = _W()

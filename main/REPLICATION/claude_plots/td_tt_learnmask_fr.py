@@ -30,7 +30,7 @@ Definitions.
   dd            double dissociation (most - least)_top fifth - (most - least)_bottom fifth
                 = d_hi[5] - d_lo[5] - d_hi[1] + d_lo[1] (the control cancels)
   intervals     paired 5-95% over 2,000 resamples of the 50 test environments (the same resample weights for every run;
-                seed 0, the scheme of the workflow's blk_boot.py); test sampling only, NOT run-to-run variability
+                seed 0, the scheme of an earlier script, blk_boot.py); test sampling only, NOT run-to-run variability
   values        full-sample values (blk_boot.py printed the bootstrap median for dd; the two agree to +-.001)
 
 RESULTS 11-09, branches (10 runs x 11 checkpoints = 110 replays; 20,000 probe-variables each; one run per condition).
@@ -78,15 +78,15 @@ RESULTS 11-09, branches (10 runs x 11 checkpoints = 110 replays; 20,000 probe-va
   10 checkpoints; dd20 (-.026) about 2 sd, negative at 9 of 10. An independent run pair reproduces dd50 (from scratch,
   entanglement-ranked halves, below); branch seeds are still needed for a seed-level spread.
   Checks: (1) every harvested checkpoint with a stored counterpart gives exactly td_tt_learnmask's per-environment goal
-  counts (270 at 03:15: all 110 branch ones, 160 from scratch); (2) the workflow's per-probe replays (24 blk_*.npz in
-  reviewer_lens, 15 branch_fr_*.npz in theory_designer): 0 of 20,000 probe-variables differ in each; (3) the lean
-  replay equals td_tt_chaos_ent.replay to the bit (float32 logits identical on 2 checkpoints); (4) the resamples are
-  blk_boot.py's, so its printed numbers are reproduced exactly (50% at 1,280: -.052 [-.073, -.031]).
+  counts (270: all 110 branch ones, 160 from scratch); (2) earlier per-probe replays (24 blk_*.npz, 15
+  branch_fr_*.npz): 0 of 20,000 probe-variables differ in each; (3) the lean replay equals td_tt_chaos_ent.replay to
+  the bit (float32 logits identical on 2 checkpoints); (4) the resamples are blk_boot.py's, so its printed numbers are
+  reproduced exactly (50% at 1,280: -.052 [-.073, -.031]).
 
-RESULTS 11-09, from scratch (all 6 runs, finished 00:59-03:05; coarse grid, raw 0, 100, ..., 3,000 = 31 of their 46
-  checkpoints, x = 10 (initial), 80, ..., 2,400 training episodes; `scratch` without --every adds the other 15, raw
-  25-475; summary_scratch.npz; scratch_table prints every number). All from-scratch runs start from identical weights
-  (checked at raw 0), so every difference is 0 at x = 10. ctrl_s0 equals
+RESULTS 11-09, from scratch (all 6 runs; coarse grid, raw 0, 100, ..., 3,000 = 31 of their 46 checkpoints, x = 10
+  (initial), 80, ..., 2,400 training episodes; `scratch` without --every adds the other 15, raw 25-475;
+  summary_scratch.npz; scratch_table prints every number). All from-scratch runs start from identical weights (checked at
+  raw 0), so every difference is 0 at x = 10. ctrl_s0 equals
   the branch trunk up to raw 600 (same seed; accuracy .2975 at 480 in both); at 2,400 its accuracy by fifth is .791 /
   .708 / .696 / .672 / .630 (all .699). Run - ctrl_s0 at 2,400, fifths 1..5 | all (halves blocked: random, highest /
   lowest FR, most / least entangled):
@@ -119,7 +119,7 @@ RESULTS 11-09, from scratch (all 6 runs, finished 00:59-03:05; coarse grid, raw 
 
 Run from the repository root (CPU only, 4 threads; a replay takes 15-40 s depending on machine load):
     export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg
-    PY=/home/johns/anaconda3/envs/eureka/bin/python; S=main/REPLICATION/claude_plots/td_tt_learnmask_fr.py
+    PY=python; S=main/REPLICATION/claude_plots/td_tt_learnmask_fr.py
     $PY $S harvest [run ...]       # default the 10 branches; any run name learnmask_<run>_s20261029 works
     $PY $S summary                 # summary.npz
     $PY $S table                   # every number (as in RESULTS)
@@ -138,7 +138,7 @@ import torch
 from scipy.special import log_softmax
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402
@@ -270,7 +270,7 @@ def harvest(runs, need_done=False, every=1):
 
 def boot_weights():
     """(N_BOOT, 50): how often each test environment is drawn in each resample (50 draws with replacement; the scheme
-    and seed of the workflow's blk_boot.py, so its numbers are reproduced exactly)"""
+    and seed of blk_boot.py, so its numbers are reproduced exactly)"""
     rng = np.random.default_rng(BOOT_SEED)
     return np.stack([np.bincount(rng.integers(0, gap.N_ENV, gap.N_ENV), minlength=gap.N_ENV)
                      for _ in range(N_BOOT)]).astype(np.float64)
@@ -377,7 +377,7 @@ def summary(write=True):
 def table():
     """every number: accuracy levels, branch - control and branch - random by FR fifth, the top-minus-bottom contrasts
     and the double dissociation at every checkpoint and share (full-sample value, 5-95% paired interval; for the
-    dissociation also the bootstrap median, as the workflow's blk_boot.py printed it); excess log loss at the end"""
+    dissociation also the bootstrap median, as blk_boot.py printed it); excess log loss at the end"""
     A, mf, q = load(BRANCHES, xl=True)
     print("FR_T fifth edges (nats):", " ".join(f"{v:.3f}" for v in q))
     print("FR_T fifth means (nats):", " ".join(f"{v:.3f}" for v in mf))
@@ -428,8 +428,8 @@ def table():
 def check(*ref_dirs):
     """cross-checks: (1) every harvested checkpoint's goal answers, counted per environment, against td_tt_learnmask's
     stored per-environment counts (through_training/learnmask/<run>_<raw>.npz 'correct'); (2) per probe-variable against
-    other replays in ref_dirs: the workflow's blk_<cond>_<raw>.npz ('right' (n, 2)) and branch_fr_<raw>_*.npz (one
-    (n, 2) array per condition)"""
+    other replays in ref_dirs: the earlier blk_<cond>_<raw>.npz ('right' (n, 2)) and branch_fr_<raw>_*.npz (one (n, 2)
+    array per condition)"""
     P = ti.probes()
     g = np.arange(len(P["goal"])), P["goal"]
     n_ok = n_bad = 0

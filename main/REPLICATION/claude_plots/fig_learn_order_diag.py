@@ -1,8 +1,5 @@
 """Which hard steps does the Trained RNN fix first: steps that are hard for naive because the OBSERVATION is entangled,
-or because the STATE already carries FR? And why can a step's loss go below 0? (John 11-09: "Let's make a new figure
-dedicated just to it"; "we only need panels a and b. But I still dont understand how the curve can go below 0 and then
-rise? ... Is the rising good? Is the entanglement learning part of the rising?". The versions with one row per band and
-with panels c-e (persistence, other bands, other runs) are kept in the session scratchpad.)
+or because the STATE already carries FR? And why can a step's loss go below 0?
 Data: td_tt_order.py (cells.npz, carried.npz). -> main/REPLICATION/figure_bin/fig_learn_order_diag.png
 
 THE COMPARISON. Every step t >= 2 of the 10,000 probe episodes (both variables) has two numbers: the entanglement of
@@ -13,8 +10,8 @@ less entanglement, so a band has two ends: 'entangled step' (the half of its cel
 difference; purple) and 'high-FR state' (the other half; green; the middle cell of an odd band is left out). The two
 ends of a band have the same naive loss and the same mix of steps (0.03-0.05: naive .039 and .039 nats per step, mean
 step 16.3 and 15.9; equal step weights move the crossings by <= 1%).
-  b-g one row per network (Trained RNN b-d, ESN e-g; John 11-09: "show the trained and ESN in different rows, so we can
-     put the KL at t, KL at t - 1 and delta KL as different columns"), at the two ends of the 0.03-0.05 band:
+  b-g one row per network (Trained RNN b-d, ESN e-g; KL at t, KL at t - 1 and their difference in different columns),
+     at the two ends of the 0.03-0.05 band:
      b, e  the error after the step, KL(O_t || q_t) (log y)
      c, f  the error before it, the one the step INHERITS, KL(O_t-1 || q_t-1); dotted: the part of it made at earlier
            steps in the most entangled fifth
@@ -22,7 +19,7 @@ step 16.3 and 15.9; equal step weights move the crossings by <= 1%).
            per-step loss; symlog: linear within +-0.01; 0 = optimal)
      dashed: naive's FR_t, FR_t-1 and FR_t - FR_t-1 at the same steps (.039 at both ends in d, g). Bands: 5-95% over
      td_tt_gap's 1,000 resamples of the 50 environments.
-RESULTS (11-09).
+RESULTS.
   The per-step loss (d) is a difference of two errors, so it is negative whenever a step removes more of the inherited
   error than its own update adds; any distance would do this (a symmetric KL does not change it).
   Split of d (td_tt_order_split.py; per item, then the mean): 'own' = the error the network's step-t update
@@ -50,20 +47,20 @@ RESULTS (11-09).
   is in the step itself. The earlier reading "FR is managed 1.6-2.5x before entanglement" (crossings of half of naive's:
   .010-.016: 1,113 vs 2,817; .018-.028: 1,369 vs 3,096; .03-.05: 1,242 vs 2,151; .06-.10: 1,084 vs 2,188; .15-.30: 878
   vs 1,366) is mostly this arithmetic, not an order of learning.
-  Accumulated entanglement (John 11-09: "an accumulating sum of entanglement through time, or the max entanglement so
-  far?"): within-step rank correlation with FR_t-1: sum of E_s, s < t: .43; max so far: .30; E_t itself: .26. The two
-  ends do not differ in it (sum 3.8 entangled end vs 3.4 high-FR end; max .72 vs .64). Entanglement is persistent at the
-  level of the EPISODE: 28% of its variance is between episodes, and a step's rank correlates .35 with any other step of
-  the same episode (.35 / .34 / .33 / .32 at 1 / 5 / 10 / 20 steps apart); only the within-episode fluctuation has no
-  memory (-.02 after z-scoring within each episode). FR_t-1: 67% between episodes, .94 / .82 / .72 / .51.
-  Naming (John 11-09): 'optimal' = the exact joint posterior (called Bayes elsewhere); naive is also Bayesian.
-Run: MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/fig_learn_order_diag.py"""
+  Accumulated entanglement: within-step rank correlation with FR_t-1: sum of E_s, s < t: .43; max so far: .30; E_t
+  itself: .26. The two ends do not differ in it (sum 3.8 entangled end vs 3.4 high-FR end; max .72 vs .64). Entanglement
+  is persistent at the level of the EPISODE: 28% of its variance is between episodes, and a step's rank correlates .35
+  with any other step of the same episode (.35 / .34 / .33 / .32 at 1 / 5 / 10 / 20 steps apart); only the within-episode
+  fluctuation has no memory (-.02 after z-scoring within each episode). FR_t-1: 67% between episodes, .94 / .82 / .72 /
+  .51.
+  Naming: 'optimal' = the exact joint posterior (called Bayes elsewhere); naive is also Bayesian.
+Run: MPLBACKEND=Agg python main/REPLICATION/claude_plots/fig_learn_order_diag.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import matplotlib.pyplot as plt                                                   # noqa: E402
@@ -129,8 +126,7 @@ def xaxis(ax, label=True):
 
 
 def figure():
-    """a: the decile grid and the band's two ends; one row per network (John 11-09: "show the trained and ESN in
-    different rows, so we can put the KL at t, KL at t - 1 and delta KL as different columns")"""
+    """a: the decile grid and the band's two ends; one row per network"""
     apply_fig_style()
     plt.rcParams["mathtext.fontset"] = "cm"
     plt.rcParams.update({"xtick.labelsize": FT, "ytick.labelsize": FT})

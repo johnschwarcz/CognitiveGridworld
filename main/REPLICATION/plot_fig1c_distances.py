@@ -5,9 +5,9 @@ analyses of Figure 1, 22-25 Oct 2026), and the data behind them.
     fig1c_fr_distance.png      how a cell's factorization regret shapes convergence to the true cell (3-D)
 
 Run from the repository root (headless):
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/plot_fig1c_distances.py
+    MPLBACKEND=Agg python main/REPLICATION/plot_fig1c_distances.py
         plots from the stored data, building any data file that is missing (about 30 s when both exist)
-    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg python \\
         main/REPLICATION/plot_fig1c_distances.py --rebuild all --workers 6
         recreates both data files first: fr (about 1 min, CPU) and pairs (network replays; about 15 CPU-minutes
         per worker for 110 environments, so about 5 min with 6 workers on an idle machine)

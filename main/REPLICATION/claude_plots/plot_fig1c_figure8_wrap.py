@@ -1,9 +1,4 @@
 """The figure 8 shrink-wrapped from the Optimal's joint posteriors, pooled over all environments, with no rule
-(28 Oct 2026; John: "shrinkwrap ... a topology with 2 holes for the optimal bayes as our figure 8 suggests?"; "what is a
-split state? I want to make sure we are being principled"; "Would that give us the 8 manifold for free? ... average
-over environments"; "fix the broad beliefs by looking only at data after some timepoint ... I'm not a fan of
-handcrafted thresholds. I would want to see how this changes with different thresholds"; "color the sheet by the
-average velocity")
 -> main/REPLICATION/figure_bin/fig1c_figure8_wrap.png        figure(): the rule-free wrap
    main/REPLICATION/figure_bin/fig1c_figure8_thresholds.png  figure_sweep(): its topology over every threshold
 
@@ -12,15 +7,14 @@ MDS, 3-D holds 88%; opposite corners 0.56 / 0.54 of the median pair apart, adjac
 Optimal's exact JOINT posterior over the 100 cells at one stream-step, sits at its posterior-weighted average of the
 cells' positions (pooled(): 39 x 5,000 streams x 30 steps, cached in POOLED).
 figure(): every belief from step FIG_T0 on (4.49 M; no filter, no sheet, no corner rule), the places (grid FIG_GRID)
-visited by >= m of them, thickened by FIG_THICK = 0.25 lattice spacings (John 10-28: "stick with the 0.25 spacing"; one
-view, "only need the 2nd column angle"), for m = 10, 20, 30, 40, 50, 60. A hole count alone does not say which loops
-the holes are, so each panel also gets the bridge test (bridges()): the voxels whose beliefs' mean Cov is beyond +-5
-(each wrapped voxel takes the mean of the nearest visited voxel) form the red and the blue bridge; the 8 = 1 piece, 2
-holes, 0 cavities, each bridge one piece touching both its corners, and removing either bridge leaves exactly 1 hole
-(the other's). Measured: the 8 for m = 20 - 40 (from step 12: 15 - 30); m = 50: still 2 holes, but the red bridge is
-broken and both holes run through the blue region; m = 60: 0 holes, both broken; m = 10: 4 holes, 2 cavities (thinly
-visited places thickened). Cuts 5 and 8 agree at every m; at 3 the removed region carves into the sheet and changes the
-count. Colour: each surface point's mean
+visited by >= m of them, thickened by FIG_THICK = 0.25 lattice spacings (one view), for m = 10, 20, 30, 40, 50, 60. A
+hole count alone does not say which loops the holes are, so each panel also gets the bridge test (bridges()): the
+voxels whose beliefs' mean Cov is beyond +-5 (each wrapped voxel takes the mean of the nearest visited voxel) form the
+red and the blue bridge; the 8 = 1 piece, 2 holes, 0 cavities, each bridge one piece touching both its corners, and
+removing either bridge leaves exactly 1 hole (the other's). Measured: the 8 for m = 20 - 40 (from step 12: 15 - 30); m
+= 50: still 2 holes, but the red bridge is broken and both holes run through the blue region; m = 60: 0 holes, both
+broken; m = 10: 4 holes, 2 cavities (thinly visited places thickened). Cuts 5 and 8 agree at every m; at 3 the removed
+region carves into the sheet and changes the count. Colour: each surface point's mean
 Cov(r_g, r_c) = sum_gc p(g, c) g c - E[r_g] E[r_c], the covariance of the two variables under ONE belief (one stream's
 joint posterior at one step; 0 for a belief on one cell, +20.25 for half on (0, 0) and half on (9, 9), -20.25 for
 (0, 9) / (9, 0)), averaged over the beliefs within 1.5 thicknesses of the point (the 64 nearest at most): the
@@ -46,14 +40,14 @@ sheet wraps cleanly, 1 where a wormhole is barely used. The step arches in (E[r_
 piece (0 holes) at every level. Speed: steps through opposite-corner splits median 0.26 evidence units, other steps
 0.067, between settled beliefs 0.008. shrinkwrap.py: exact hole counts on voxels + marching tetrahedra.
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/plot_fig1c_figure8_wrap.py
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/plot_fig1c_figure8_wrap.py
         (the figure, with numbers_pooled); ... thresholds (the sweep figure); ... sweep <t0> (one start step)"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402

@@ -1,26 +1,13 @@
 """The paper's Figure 9 (compare_matched_params.plot_loglog, titled there "Controlling for potential confounds") with a
-second panel for the training-dynamics runs of 29 Oct - 1 Nov 2026. John's requests (10-31, in turn): add the new
-trainings; a second column with the new trained N = 1k marginal and joint outputs; the joint-loss ESN in red on the
-right, all new curves solid, paper-ready legends, no note; the joint-output ESN on the marginal loss on the right,
-dashed, the trained joint output blue dashed; left title "Controlling for number of trainable parameters", no parameter
-counts on the right; the five width-100 reps on the left in light blue, the joint-output ESN off the left, every right
-curve stating its supervision ("goal" / "full supervision"); then "clip the x-axis so both panels match" (the same
-amount of data for every curve), an arrow from the solid to the dashed blue curve reading "expanding output space", and
-no output type or supervision in the left legend (every left network has marginal belief updates, goal supervision);
-then no "N = 1k" and no "Naive bound" label on the right (its line stays) and an arrow from the dashed to the solid red
-curve reading "expanding supervision"; then the full-supervision ESN dotted ("so people dont think solid is expanded
-supervision": solid = marginal output + goal supervision, dashed = joint output, dotted = joint output + full); then
-the 1k marginal-output ESN on the right (solid red; from the same seed as the other right-panel runs: echo_s20261029),
-a fresh 2k ESN on the left once trained (train_esn_widths.py, launched 10-31 22:17), and each legend in the order of
-its curves; then (11-01) the left legend by increasing performance, top to bottom (the curve's mean over all its points
-on the axis: Echo 1k, 2k, 10k, then Trained N = 100, 200 - light to solid red, light to solid blue, as John expected;
-the three ESNs end within 0.02 of each other, at the naive bound); then the right panel's
-marginal ESN in the light red of the left's Echo N = 1k, and a shorter right legend: the paper's "network -> output"
-with "belief updates" left to the panel title and goal supervision the unstated default (only full supervision named);
-then (John: "the legend misses information now ... indicate network type, output type and feedback type instead of each
-individual line") a factorized right legend: network by colour (Echo red, Trained blue), output and supervision by
-line style (grey handles, unlike the black naive bound): solid = marginal output, goal supervision; dashed = joint
-output, goal supervision; dotted = joint output, full supervision; then the marginal ESN off the right again.
+second panel for the training-dynamics runs of 29 Oct - 1 Nov 2026. Left title "Controlling for number of trainable
+parameters"; every left network has marginal belief updates and goal supervision, so its legend names neither; the
+legend goes by increasing performance, top to bottom (the curve's mean over all its points on the axis: Echo 1k, 2k,
+10k, then Trained N = 100, 200 - light to solid red, light to solid blue; the three ESNs end within 0.02 of each other,
+at the naive bound). Right: the same x range (the same amount of data for every curve), arrows that read "expanding
+output space" (from the solid to the dashed blue curve) and "expanding supervision" (from the dashed to the dotted red
+one), and a factorized legend: network by colour (Echo red, Trained blue), output and supervision by line style (grey
+handles, unlike the black naive bound): solid = marginal output, goal supervision; dashed = joint output, goal
+supervision; dotted = joint output, full supervision.
 -> main/REPLICATION/figure_bin/compare_matched_params_loglog_new_runs.png
 
 Supervision: goal supervision = KL to Bayes's marginal posterior of the goal variable (the paper's loss); full
@@ -29,28 +16,25 @@ Left: the paper's networks without its joint-output ESN, drawn as compare_matche
 every 500 episodes, taken at the start of each 500-episode block and plotted at its end; the trained N = 200 with its
 +-1 SE band over 5 reps; the naive bound with its +-1 SD band over the cached environment draws), and the trained
 N = 100 (light blue, mean +-1 SE over 5 reps: seed 20261029, Bayes on the CPU, and 20261030-33 with gpu_inference, the
-same exact posterior, launched 10-31 21:47; drawn only once all five have finished), sampled like the paper's runs
-(John 11-01: "it looks too smooth to be real data"): one test batch per 500 training episodes, the one at the start of
-each block (training episode (k - 1) * 500, i.e. episode (k - 1) * 625), plotted at the block's end; its first version
-averaged all ~125 test batches of each block, ~15x less noise per point than its neighbours (single test batch SD
-0.006 in all runs). Right: four runs from seed 20261029
-(the same environment, initial weights and test episodes), all N = 1k: the trained LSTM (blue) with marginal (solid)
-and joint (dashed) belief updates, and the ESN (red) with joint belief updates under goal (dashed) and full (dotted)
-supervision (the marginal ESN, echo_s20261029, final 0.431, lies within 0.5-4% of the dashed one throughout); the
-arrows stand at ARROW_OUT (output space, label on the left) and ARROW_SUP (supervision, label on the right) training
-episodes, each from one curve to the other.
+same exact posterior, launched 10-31; drawn only once all five have finished), sampled like the paper's runs: one test batch per
+500 training episodes, the one at the start of each block (training episode (k - 1) * 500, i.e. episode (k - 1) * 625), plotted
+at the block's end; its first version averaged all ~125 test batches of each block, ~15x less noise per point than its
+neighbours (single test batch SD 0.006 in all runs). Right: four runs from seed 20261029 (the same environment, initial weights
+and test episodes), all N = 1k: the trained LSTM (blue) with marginal (solid) and joint (dashed) belief updates, and the ESN
+(red) with joint belief updates under goal (dashed) and full (dotted) supervision (the marginal ESN, echo_s20261029, final
+0.431, lies within 0.5-4% of the dashed one throughout); the arrows stand at ARROW_OUT (output space, label on the left) and
+ARROW_SUP (supervision, label on the right) training episodes, each from one curve to the other.
 The new runs (train_training_dynamics.py) test every 5th episode, and a test episode trains nothing (env_model_manager:
 no backward pass), so their 50,000 episodes hold 40,000 training episodes; the paper's runs test every 500th (49,900).
 The new runs are plotted against training episodes (episode minus the test episodes before it). Every curve is sampled
-as the paper's runs were tested (John 2026-11-01: the same test sampling in one figure): the test at the start of each
-500-episode block, plotted at the block's end. Test episodes per point differ by data: left, Echo N = 10k 2,000 (one
-rep, batch 2,000), Echo N = 1k and 2k 8,000, Trained N = 200 10,000 (5 reps x 2,000), Trained N = 100 40,000 (5 seeds
-x 8,000); right, 40,000: the first TEST_POOL = 5 tests of each block, within 16 training episodes (paper_style_pooled;
-John: "batch together testing episodes on the right"). The right panel's noise is set mostly by its gaps' size: one
-8,000-episode test has SD 0.006, about the trained marginal run's late gap (.008); with single tests 4 of its 80 points
-fell at or below the bound. Until 11-01 the right panel showed 500-episode block means (~125 tests, at the block's end,
-half a block late); a moving average over 5 points for every curve was tried and dropped (it cut each curve's ends).
-Non-positive gaps are left out (_pos), not clipped. Both x-axes end at XMAX =
+as the paper's runs were tested (the same test sampling in one figure): the test at the start of each 500-episode block, plotted
+at the block's end. Test episodes per point differ by data: left, Echo N = 10k 2,000 (one rep, batch 2,000), Echo N = 1k and 2k
+8,000, Trained N = 200 10,000 (5 reps x 2,000), Trained N = 100 40,000 (5 seeds x 8,000); right, 40,000: the first TEST_POOL = 5
+tests of each block, within 16 training episodes (paper_style_pooled). The right panel's noise is set mostly by its gaps' size:
+one 8,000-episode test has SD 0.006, about the trained marginal run's late gap (.008); with single tests 4 of its 80 points fell
+at or below the bound. Until 11-01 the right panel showed 500-episode block means (~125 tests, at the block's end, half a block
+late); a moving average over 5 points for every curve was tried and dropped (it cut each curve's ends). Non-positive gaps are left
+out (_pos), not clipped. Both x-axes end at XMAX =
 40,000, where the new runs end, so every curve shows the same amount of training. One y-scale; every curve is
 subtracted from the same cached optimal bound (matched_params_bounds.npz, 0.7677 at T), which the new runs' own test
 episodes reproduce exactly (naive 0.4470 vs the cache's 0.4488). At 40,000 training episodes (the last 500-episode block's mean; the plotted single tests: .753, .692, .433, .666): trained
@@ -59,7 +43,7 @@ under full supervision 0.666; trainable parameters (counted as compare_matched_p
 excluded): 8.0M, 8.1M, 118k, 118k. 20 x 5.2 in: two of the paper's 10-in panels. figure() prints any text (legend
 entry or label) a curve passes within 3 pt of.
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_matched_params_new.py"""
 import os
 import sys
@@ -68,7 +52,7 @@ import glob
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION")]
 import torch                                                                      # noqa: E402
 import matplotlib.pyplot as plt                                                   # noqa: E402
@@ -86,7 +70,7 @@ NEW = (("trained", r"Trained $\to$ marginal", cmp.C_TRAIN, "-"),
        ("joint_trained", r"Trained $\to$ joint", cmp.C_TRAIN, DASH),
        ("joint_echo", r"Echo $\to$ joint", cmp.C_ECHO, DASH),
        ("joint_echo_jl", rf"Echo $\to$ joint, {FULL}", cmp.C_ECHO, DOT))
-DROP = ("sanity/joint_reservoir_ctx_2",)              # the paper's joint-output ESN, off the left panel (John 10-31)
+DROP = ("sanity/joint_reservoir_ctx_2",)              # the paper's joint-output ESN, off the left panel
 ESN2K = dict(label=r"Echo ($N{=}2k$) $\to$ marginal belief updates", reps=None, color=None, ls="-",
              stem="experimental/esn_widths/reservoir_ctx_2_2000N")  # train_esn_widths.py: the paper's 1k protocol
 N100 = ("trained_N100", (20261029, 20261030, 20261031, 20261032, 20261033))
@@ -151,7 +135,7 @@ def paper_style_curve(run, seed=SEED, block=500):
 def paper_style_pooled(run, seed=SEED, block=500, n_tests=None):
     """paper_style_curve with each point pooled over the first n_tests tests of its block (a test every 4 training
     episodes, so within 4 * (n_tests - 1) of the block's start), plotted at the block's end: n_tests x 8,000 episodes per
-    point (John 2026-11-01: "batch together testing episodes on the right to make the noise more manageable")"""
+    point"""
     n_tests = TEST_POOL if n_tests is None else n_tests
     d = _dir(run, seed)
     every = json.load(open(os.path.join(d, "run.json")))["cfg"]["checkpoint_every"]
@@ -237,8 +221,8 @@ def _collisions(ax, pad=3):
 
 
 def _smooth(x, *ys):
-    """every curve the same way (2026-11-01): a centred moving average over SMOOTH_W consecutive tests (the paper's own
-    knob, compare_matched_params.plot_loglog's SMOOTH, 1 there), x at the windows' centres (on the 500-episode grid)"""
+    """every curve the same way: a centred moving average over SMOOTH_W consecutive tests (the paper's own knob,
+    compare_matched_params.plot_loglog's SMOOTH, 1 there), x at the windows' centres (on the 500-episode grid)"""
     k = np.ones(SMOOTH_W) / SMOOTH_W
     return (np.convolve(np.asarray(x, float), k, "valid"),) + tuple(np.convolve(np.asarray(y, float), k, "valid") for y in ys)
 
@@ -316,7 +300,7 @@ def figure(step=cmp.STEP, ymin=YMIN, path=None):
             paper(a1, J, net, step)
     curves = {}
     for run, name, col, ls in NEW:
-        curves[run] = x, acc = _smooth(*paper_style_pooled(run))   # 40,000 test episodes per point (2026-11-01)
+        curves[run] = x, acc = _smooth(*paper_style_pooled(run))   # 40,000 test episodes per point
         a2.plot(x, _pos(J - acc), color=col, lw=2, ls=ls, label=name)
         print(f"  {run:14s} {acc[-1]:.3f} at training episode {x[-1]}")
     _arrow(a2, J, curves["trained"], curves["joint_trained"], ARROW_OUT, "expanding output space", "left", (1.25, 1.15),

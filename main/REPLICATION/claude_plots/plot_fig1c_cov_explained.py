@@ -1,6 +1,4 @@
-"""What Cov(r_g, r_c) is: the covariance of the two variables under ONE belief (28 Oct 2026; John on the figure-8
-wrap's colour: "by cov(r_g,r_c) do you mean covaraince of the marginal beliefs, covariance of beliefs in specific
-realizations? I still need a bit more detail")
+"""What Cov(r_g, r_c) is: the covariance of the two variables under ONE belief
 -> main/REPLICATION/figure_bin/fig1c_cov_explained.png
 
 A belief is the Optimal's exact joint posterior p_t(r_g, r_c | o_1 .. o_t) over the 100 cells, for one stream (one
@@ -18,14 +16,14 @@ environments x 5,000 streams, steps 8 - 30), log count.
 In the wrap (plot_fig1c_figure8_wrap.figure), each surface point is coloured by the mean of this number over the beliefs
 within 1.5 thicknesses of it (the 64 nearest at most).
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_fig1c_cov_explained.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402

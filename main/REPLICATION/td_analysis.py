@@ -1,11 +1,10 @@
-"""Training-dynamics analyses (John 10-31: "lets get the training analyses"): the properties he asked to follow through
-training (10-29: norm, PR, FR, entanglement, dW, error interference, variance explained by inference time, marginal
-and joint beliefs, Z, the latent variables and their joint, and the dimensionality each factor induces in the input and
-in the recursion), the theory session's offline items, and the questions in memory learning-dynamics-phases. Every
-checkpoint of the training-dynamics runs (trainings/train_training_dynamics.py; seed 20261029: one world, K and Q
-identical in every run; checked per run against probes.npz) is replayed in fp32 on ONE fixed probe set from that world,
-and everything is stored as primitives (per-particle arrays and sufficient statistics), so later questions need no new
-pass. Verified 11-01 by four independent CPU verifiers (workflow wepci9b8c; their fixes are in this version).
+"""Training-dynamics analyses: the properties followed through training (norm, PR, FR, entanglement, dW, error
+interference, variance explained by inference time, marginal and joint beliefs, Z, the latent variables and their
+joint, and the dimensionality each factor induces in the input and in the recursion), and the questions of
+td_questions.py. Every checkpoint of the training-dynamics runs (trainings/train_training_dynamics.py; seed 20261029:
+one world, K and Q identical in every run; checked per run against probes.npz) is replayed in fp32 on ONE fixed probe
+set from that world, and everything is stored as primitives (per-particle arrays and sufficient statistics), so later
+questions need no new pass. Verified 11-01 by four independent CPU checks (their fixes are in this version).
 
 Probe set (probes() -> analysis/probes.npz, once):
   50 environments (distinct pairs of test variables 0-49, never a training goal and never seen as a pair; the runs'
@@ -19,8 +18,8 @@ Probe set (probes() -> analysis/probes.npz, once):
   values (an1 / a1_increments), entanglement per variable "ent" (float64) = step_dkl(npx, approx_lik(jb)) (the locked
   definition; rev = its mean over the two variables), Factorization Regret per variable "fr" = KL(Bayes || naive) of
   that variable's marginal (the paper's forward form, exact, from the float64 log beliefs:
-  main.utils.factorization_regret; John 10-28: average both variables; until 11-10 "fr" held the symmetric KL with
-  probabilities clipped at 1e-15, which is kept as "fr_sym" for comparisons only),
+  main.utils.factorization_regret; the symmetric KL with probabilities clipped at 1e-15 is kept as "fr_sym" for
+  comparisons only),
   and correctness at T of Bayes, naive, windowed Bayes w = 1 (= step-wise), 2, 5 and the factorized-state observer
   (ADF). A separate basis set (N_BASIS random test episodes, BASIS_SEED) gives each checkpoint its own PCA basis of u
   (the locked rule: bands are fixed subspaces fitted on other episodes; 2,000 episodes moved the cross-band share by
@@ -53,11 +52,10 @@ Per checkpoint (forward(); a hand-written fp32 LSTM, gate order i, f, g, o, = nn
   the per-step logit increment regressed (no intercept) on N, W = SW - N, M = D - SW: normal-equation sums per step
     "reg_xtx" (T, 3, 3), "reg_xtd" (T, 3), "reg_dtd" (T,) (both variables, all values), so any step range or single-rule
     fit (SW = N + W, D = N + W + M) is exact later;
-  ridge decoding (a side statistic the theory session asked for; memory raw-data-not-decoders) from u_t and from c_t
-    (float32 solve: R^2 within ~1e-3 of float64), fitted on 25 environments (penalty chosen on 5 of them) and tested on
-    the other 25 (unseen pairs; most share a variable with fitting pairs), R^2 pooled over target dimensions,
-    "dec_r2" (DEC_STEPS, [u, c], [counts n_t (inclusive), Bayes's centred log joint posterior floored 30 nats below its
-    max, both marginal log posteriors floored the same way]);
+  ridge decoding (a side statistic) from u_t and from c_t (float32 solve: R^2 within ~1e-3 of float64), fitted on 25
+    environments (penalty chosen on 5 of them) and tested on the other 25 (unseen pairs; most share a variable with
+    fitting pairs), R^2 pooled over target dimensions, "dec_r2" (DEC_STEPS, [u, c], [counts n_t (inclusive), Bayes's
+    centred log joint posterior floored 30 nats below its max, both marginal log posteriors floored the same way]);
   error: "acc" (T,) and "acc_var" (T, 2); for the goal variable per step the exact "kl_qp" = KL(network || Bayes) and
     "kl_pq" = KL(Bayes || network) (theory_v9's XL), "kl_qn" = KL(network || naive), and the clipped versions the
     training recorder logs (env.DKL, 1e-15: joint_DKL, XL) "kl_qp_clip", "kl_pq_clip";
@@ -80,9 +78,9 @@ Output: main/DATA/experimental/training_dynamics/analysis/<run>/ck_<EEEEE>.npz (
 files), snap_<EEEEE>.npz, basis_final.npz. Episodes are raw (a test episode trains nothing: checkpoint E holds
 E - E // 5 updates).
 Run from the repository root (GPU 0 only):
-    CUDA_VISIBLE_DEVICES=0 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/td_analysis.py probes
-    CUDA_VISIBLE_DEVICES=0 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/td_analysis.py run trained echo
-    CUDA_VISIBLE_DEVICES=0 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/td_analysis.py check trained \\
+    CUDA_VISIBLE_DEVICES=0 python main/REPLICATION/td_analysis.py probes
+    CUDA_VISIBLE_DEVICES=0 python main/REPLICATION/td_analysis.py run trained echo
+    CUDA_VISIBLE_DEVICES=0 python main/REPLICATION/td_analysis.py check trained \\
         49995"""
 import os
 import sys
@@ -96,7 +94,7 @@ import torch
 
 os.environ.setdefault("MPLBACKEND", "Agg")
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__)))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__)))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION")]
 import gradflow_analysis as ga                                                    # noqa: E402  (turns TF32 off)
 import supplementary_plotter2 as sp                                               # noqa: E402
@@ -177,7 +175,7 @@ def _cen(a):
 
 
 def fr_sym(p, q, eps=1e-15):
-    """SUPERSEDED (11-10): the symmetric clipped KL that probes.npz stored as "fr" until then; now only its "fr_sym".
+    """SUPERSEDED: the symmetric clipped KL that probes.npz stored as "fr" until then; now only its "fr_sym".
     Factorization Regret is main.utils.factorization_regret (the paper's forward KL)"""
     p, q = np.clip(p, eps, 1 - eps), np.clip(q, eps, 1 - eps)
     return .5 * ((p * np.log(p / q)).sum(-1) + (q * np.log(q / p)).sum(-1))

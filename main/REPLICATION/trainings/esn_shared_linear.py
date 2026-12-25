@@ -1,9 +1,7 @@
-"""Best SHARED read-out linear in the counts (John 11-10 16:20: "the best linear readout of the counts needs to be fit over
-all environments, no? Maybe it can have Z as a regressor, but it shouldnt be separate per environment, that's cheating").
-One multinomial logistic read-out for all environments (esn_convex.logistic_path: convex, L-BFGS, soft targets = the
-Joint posterior at T, lambda chosen on the novel-environment val split, accuracy on test), same dataset and protocol as
-the ESN read-outs in esn_convex.png. Feature sets, n = the 5 channel counts at T, Z = the 10 context phases (5 channels x
-2 variables):
+"""Best SHARED read-out linear in the counts. One multinomial logistic read-out for all environments
+(esn_convex.logistic_path: convex, L-BFGS, soft targets = the Joint posterior at T, lambda chosen on the novel-environment
+val split, accuracy on test), same dataset and protocol as the ESN read-outs in esn_convex.png. Feature sets, n = the 5
+channel counts at T, Z = the 10 context phases (5 channels x 2 variables):
     counts_Z        [n, Z]                                    linear in counts, Z as extra regressors
     counts_xZ       [n, Z, n_k Z_kv]                          + each count's weight linear in its channel's two phases
     counts_xfourier [n, f(Z), n_k f(Z_kv)], f = sin/cos 2 pi m Z, m = 1, 2: each count's weight a smooth periodic

@@ -1,8 +1,4 @@
-"""explain_interaction.png: what fig_learn_interaction's measure is, as distributions. John 11-10 ("I really dont
-understand the interaction measure"), then, after a scatter version (effect vs interaction for four agents on a subset;
-scratchpad copy explain_interaction.scatter_v1.py): "ah okay, so for interaction, the Delta' - Delta is how much the
-j'th flip modulates (strengthens or weakens) the i'th flip. Maybe we should collapse the x-axis to turn the cluster into
-a distribtion. Then 3 can have just 2 panels, joint, ESN and trained distributions for between and within (2 panels)."
+"""explain_interaction.png: what fig_learn_interaction's measure is, as distributions.
 
 The measure: flip bit i of the observation at step t; the agent's update at t (the change of its answer's log-odds, per
 value of a variable, centred over the 10 values) changes by Delta. Flip bit j as well, in an earlier observation o_s
@@ -29,8 +25,8 @@ end-of-training values)
   Sign: bit j's flip weakens bit i's effect slightly more often than it strengthens it (strengthens 45-49% of the values
   with |Delta' - Delta| > .001, every agent; mean signed value -.014 / -.004 / -.0002 between steps). Joint Bayes has
   the heaviest tails (0.35% / 0.29% of its values beyond +-1.2 nats, not drawn; no network value is).
-BY DELAY (John 11-10, second version: one panel per agent, a curve per delay; steps t = 15, 20, 25, 30, which have
-every delay; mean |Delta' - Delta|, % of the agent's own same-step value):
+BY DELAY (one panel per agent, a curve per delay; steps t = 15, 20, 25, 30, which have every delay; mean |Delta' -
+Delta|, % of the agent's own same-step value):
   Joint Bayes  same step .0506; 1, 2, 3, 5, 8, 12 steps earlier .056 each (111%): no decay at all
   Trained RNN  .0763; .0525 / .0444 / .0403 / .0363 / .0344 / .0332 (69% -> 44%): decays, levels off
   ESN          .1143; .0133 / .0071 / .0041 / .0016 / .0004 / .0001 (12% -> 0%): gone within a few steps
@@ -52,7 +48,7 @@ import time
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
@@ -140,8 +136,8 @@ PAIRS10 = tuple((t, t - 10) for t in md.T_BAL)                                  
 
 
 def build_lag10():
-    """MD for a delay of 10 steps (John 11-10: "we just need curves for 0, 1 step and 10 steps"; the stored sets have
-    8 and 12): md.observer_md / md.net_md on PAIRS10, same probes and checkpoint"""
+    """MD for a delay of 10 steps (the stored sets have 8 and 12): md.observer_md / md.net_md on PAIRS10, same probes
+    and checkpoint"""
     import torch
     torch.set_num_threads(int(os.environ.get("OMP_NUM_THREADS", 8)))
     S = md.side()
@@ -165,8 +161,8 @@ PAIRSMAX = ((T, 1),)                                                            
 
 
 def build_lagmax():
-    """MD for the maximum gap (John 11-10: "change d to the maximum gap"): bit j in o_1, bit i in o_30 (29 steps),
-    md.observer_md / md.net_md on PAIRSMAX, same probes and checkpoint"""
+    """MD for the maximum gap: bit j in o_1, bit i in o_30 (29 steps), md.observer_md / md.net_md on PAIRSMAX,
+    same probes and checkpoint"""
     import torch
     torch.set_num_threads(int(os.environ.get("OMP_NUM_THREADS", 8)))
     S = md.side()
@@ -231,8 +227,7 @@ def numbers(Z):
 
 TB = md.T_BAL                                                                     # steps with every lag: 15, 20, 25, 30
 LAGS = (0,) + tuple(md.LAGS)                                                      # 0 = within a step
-SHOW = (0, 1, 5, 10)                                                              # John 11-10: "0, 1 step and 10 steps",
-                                                                                  # then "thinner curves and add t = 5"
+SHOW = (0, 1, 5, 10)                                                              # delays in steps
 SMOOTH = .012                                                                     # Gaussian kernel SD, nats
 
 
@@ -305,7 +300,7 @@ def effect_pairs(Z, key, d):
 XLAB = r"$\mathrm{sign}(\Delta)\,(\Delta' - \Delta)$ (nats)   ($<0$ weakens, $>0$ strengthens bit $i$'s effect)"
 MEASURES = (                                                                      # (x range, SD, log density axis)
     ((-.6, .6), .012, False),
-    ((-1.5, 1.5), .012, True))                                                    # John 11-10 15:10: log scaling
+    ((-1.5, 1.5), .012, True))                                                    # log scaling
                                                                                   # for the difference, no ratios
 
 
@@ -327,17 +322,10 @@ def smooth_density2(a, lo, hi, sd, bw=None):
 
 
 def figure(Z, path=None):
-    """John 11-10 (fourth version, made outside this session): "let's have the 3 panels be step 0, 1 and 10, with a
-    dashed black curve for joint, and then our typical coloring for trained and ESN"; fifth: "thinner curves and add
-    t = 5"; sixth: "can we change d to the maximum gap and also make the figure much wider. For the reversing sign,
-    isnt that easily fixed from using absolute Delta? can you show how this would come out as a second row, so i could
-    see? Also another row for the log scaling of the gap that you used before?". Columns: bit j in the same step, 1, 5
-    and 29 steps earlier (the maximum: o_1 vs o_30); rows: the difference sign(Delta)(Delta' - Delta) (nats), the
-    magnitude ratio |Delta'| / |Delta| and its log2. Seventh (John 11-10 15:10, to the cluster-training session): "i meant
-    the log scaling should be for the difference version not the ratio version. Yea let's get rid of the ratio
-    versions": rows = the difference on a linear and on a log density axis (x to +-1.5 nats for the tails); ratio rows
-    removed (they made the ESN look Bayes-like at 1 step; scratchpad copy explain_interaction.v6_ratio.py). Densities smoothed with a Gaussian (SD per row in MEASURES;
-    a spike is drawn at the kernel's width); each panel its own y range."""
+    """Columns: bit j in the same step, 1, 5 and 29 steps earlier (the maximum: o_1 vs o_30); rows: the difference
+    sign(Delta)(Delta' - Delta) (nats), on a linear and on a log density axis (x to +-1.5 nats for the tails); the ratios |Delta'|
+    / |Delta| are not drawn (they made the ESN look Bayes-like at 1 step). Densities smoothed with a Gaussian (SD per row in
+    MEASURES; a spike is drawn at the kernel's width); each panel its own y range."""
     apply_fig_style()
     plt.rcParams.update({"mathtext.fontset": "cm", "axes.linewidth": .6})
     W_ = 9.5

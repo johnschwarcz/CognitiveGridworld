@@ -1,6 +1,5 @@
 """The network state's variance by part - time, trajectory, latent pair, environment - on one panel, with the variance
-explained by factorization regret (FR) and by entanglement, through training (John 11-01: "a figure that puts them on
-the same panel, along with var explained by Factorization Regret and entanglement").
+explained by factorization regret (FR) and by entanglement, through training.
 -> main/REPLICATION/figure_bin/td_variance_parts.png  (rows: Trained RNN, ESN; a: variance, b: share of the total)
 u_it = the LSTM output (1,000 neurons) of probe episode i at step t (10,000 probes: 50 environments x 100 latent pairs
 x 2 trajectories), steps 2-30; squared lengths are summed over neurons; <.> = the average over all particle-steps.
@@ -19,13 +18,13 @@ curve was computed with the symmetric clipped KL (td_entanglement_explained.py; 
 networks) and is then labelled so in the figure. At the last Trained-RNN checkpoint the two differ by 5% (.2304
 forward against .2202, 20 bins).
 Run from the repository root (CPU, seconds):
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/fig_variance_parts.py"""
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/fig_variance_parts.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import matplotlib.pyplot as plt                                                   # noqa: E402

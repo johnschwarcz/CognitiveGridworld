@@ -1,6 +1,4 @@
-"""The wormholes as surfaces above and below the read-out plane, all steps pooled (28 Oct 2026; John after the
-time-sliced tile maps: "again, splitting by time doesnt come out great. I'd like to see a 3D manifold that shows the
-wormholes above and below the typical plane, we dont need to slice time for this.")
+"""The wormholes as surfaces above and below the read-out plane, all steps pooled
 -> main/REPLICATION/figure_bin/fig1c_wormhole_manifold.png
 
 The plane is cut into TILE x TILE-cell tiles; every particle at every step (30 steps x 39 environments x 5,000 streams,
@@ -22,14 +20,14 @@ diagonal vs on (0, 9) - (9, 0), lower surface on (0, 9) - (9, 0) vs on (0, 0) - 
 -11.9 / -4.0 cells^2; path: Optimal 2.39 / 0.60, -2.53 / -0.69; Trained RNN 2.01 / 0.62, -2.05 / -0.65; Naive 0.63 /
 0.39, -0.62 / -0.33; ESN 0.68 / 0.36, -0.70 / -0.32 (numbers() prints them).
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_fig1c_wormhole_manifold.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402

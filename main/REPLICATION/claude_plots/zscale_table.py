@@ -5,8 +5,8 @@ Generator's z_hat (at d_E 30 the factor is 1, so its "none" runs stand for every
 Transfer = normalized novel accuracy n = (plugin - zblind) / (joint - zblind) >= the cut at the run's last test, all three
 logged per test (zblind = Bayes with the likelihood averaged over z: a Generator that ignores z_hat, the floor). Per cell:
 mean n over seeds (the number of seeds in brackets). First |S| = the smallest |S| from which every larger |S| of the row
-transfers. Two cuts are reported: .2, the floor-dependent rule adopted on 11-14 after the first results (John: a threshold
-relative to the floor, which is .10 to .20 depending on the world), and .5, the cut fixed before any run.
+transfers. Two cuts are reported: .2, the floor-dependent rule adopted on 11-14 after the first results (a threshold relative
+to the floor, which is .10 to .20 depending on the world), and .5, the cut fixed before any run.
 
 Pre-registered (11-14, before any run), first |S| with n >= .5 under scaling:
   H1  |S|* grows with d_E at fixed Var(z) (BBP/spanning bound ~3 d_E): d_E 10 -> 50, 20 -> 75, 30 -> 100, 90 -> 500
@@ -17,8 +17,7 @@ Both: d_E 10 transfers by |S| 125 and d_E 20 moves left of 250; otherwise the ph
 expected to match the env arm within one |S| step (the theory is about the target, not the Generator's initial z-gain).
 
     python zscale_table.py [--pull] [--logs DIR] [--episodes 8000]
-Task numbers are train_bayes_generator.py's since the merge with main (11-30); the cluster's job arrays ran them 32 lower.
-"""
+Task numbers are train_bayes_generator.py's since the merge with main; the cluster's job arrays ran them 32 lower. """
 import os, re, glob, json, argparse, subprocess
 import numpy as np
 
@@ -30,7 +29,8 @@ CUTS = ((.2, "adopted 11-14, floor-dependent"), (.5, "pre-registered"))
 
 
 def pull(logs):
-    """the runs live in ~/cgw_zscale on the cluster, apart from ~/cgw (zscale_progress.py pulls the same way)"""
+    """the runs live in cgw_zscale on the cluster, apart from the others (zscale_progress.py pulls the same
+    way)"""
     os.makedirs(logs, exist_ok=True)
     subprocess.run(["bash", os.path.join(ROOT, "main", "REPLICATION", "trainings", "cluster.sh"), "pull",
                     "cgw_zscale/runs/bayes_gen/./joint_S*_d*_s*_z*.jsonl", logs])

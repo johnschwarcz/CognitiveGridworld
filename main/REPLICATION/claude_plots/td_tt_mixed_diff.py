@@ -36,7 +36,7 @@ RESULTS  (`numbers`; 1,000 probes = 50 test environments x 20, 32 (t, s) pairs, 
   Other trained runs at the end (`extras`): N = 200 / 100 / 50 and power 1 (N = 1000): mean |MD| .0554 / .0448 / .0506
     / .0500 (all of Bayes's order), kappa .124 / .071 / .045 / .173 (main run .193). The size of the interaction does
     not order with width; its Bayes-aligned share does.
-  The preview (wf1 theory_designer/mixed_diff.py) is reproduced on its own subset to every printed digit (CHECKS (6)):
+  A smaller first run (the preview) is reproduced on its own subset to every printed digit (CHECKS (6)):
     Bayes .0629; Trained RNN .0149 / .0223 / .0508 at 480 / 880 / end, kappa .005 / .012 / .113, energy .019 / .041 /
     .199; ESN .0005 / .0059 (880 / end). The full set's end kappa (.193) is larger than the preview's (.113) because it
     adds t = 5 (kappa .40) and weighs by Bayes's energy, which is largest early; the preview's pairs on these 1,000
@@ -113,8 +113,7 @@ CHECKS  (`checks`, `check_linear`; written to mixed_diff/checks.json; all passed
       4.4e-16); a random float64 linear reservoir (H = 64, spectral radius .95) through the same code path as the
       networks (max 1.8e-14).
   (5) The step from a shared recurrent product (_act) vs td_tt_chaos.lstm_step: bitwise equal.
-  (6) The preview (wf1 theory_designer/mixed_diff.py: 500 probes, t in {10, 20, 30}, d in {1, 3, 8}) reproduced on its
-      own subset (RESULTS).
+  (6) The preview (500 probes, t in {10, 20, 30}, d in {1, 3, 8}) reproduced on its own subset (RESULTS).
   (7) float32 vs float64 networks (the first 250 probes, all 32 pairs): mean |difference| / mean |MD| 3.1e-4 (initial
       network, mean |MD| 5.1e-5), 2.3e-4 (ESN 880), 1.2e-4 (ESN end), 9e-6 (Trained RNN 880), 4.5e-6 (Trained RNN
       end)."""
@@ -127,7 +126,7 @@ import torch
 from scipy.special import logsumexp
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402

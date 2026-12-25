@@ -1,4 +1,4 @@
-"""Exploratory (11-13): can the network teach a NEW Classifier from imagination alone?
+"""Exploratory: can the network teach a NEW Classifier from imagination alone?
 
 A trained RCC (the RCC's own feedback) is loaded read-only; its embeddings and Generator are frozen; its Classifier is replaced
 by fresh weights (one fresh Classifier per seed, the same in all six panels), the only module that trains
@@ -7,8 +7,8 @@ environments (~.69-.71): Generator route rcc60k_lr4_s0-3 (60k iterations; plug-i
 rccclf120k_lr4_s0-3 (120k; plug-in .13-.14). Within a seed both routes share the environments and testing episodes.
     D (top row)     dream only: the fresh Classifier's only loss is the both-variable cross-entropy on batches dreamed by
                     the frozen Generator (no real loss, no real-batch gradient)
-    (R, real labels = the true values of both variables: run on 11-13 but LEFT OUT of the figure; John 11-13 20:10: no oracle
-     feedback in route runs, exact feedback on both variables only from dreams)
+    (R, real labels = the true values of both variables: run but LEFT OUT of the figure: no oracle feedback in route runs, exact
+     feedback on both variables only from dreams)
     F (bottom row)   the RCC's own feedback: RL_loss on the real batch (one reward bit on one sampled goal answer)
 All: batch 1,000, lr 1e-4, entropy .01, 15,000 training iterations, held-out test-state variables left out of the D / R
 losses; one test of 1,000 novel-environment episodes (the batch) every 250 iterations. Lines: one per seed (n = 4 per
@@ -33,11 +33,11 @@ from main.utils import fig_path, apply_fig_style
 LOGS = os.path.join(ROOT, "main", "DATA", "experimental", "cluster_runs", "jsonl")
 BLUE, RED = "#2c7bb6", "#d7191c"
 SEEDS = range(4)
-ROWS = [("imagine", "Dreams only"), ("rl", "Own feedback (RL)")]   # 11-13 20:10 John: no oracle feedback in route runs:
+ROWS = [("imagine", "Dreams only"), ("rl", "Own feedback (RL)")]   # no oracle feedback in route runs:
 # the real-label (true values) arm teach_* is left out of the figure (its logs stay in DATA/experimental/cluster_runs/jsonl)
 COLS = [("gen", "Generator route", BLUE), ("clf", "Classifier route", RED)]
 ENDED = {"imagine_gen_s0",      # stopped by the runner's 13.5 h wall-time budget at episode 14,846 (cluster log), not training
-         "rl_clf_s2", "rl_clf_s3"}   # stopped by STOP files 11-14 03:06 IST at ~12k (John: "let's stop them"; they tracked s0-1)
+         "rl_clf_s2", "rl_clf_s3"}   # stopped by STOP files 11-14 at ~12k (they tracked s0-1)
 
 
 def load(logs, name):

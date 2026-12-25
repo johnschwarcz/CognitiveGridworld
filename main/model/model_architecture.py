@@ -97,11 +97,9 @@ class Model_architecture(Model_controller):
     def model_Z_num(self):
         """Features per channel of the environment code both modules read (active_Z's last axis). Default: Z_num, the K.Q
         dot products of the ordered pairs of active variables (the per-channel form the environment builds its likelihood
-        from). z_raw (2026-11-14, John: "remove the bottleneck from both the classifier and the generator"): the active
-        variables' down-scaled K and Q vectors themselves, concatenated per channel (2 * ctx_num * KQ_dim features), so each
-        module has to learn the interaction itself. z_full (2026-11-14, John: "remove the downscale and the normalization
-        loss in this 'no world structure' setting"): the full embeddings instead (no K / Q down-scaling to the environment's
-        KQ_dim, no norm loss): 2 * ctx_num * hid_dim features."""
+        from). z_raw: the active variables' down-scaled K and Q vectors themselves, concatenated per channel (2 * ctx_num *
+        KQ_dim features), so each module has to learn the interaction itself. z_full: the full embeddings instead (no K / Q
+        down-scaling to the environment's KQ_dim, no norm loss): 2 * ctx_num * hid_dim features."""
         if getattr(self, "z_raw", False):
             return 2 * self.ctx_num * (self.hid_dim if getattr(self, "z_full", False) else self.KQ_dim)
         return self.Z_num
@@ -125,14 +123,14 @@ class Model_architecture(Model_controller):
         return sum(p.numel() for g in self.classifier_optim.param_groups for p in g['params'] if p.requires_grad)
 
     def teach_setup(self):
-        """Teaching a Classifier from a frozen trained net (2026-11-13), called by Env_model_manager.run_model after
-        load_env (whose load() overwrites every weight in place, so it must come after it). classifier_reinit: the
-        Classifier's modules (read-in, LSTM, STM / LTM, read-out) are rebuilt by default_classifier() from a private torch
-        RNG stream seeded with classifier_reinit (fork_rng: the global stream, hence every episode draw, is that of the same
-        run without the re-init). freeze_generator: every parameter outside the Classifier's own group (all_K, all_Q, both
-        downscales, the Generator, its stream norms) gets requires_grad off, and the Classifier's optimizer is rebuilt on its
-        own parameters only (fresh Adam at classifier_LR; load() restores no optimizer state either). frozen_backward never
-        touches generator_optim / combined_optim."""
+        """Teaching a Classifier from a frozen trained net, called by Env_model_manager.run_model after load_env (whose
+        load() overwrites every weight in place, so it must come after it). classifier_reinit: the Classifier's modules
+        (read-in, LSTM, STM / LTM, read-out) are rebuilt by default_classifier() from a private torch RNG stream seeded with
+        classifier_reinit (fork_rng: the global stream, hence every episode draw, is that of the same run without the
+        re-init). freeze_generator: every parameter outside the Classifier's own group (all_K, all_Q, both downscales, the
+        Generator, its stream norms) gets requires_grad off, and the Classifier's optimizer is rebuilt on its own parameters
+        only (fresh Adam at classifier_LR; load() restores no optimizer state either). frozen_backward never touches
+        generator_optim / combined_optim."""
         if self.classifier_reinit is not None:
             cuda = self.device.type == "cuda"
             with torch.random.fork_rng(devices = [self.device] if cuda else []):
@@ -155,10 +153,10 @@ class Model_architecture(Model_controller):
         if self.learn_embeddings and getattr(self, "z_full", False):
             embedding_params = [self.all_K, self.all_Q]                   # z_full: no down-scaling layers
             if getattr(self, "z_attn", False):
-                # z_attn (2026-11-14, John: "make the first layer from embeddings a transformer attention layer"): one
-                # pre-LayerNorm multi-head self-attention layer with a residual connection, over the C active variables'
-                # tokens [K_v(o); Q_v(o)] (2 * hid_dim), applied to every channel with the same weights. It is part of the
-                # shared environment code, so it is trained by whichever loss trains the embeddings (embedding_grad).
+                # z_attn: one pre-LayerNorm multi-head self-attention layer with a residual connection, over the C active
+                # variables' tokens [K_v(o); Q_v(o)] (2 * hid_dim), applied to every channel with the same weights. It is
+                # part of the shared environment code, so it is trained by whichever loss trains the embeddings
+                # (embedding_grad).
                 d = 2 * self.hid_dim
                 self.z_attn_norm = nn.LayerNorm(d)
                 self.z_attn = nn.MultiheadAttention(d, getattr(self, "z_attn_heads", 16), batch_first = True)
@@ -190,8 +188,8 @@ class Model_architecture(Model_controller):
             elif self.gen_zflow:
                 Wo = self.hid_to_pobs.weight[0].double()
                 dirs = (Wo, self.gen_hid2hid.weight.double().T @ Wo)
-                # C > 2 (2026-11-12): the likelihood's logit is a sum of pairwise terms of the C = 2 form, so each pair's two
-                # codes get the two directions (Z_num = 2 at C = 2: unchanged; 1 at C = 1)
+                # C > 2: the likelihood's logit is a sum of pairwise terms of the C = 2 form, so each pair's two codes get
+                # the two directions (Z_num = 2 at C = 2: unchanged; 1 at C = 1)
                 B = torch.stack([dirs[j % 2] for j in range(self.Z_num)], dim = 1)
                 self.gen_stream_norm = self.oracle_readin(self.Z_to_pobs.weight, B, [self.hid_dim] * 3)
 

@@ -12,14 +12,14 @@ Per step t = 1..30, covariance over the 19,607 kept episodes (1,225 environments
       implied joint (log m_g + log m_c) and its update
   each Bayes/read-out quantity without a floor and with log-probabilities floored at -30 and -10 before centring.
 Run from the repository root:
-    CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=6 /home/johns/anaconda3/envs/eureka/bin/python \\
+    CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=6 python \\
         main/REPLICATION/claude_plots/hidden_bayes_prs.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 BIG = os.path.join(ROOT, "main", "DATA", "experimental", "fig1c_compression")
 OUT = os.path.join(BIG, "figdata", "round4b", "hidden_bayes_prs.npz")

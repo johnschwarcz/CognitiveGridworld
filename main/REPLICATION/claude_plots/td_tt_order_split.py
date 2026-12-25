@@ -1,6 +1,4 @@
-"""The checks behind fig_learn_order_diag's RESULTS (John 11-09: "how can the curve go below 0 and then rise? do you need
-a symmetric KL? Is the rising good? Is the entanglement learning part of the rising?"; "an accumulating sum of
-entanglement through time, or the max entanglement so far?").
+"""The checks behind fig_learn_order_diag's RESULTS.
 Per probe, step and variable, at every checkpoint of a run (td_tt_order's 10,000 probes, 114 checkpoints):
   own_t    KL(O_t || norm(O_t-1 q_t / q_t-1)): the error the network's step-t update adds when applied to the OPTIMAL
            belief (>= 0); naive's: its step likelihood applied to O_t-1
@@ -10,8 +8,8 @@ The two splits of the per-step loss dV_t disagree (the inherited error and the u
 quoted as the mean of own and dev (Shapley over the two orders).
 -> through_training/order/own_<run>.npz, merge_<run>.npz (float16 (K, n, T, 2)); report() prints the RESULTS numbers
 Run from the repository root (CPU, ~10 s per run with 8 workers):
-    OMP_NUM_THREADS=1 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_order_split.py
-    OMP_NUM_THREADS=8 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_order_split.py report"""
+    OMP_NUM_THREADS=1 python main/REPLICATION/claude_plots/td_tt_order_split.py
+    OMP_NUM_THREADS=8 python main/REPLICATION/claude_plots/td_tt_order_split.py report"""
 import os
 import sys
 import glob
@@ -20,7 +18,7 @@ import numpy as np
 from multiprocessing import Pool
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import td_tt_order as to                                                                      # noqa: E402
 

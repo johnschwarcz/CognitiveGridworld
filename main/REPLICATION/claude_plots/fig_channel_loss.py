@@ -1,4 +1,4 @@
-"""Channel loss and memorization, as pictures (John 11-12 05:30: "i'm really not following. Can you please show me visuals").
+"""Channel loss and memorization, as pictures.
 
 Top row: Fig 13's networks (train_cluster_runs.py, |S| 500, batch 10,000), novel goal accuracy of each seed's Classifier
 through training, under three conditions that share each seed's start, environments and episodes: oracle labels at lr
@@ -7,13 +7,13 @@ labels at lr 1e-4 (rcc60k_lr4 / rccclf60k_lr4, 6 each). Blue: the Generator rout
 where the trained network misses (or barely uses) a whole channel (channel census, fig_channel_census.py: shuffling that
 channel's bits costs < .1 accuracy, against .25-.33 for a used channel; 2,000 novel episodes per net). Grey lines: exact
 Bayes with all 5 channels on these tests (.768) and with one or two channels missing (minus .071 / .175: exact Bayes with 4
-or 3 of 5 channels, scratchpad wf/theory/bayes_subsets.py, 20,000 episodes).
+or 3 of 5 channels, 20,000 episodes).
 Bottom row: the same Classifier with the shared read-in (main/model/shared_readin.py), its codes learned by the Generator
 (genshared20k_lr4, 2 seeds) or by itself (clfshared60k_lr4, 4 seeds): accuracy on novel environments (solid) and on the
 training environments (dashed; the last training batch before each test), mean over seeds.
 
-RESULT 11-12 05:45: channel loss in the Classifier route 1 of 6 (lr 1e-4, oracle), 3 of 4 (lr 1e-3, oracle), 5 of 6 (the
-RCC's own labels); the Generator route in 0 of 16 (census of all 32 nets, parts 1-3, 11-12 05:30: every channel of every
+RESULT 11-12: channel loss in the Classifier route 1 of 6 (lr 1e-4, oracle), 3 of 4 (lr 1e-3, oracle), 5 of 6 (the RCC's
+own labels); the Generator route in 0 of 16 (census of all 32 nets, parts 1-3, 11-12: every channel of every
 Generator-route net costs >= .258 when shuffled).
 Shared read-in: the Generator route's novel and training accuracy rise together (.48 / .47 at 3,500); the Classifier
 route reaches .20-.27 on its training environments while novel stays at chance (.11-.12) through 18-20k: it memorizes.

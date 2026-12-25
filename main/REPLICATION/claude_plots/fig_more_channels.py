@@ -1,5 +1,4 @@
-"""Adding observation channels (John 11-13 02:05: "if it learns the shared readin we can keep adding more and more
-observations to keep improving performance? is there a cap, does it saturate?").
+"""Adding observation channels.
     a  exact Bayes against the number of channels k (main/DATA/experimental/bayes_k_channels: bayes_k_channels.py, the
        Fig 13 world with obs_num = k, true embeddings, 10,000 novel episodes per k, T = 30): Joint and Naive
     b  a fresh shared reader on a Fig 13 net's frozen codes (transfer_reader.py; 40,000 steps x 512 episodes, Adam 1e-3),
@@ -9,11 +8,11 @@ observations to keep improving performance? is there a cap, does it saturate?").
        map), oracle labels. Purple: the RCC's own Classifier with the shared read-in, trained reading channels 0-1 only
        (train_cluster_runs.py genshared2ch10k_lr1e3_b4k_s*, batch 4,000, lr 1e-3, 10k iterations; the Generator learned all
        5 codes), tested on 2,000 novel episodes with channels 0..k-1 (read-in averaged over them; swap/channel_up.py).
-RESULT 11-13 03:15 (seed 0): the RCC's own Classifier trained on 2: .383 -> .487 -> .545 -> .557 (Bayes .447 / .592 /
-.702 / .771): 70%, 53%, 17% of Bayes' gains: it uses a 3rd unseen channel well, then saturates (the LSTM after the
-averaged read-in was calibrated on 2 channels; summing at the training weight instead: .487 / .530 / .529, no better).
-RESULT 11-13 01:45: Generator route, trained on 2 channels: .390 -> .514 -> .601 -> .661 with 1, 2, 3 never-seen channels
-added (Bayes .448 / .596 / .701 / .766: 84%, 83%, 92% of Bayes' gains); trained on 4: .608 -> .673. Extending a
+RESULT 11-13 (seed 0): the RCC's own Classifier trained on 2: .383 -> .487 -> .545 -> .557 (Bayes .447 / .592 / .702 /
+.771): 70%, 53%, 17% of Bayes' gains: it uses a 3rd unseen channel well, then saturates (the LSTM after the averaged
+read-in was calibrated on 2 channels; summing at the training weight instead: .487 / .530 / .529, no better).
+RESULT 11-13: Generator route, trained on 2 channels: .390 -> .514 -> .601 -> .661 with 1, 2, 3 never-seen channels added
+(Bayes .448 / .596 / .701 / .766: 84%, 83%, 92% of Bayes' gains); trained on 4: .608 -> .673. Extending a
 2-channel reader to 4 channels nearly equals training on 4 (.601 vs .608): the extrapolation is close to free; the gap to
 Bayes (~.09 at 4-5 channels) is the reader's own ceiling, the same when it was trained on those channels. Classifier route:
 as learned at chance (.15-.17); with the linear map every added channel HURTS (trained on 2: .294 -> .228 -> .196 ->

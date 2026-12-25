@@ -1,6 +1,6 @@
-"""Replay the networks on the alias scan and keep what the jump / joint-correlation analyses need (27 Oct 2026; John's
-hypothesis: the Trained RNN holds the joint correlation of the two variables outside its read-out, entangled evidence
-changes it, and the splits use it) -> main/DATA/experimental/fig1c_compression/figdata/round7_jumps/scan_hidden_<net>.npz
+"""Replay the networks on the alias scan and keep what the jump / joint-correlation analyses need (the hypothesis: the
+Trained RNN holds the joint correlation of the two variables outside its read-out, entangled evidence changes it, and the
+splits use it) -> main/DATA/experimental/fig1c_compression/figdata/round7_jumps/scan_hidden_<net>.npz
 
 Replay: as fig1c_order_check (the networks' own recurrence, no lesion), every environment of the scan (39; e = 2 left
 out) x 5000 streams x 30 steps, in batches of 1000; checked against the scan's stored beliefs.
@@ -25,7 +25,7 @@ Saved per environment (float16 where large; 5000 streams x 30 steps unless state
                     factorized joint); opt, the same from the Optimal's marginals; null, the output-null part of u,
                     (I - QQ^T)(u - m_et) (1000); marg_null and opt_null, the unions
 Run from the repository root (about 25 min per network on 6 CPU threads; the two in parallel):
-    CUDA_VISIBLE_DEVICES="" /home/johns/anaconda3/envs/eureka/bin/python \\
+    CUDA_VISIBLE_DEVICES="" python \\
         main/REPLICATION/claude_plots/fig1c_scan_hidden.py trained   (and: echo; SMOKE=1: two environments only)"""
 import os
 import sys
@@ -37,7 +37,7 @@ NET = sys.argv[1] if len(sys.argv) > 1 else "trained"
 SMOKE = os.environ.get("SMOKE") == "1"
 torch.set_num_threads(int(os.environ.get("NTHREADS", "6")))
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.chdir(ROOT)
 import fig1 as cf                                                          # noqa: E402

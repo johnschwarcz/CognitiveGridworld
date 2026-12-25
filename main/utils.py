@@ -32,8 +32,7 @@ def tnp(x, to, device = None):
 def factorization_regret(joint, naive, logs=False, clip=None):
     """Factorization Regret as the paper defines it (Sec. 4.1): FR = D_KL(Joint || Naive) = sum_r J(r) [ln J(r) - ln N(r)]
     over the last axis, in nats, of ONE variable's marginal belief under the Joint and the Naive observer. This is the
-    forward KL: never symmetrized. Every FR in the repository goes through here (John 11-10: "calculate factorization
-    regret consistently everywhere").
+    forward KL: never symmetrized. Every FR in the repository goes through here.
 
     joint, naive   (..., R) probabilities, numpy arrays or torch tensors; or log beliefs with logs=True (any additive
                    constant: normalized here; use these whenever the tails matter, e.g. float32 storage or long T)

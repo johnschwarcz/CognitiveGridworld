@@ -1,8 +1,8 @@
-"""Time-injected feedforward net (mode FF, ff_time_inject; John, 2026-10-15). T = step_num layers, one per time step.
-Layer k (k = 1 farthest from the readout) gets, through its own trainable readin, the mean of the first T + 1 - k
-observations together with Z, added to the frozen random projection of layer k - 1's output; so an average over n
-observations passes through n layers before the readout, as in an RNN unrolled over n steps. One readout after layer T,
-trained on the final step like every FF net.
+"""Time-injected feedforward net (mode FF, ff_time_inject). T = step_num layers, one per time step. Layer k (k = 1
+farthest from the readout) gets, through its own trainable readin, the mean of the first T + 1 - k observations together
+with Z, added to the frozen random projection of layer k - 1's output; so an average over n observations passes through
+n layers before the readout, as in an RNN unrolled over n steps. One readout after layer T, trained on the final step
+like every FF net.
 
 The T - 1 frozen N x N layers are nn.Linear's default draws (weight and bias U(-1/sqrt(N), 1/sqrt(N))), drawn from a
 per-layer seed, with the weight times ff_frozen_gain. At gain 1 the input-dependent part of the signal shrinks ~0.4x per
@@ -73,9 +73,9 @@ class TimeInjectedFF(torch.nn.Module):
         """Frozen layers are drawn on `device` in both modes: CPU and CUDA generators give different numbers for one seed.
         shared: one readin for every layer (each layer still gets its own average), 36 N + 20 trainable parameters as a
         depth-1 FF, instead of one readin per layer (500 N + 20). first_only: input at layer 1 only (one readin).
-        layer_gains (ff_layer_gains; John 2026-10-25): one trainable scalar per layer multiplying that layer's input (the
-        readin's output, its bias included), initialised at 1, so the layers' inputs can be weighted differently; with
-        all gains at 1 the net is exactly the one without them (and draws no random numbers, so its init is the same)."""
+        layer_gains (ff_layer_gains): one trainable scalar per layer multiplying that layer's input (the readin's output,
+        its bias included), initialised at 1, so the layers' inputs can be weighted differently; with all gains at 1 the
+        net is exactly the one without them (and draws no random numbers, so its init is the same)."""
         super().__init__()
         self.n, self.steps, self.gain, self.regenerate, self.seed = n, steps, gain, regenerate, seed
         self.shared, self.first_only = shared or first_only, first_only

@@ -1,8 +1,5 @@
 """Which entanglement explains the network: combinations of the two variables (min ... max) and other definitions,
-against the trained RNN's representation, dynamics and learning, with and without update-size controls (29 Oct 2026;
-John: "so maybe the correct measure isn't average or product, but max of the variables??" and "maybe the wormholes
-really are not the right story, but maybe this analysis will find a cleaner version of entanglement for explaining
-network representation, dynamics and learning.")
+against the trained RNN's representation, dynamics and learning, with and without update-size controls
 -> main/REPLICATION/figure_bin/fig1c_entanglement_definitions.png
 
 Statistic: the locked gradflow cross-correlation at tau 0 (fig1c_two_processes._lagged): the network measure and the
@@ -50,7 +47,7 @@ Measured 29 Oct:
    Optimal's surprise and update size remove about another third of the entanglement - network link (late cross-band
    share +0.12 -> +0.08, coherence +0.15 -> +0.11); the activity norm's link survives best.
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/fig1c_entanglement_definitions.py"""
 import os
 import sys
@@ -58,7 +55,7 @@ import warnings
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402

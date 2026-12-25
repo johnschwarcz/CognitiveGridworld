@@ -1,10 +1,9 @@
-"""Fig 13 as one panel (John 11-10 09:30: "put all versions on 1 panel"; the question: what does the Generator do under the
-original feedback?): feedback (oracle / the RCC's own) x route of the embedding gradient (Generator / Classifier), plus
-Fig 13's own 10,000-episode runs. Axes as Fig 13 (plot_ablation.py): Joint's accuracy minus the network's, novel
-environments, T = 30, log-log; x = training episodes.
+"""Fig 13 as one panel (the question: what does the Generator do under the original feedback?): feedback (oracle / the
+RCC's own) x route of the embedding gradient (Generator / Classifier), plus Fig 13's own 10,000-episode runs. Axes as Fig
+13 (plot_ablation.py): Joint's accuracy minus the network's, novel environments, T = 30, log-log; x = training episodes.
 
 Every new arm: |S| 500, batch 10,000, 30,000 episodes, the updated Generator (gen_zflow), one test of 10,000 novel episodes
-(both variables held out) per 250 episodes, seeds 0-5 (John 11-09: same seeds, episodes and batch size for every arm).
+(both variables held out) per 250 episodes, seeds 0-5 (same seeds, episodes and batch size for every arm).
   oracle feedback (lr 1e-3, Fig 13's settings): the Generator is given the true values
       Generator   train_cluster_runs.py gen30k_s0-5    embeddings get gradients from the Generator only
       Classifier  clf30k_s0-5                          ... from the Classifier only
@@ -14,12 +13,12 @@ Every new arm: |S| 500, batch 10,000, 30,000 episodes, the updated Generator (ge
       Generator   rccdiag_lr4_s0-5                     the RCC
       Classifier  rccdiag_lr4clf_s0-5                  the RCC with the embedding gradient routed through the Classifier
                                                        (the Generator still trains, on detached embeddings)
-11-11 00:10: every new arm switched to the 60k batch (John 11-10: "1e-4 for all", 60,000 episodes; train_cluster_runs.py
-gen60k_lr4 / clf60k_lr4 (oracle feedback), rcc60k_lr4 (the RCC, fresh) / rccclf60k_lr4 (original feedback, Classifier
-route), seeds 0-5, batch 10,000, one test of 10,000 novel episodes per 250 episodes). The 30k versions above (oracle arms
-at lr 1e-3, rccdiag_lr4*) are kept in VERSIONS_30K; lr 1e-3 seeds 4-5 held on the cluster (John: plan is to ignore them).
-Thick line = mean over the seeds that have a test (n in the legend) while seeds are missing, all 6 once done.
-RESULT 11-11 11:20 (12 of 24 runs at 60k; Joint ~.77 on these tests; "left chance" = first test above .2):
+11-11: every new arm switched to the 60k batch (60,000 episodes at lr 1e-4; train_cluster_runs.py gen60k_lr4 / clf60k_lr4
+(oracle feedback), rcc60k_lr4 (the RCC, fresh) / rccclf60k_lr4 (original feedback, Classifier route), seeds 0-5, batch
+10,000, one test of 10,000 novel episodes per 250 episodes). The 30k versions above (oracle arms at lr 1e-3, rccdiag_lr4*)
+are kept in VERSIONS_30K; lr 1e-3 seeds 4-5 held on the cluster. Thick line = mean over the seeds that have a test (n in
+the legend) while seeds are missing, all 6 once done.
+RESULT 11-11 (12 of 24 runs at 60k; Joint ~.77 on these tests; "left chance" = first test above .2):
     oracle, Generator route      s0-1 .721 / .730 at 60k (s2-3 .72 at 44k); left chance at 1,250-1,500 episodes
     oracle, Classifier route     s0-1 .699 / .713 at 60k; s3-5 .68-.71 at 43-46k, s2 .52 at 46.5k; left at 3,500-5,750
     the RCC (original feedback)  6 of 6 .691-.704 at 60k; left chance at 6,500-10,500
@@ -27,7 +26,7 @@ RESULT 11-11 11:20 (12 of 24 runs at 60k; Joint ~.77 on these tests; "left chanc
   Under oracle feedback the route is mostly a matter of speed at lr 1e-4 (Classifier route ~3x slower, ends .01-.03
   lower in 5 of 6 seeds; the paper's 10k-episode lr 1e-3 runs had stopped it at .31-.61). Under the original feedback
   the Classifier route is 3x slower than the RCC and ends .12-.13 lower at 60k.
-11-11 12:10 (John: "a bit concerning, any idea how to rescue it?"), robust measures, every seed:
+11-11, robust measures, every seed:
   episodes to reach novel accuracy .45 / .60 / .68
     oracle lr 1e-4   Generator 3.5-4k / 6.75-7.5k / 15.5-16.5k; Classifier 6.5-10.5k / 13.75-25.75k / 25-34.75k (s2 never
                      reaches .60: .52)  -> 2-2.6x slower, no overlap
@@ -42,14 +41,14 @@ Colour = route (blue Generator, red Classifier); dark = oracle feedback, light =
 thick line = mean over seeds, drawn only where every seed of the version has a test. Joint and Naive: the cached bounds of
 plot_ablation.py (bayes_bounds_ctx2_T30.npy).
 
-11-13 00:20 (John: "weren't we waiting for rcc_arms to collect more episodes?"): the Classifier-route arms continue from
-their 60k nets to 120k (train_cluster_runs.py RESUME: rccclf120k_lr4_s0-5, clf120k_lr4_s2 = the oracle seed that lost 2
-channels); a seed's thin line follows its continuation when one exists, thick lines / bands stay where every seed has a
-test. The Generator-route continuations were cut 11-12 05:45 (John; flat at .69-.73 since 30k).
-RESULT 11-13 00:20: original feedback, Classifier route s0-3 at 120k: Joint - net .053-.071 (acc .697-.715; the RCC's
-Generator route at 60k: .07); s4-5 (.38 / .57 at 60k) continue on the cluster (66683258). Oracle s2 flat at .53 to 120k.
-RESULT 11-13 12:25 (66683258 done): s4 .699, s5 .636 at 120k; mean of the 6 Classifier-route seeds .694 at 120k vs .697 for
-the Generator route's 6 at 60k. s5 still ignores channel 0 (census 66685419), the other 5 use every channel.
+11-13: the Classifier-route arms continue from their 60k nets to 120k (train_cluster_runs.py RESUME: rccclf120k_lr4_s0-5,
+clf120k_lr4_s2 = the oracle seed that lost 2 channels); a seed's thin line follows its continuation when one exists, thick
+lines / bands stay where every seed has a test. The Generator-route continuations were cut 11-12 (flat at .69-.73 since
+30k).
+RESULT 11-13: original feedback, Classifier route s0-3 at 120k: Joint - net .053-.071 (acc .697-.715; the RCC's Generator
+route at 60k: .07); s4-5 (.38 / .57 at 60k) continue on the cluster (66683258). Oracle s2 flat at .53 to 120k.
+RESULT 11-13 (66683258 done): s4 .699, s5 .636 at 120k; mean of the 6 Classifier-route seeds .694 at 120k vs .697 for the
+Generator route's 6 at 60k. s5 still ignores channel 0 (census 66685419), the other 5 use every channel.
 
     python fig13_rcc_arm.py [--pull]
 """
@@ -119,8 +118,8 @@ def main():
     import matplotlib.ticker as mticker
     fs = apply_fig_style()
     joint, naive = np.load(os.path.join(DATA, "cache", "bayes_bounds_ctx2_T30.npy"))
-    # John 11-11 01:00: two panels, the paper's Fig 13 runs (dashed) and the new 60k batch
-    # John 11-11 12:00: a third column, mean +- SEM over seeds as in the paper's Fig 13 caption ("mean +- SEM with 6 seeds")
+    # two panels, the paper's Fig 13 runs (dashed) and the new 60k batch
+    # and a third column, mean +- SEM over seeds as in the paper's Fig 13 caption ("mean +- SEM with 6 seeds")
     fig, ax = plt.subplots(1, 3, figsize=(16.5, 5.0), sharey=True, constrained_layout=True,
                            gridspec_kw=dict(width_ratios=(1, 1.35, 1.35)))
     handles = ([], [])

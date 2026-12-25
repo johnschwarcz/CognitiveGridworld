@@ -13,7 +13,7 @@ Rows: the posterior-mean plane (each stream's path faint before its pair's split
 between the pair's two streams over time.
 Pairs and statistics are cached in figdata/round4b/split_pairs.npz (--rebuild: from the scan, about 2 min).
 Run from the repository root:
-    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_fig1c_split_movie.py [--rebuild]"""
 import os
 import sys

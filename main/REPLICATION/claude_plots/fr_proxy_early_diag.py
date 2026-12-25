@@ -2,7 +2,7 @@
 probe environments x 5,000 trajectories (same streams as fig_fr_proxy_training.build_big)."""
 import os, sys, numpy as np, torch
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))   # this file's clone
-ROOT = os.environ.get("CGW_ROOT", ROOT if os.path.exists(ROOT + "/main/utils.py") else os.getcwd())   # 12-17: was the desktop's path
+ROOT = os.environ.get("CGW_ROOT", ROOT if os.path.exists(ROOT + "/main/utils.py") else os.getcwd())
 sys.path[:0] = [ROOT, ROOT + "/main/REPLICATION", ROOT + "/main/REPLICATION/claude_plots"]
 import plot_fig1c_all as F
 from fig_fr_proxy import logits_gpu

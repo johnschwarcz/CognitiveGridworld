@@ -6,8 +6,8 @@ network, the environments and the testing episodes (Joint / Naive equal at every
 Runs (train_cluster_runs.py; C = 2, |S| 500, d_E 30, batch 10,000, lr 1e-4 for every module, beta1 .01, the modified
 Generator "gen_zflow", the standard Classifier; one test of 10,000 testing environments every 250 training episodes):
     a  original feedback (mode RL: reward + the Classifier's sampled answers)
-       blue  rcc60k_lr4_s0-5        (continued by rcc120k_lr4_s0-5: 11-14 07:28-14:38 IST, paused by STOP files at
-                                     ~70-82k (s0-3) / ~62k (s4-5) for the shuffled batch-10,000 pairs; nets saved)
+       blue  rcc60k_lr4_s0-5        (continued by rcc120k_lr4_s0-5: 11-14, paused by STOP files at ~70-82k (s0-3) / ~62k
+                                     (s4-5) for the shuffled batch-10,000 pairs; nets saved)
        red   rccclf60k_lr4_s0-5 -> rccclf120k_lr4_s0-5 (resumed at 60k with a fresh Adam; the duplicate ep-60,000 test of
              the resume is dropped)
     b  oracle feedback (true realizations): gen60k_lr4_s0-5 (blue), clf60k_lr4_s0-5 (red), both cut at 60k (the stalled
@@ -15,17 +15,17 @@ Generator "gen_zflow", the standard Classifier; one test of 10,000 testing envir
 Blue lines that end before the red ones get a dot at their last test (the unmatched-endpoint fallback).
 Joint / Naive = mean over seeds and tests of the per-test values (per test .756-.783 / .432-.466).
 
-NUMBERS (11-13 03:40; crossing = first of 3 consecutive tests above that test's Naive Bayes; final = mean of the last 5):
+NUMBERS (11-13; crossing = first of 3 consecutive tests above that test's Naive Bayes; final = mean of the last 5):
     beats Naive, original feedback  Generator 12.5/11.5/11.5/12.0/13.75/11.75k, Classifier 43.5/48.25/45.0/49.25/62.75/48.0k
                                     (3.5-4.6x per seed)
     beats Naive, oracle             Generator 3.75/3.5/4.0/3.75/3.75/3.75k, Classifier 9.75/7.5/11.0/9.25/9.5/6.5k (1.7-2.8x)
     paired order                    Generator above its Classifier-route twin at every test from leaving chance to 60k, 12/12
     final, original                 Generator .690-.696 at 60k (still +.006-.012 per 10k); Classifier s0-3 .695-.705 at 120k,
-                                    s4/s5 .57/.60 at 74k (running, cluster 66683258, ETA ~12:00 11-13)
+                                    s4/s5 .57/.60 at 74k (running, cluster 66683258)
     final, oracle                   Generator .722-.729; Classifier .701-.710 in 5/6, s2 .524 (2 channels unused; .50-.55 to 120k)
     channels (census at 60k)        Classifier route, original feedback: 5/6 nets have a channel whose shuffling costs <= .055;
                                     every channel of all 12 Generator-route nets >= .258; s0-3 use all 5 at 120k (transient)
-Sources and checks: scratchpad routes_fig/RECOMMENDATION.md + factcheck.md of session 79a05095 (recomputed from these logs).
+The numbers are recomputed from these logs.
 
     python fig13_routes.py [--pull] [--paper]     (--paper also writes fig13_routes.pdf + .svg, pdf.fonttype 42)
 """
@@ -65,7 +65,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pull", action="store_true", help="copy the live continuation logs from the cluster first")
     ap.add_argument("--paper", action="store_true", help="also save PDF + SVG for the paper")
-    ap.add_argument("--own-only", action="store_true", help="panel a only (the RCC's own feedback; John 11-13: no oracle "
+    ap.add_argument("--own-only", action="store_true", help="panel a only (the RCC's own feedback; no oracle "
                     "feedback in the route comparison) -> fig13_routes_own.png")
     a = ap.parse_args()
     if a.pull:

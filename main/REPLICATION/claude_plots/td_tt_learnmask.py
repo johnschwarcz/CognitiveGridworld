@@ -32,9 +32,9 @@ W .283, M .097). Gradient blocked through the most / least entangled / a random 
   Loss dropped instead (20%, mask_*): the same beta ordering at about half the size (beta_M -.011 / random +.002 / least
   +.009); accuracy -.009 / -.004 / -.008.
 Run from the repository root:
-    /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_learnmask.py harvest [conds]
-    /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_learnmask.py table
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_learnmask.py"""
+    python main/REPLICATION/claude_plots/td_tt_learnmask.py harvest [conds]
+    python main/REPLICATION/claude_plots/td_tt_learnmask.py table
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/td_tt_learnmask.py"""
 import os
 import re
 import sys
@@ -44,7 +44,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402
@@ -55,8 +55,8 @@ OUT = os.path.join(gap.TT, "learnmask")
 TD = os.path.dirname(gap.TT)
 CONDS = ("ctrl", "det_hi", "det_lo", "det_rand", "mask_hi", "mask_lo", "mask_rand",
          "det_hi_f50", "det_lo_f50", "det_rand_f50", "det_hi_f05", "det_lo_f05", "det_rand_f05")
-FRACS = (("_f05", "5%"), ("", "20%"), ("_f50", "50%"))                         # gradient blocks, John 11-08: more extreme
-SCRATCH = (("ctrl_s0", "k", "-", "control"),                                      # John 11-09: from episode 0, ranked by FR
+FRACS = (("_f05", "5%"), ("", "20%"), ("_f50", "50%"))                         # gradient blocks, more extreme
+SCRATCH = (("ctrl_s0", "k", "-", "control"),                                      # from episode 0, ranked by FR
            ("det_rand_f50_s0", "0.5", "-", "random half blocked"),
            ("det_hi_fr_f50_s0", "#d62728", "-", "highest-FR half blocked"),
            ("det_lo_fr_f50_s0", "#1f77b4", "-", "lowest-FR half blocked"),
@@ -153,8 +153,8 @@ def paired(S, c, key, i=None, ctrl="ctrl"):
 
 
 def figure():
-    """gradient blocks only (John 11-08: "we can stick to the blocking"): the control's and the half blocks' levels on top,
-    then branch - control for 5%, 20% and 50% of each step's updates; one y range per column"""
+    """gradient blocks only: the control's and the half blocks' levels on top, then branch - control for 5%, 20% and 50% of
+    each step's updates; one y range per column"""
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
     from main.utils import fig_path, apply_fig_style

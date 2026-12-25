@@ -1,6 +1,4 @@
-"""Activity dimension and update errors split by entanglement, through training (John 11-01: "Im still not convinced
-that entanglement is just a consequence, rather than a driver of the need for memory. Another analyses id be
-interested in is splitting steps by entanglement and seeing if the PR grows with entanglement.")
+"""Activity dimension and update errors split by entanglement, through training
 -> data main/DATA/experimental/training_dynamics/analysis/ent_split_<run>.npz (every checkpoint; forward passes on
    GPU 0 over all 10,000 probe episodes, the exact fp32 replay of td_analysis.py)
 
@@ -21,7 +19,7 @@ Per checkpoint and bin:
                 over both variables (for the naive observer this disagreement is the entanglement itself)
   dis_naive     the same for naive (= the bin's mean entanglement)
 Run from the repository root (GPU 0):
-    CUDA_VISIBLE_DEVICES=0 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_entanglement_split.py \\
+    CUDA_VISIBLE_DEVICES=0 python main/REPLICATION/claude_plots/td_entanglement_split.py \\
         trained echo"""
 import os
 import sys
@@ -30,7 +28,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_analysis as td                                                          # noqa: E402

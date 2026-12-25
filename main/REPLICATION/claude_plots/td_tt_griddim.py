@@ -1,7 +1,6 @@
-"""Is the rise of effective dimension through training the learning of a context-invariant grid code (John 11-09: "is
-the increase in effective dim through training explained by learning a context-invariant grid code? (meaning the
-dimensionality is handling the Z-interference?)"). Hidden state u_t of the 10,000 probes (50 test environments x 100
-cells x 2 streams, balanced and crossed) replayed at checkpoints of the Trained RNN and the ESN, split exactly into
+"""Is the rise of effective dimension through training the learning of a context-invariant grid code? Hidden state
+u_t of the 10,000 probes (50 test environments x 100 cells x 2 streams, balanced and crossed) replayed at checkpoints
+of the Trained RNN and the ESN, split exactly into
   env      the environment means (the context Z's own code)
   cell     the cell means over all environments: the CONTEXT-INVARIANT grid code (r0, r1)
   envcell  environment x cell: the cell code's part that differs between environments
@@ -15,9 +14,9 @@ the shared grid's purity along its own axes holding 50 / 80 / 90% of its varianc
 (pureG*, kG*), and the shared grid's share of all the variance (share_cell).
 -> main/DATA/experimental/training_dynamics/through_training/griddim/<run>.npz
 Run from the repository root (CPU, ~1 min per checkpoint):
-    OMP_NUM_THREADS=8 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_griddim.py
-11-13 (John: "are we able to have them all with full data?"): at T = 30 only, at all 114 saved checkpoints per run
-(RAWS are 13 of them), the eigenvalue spectra of the total, each factor and the total without each factor, and run()'s
+    OMP_NUM_THREADS=8 python main/REPLICATION/claude_plots/td_tt_griddim.py
+11-13: at T = 30 only, at all 114 saved checkpoints per run (RAWS are 13 of them), the eigenvalue spectra of the total, each
+factor and the total without each factor, and run()'s
 PR / variance keys from them (run_full; ~55 core-s per checkpoint, the replay). In shards, then joined:
     for i in 0 1 2 3 4 5 6; do OMP_NUM_THREADS=3 nohup python td_tt_griddim.py full $i 7 & done; python td_tt_griddim.py merge
 -> main/DATA/experimental/training_dynamics/through_training/griddim_full/<run>.npz"""
@@ -27,7 +26,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import td_tt_gap as gap                                                                       # noqa: E402
 import td_tt_intervene as ti                                                                  # noqa: E402
@@ -104,7 +103,7 @@ def run(name):
                 for k in KS:
                     Vk = V[:, :k]
                     row[f"t{t}_inZ{k}_{f}"] = np.trace(Vk.T @ S[f] @ Vk) / np.trace(S[f])
-            # 11-09 (John: "top 10 PCs seems arbitrary"): subspaces set by a share of variance, not a count
+            # 11-09: subspaces set by a share of variance, not a count
             wz = np.clip(w[::-1], 0, None)
             for q in QS:
                 k = int(np.searchsorted(np.cumsum(wz) / wz.sum(), q)) + 1

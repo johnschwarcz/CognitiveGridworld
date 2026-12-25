@@ -1,6 +1,6 @@
-"""Generator-only training on a Bayesian observer's answers (John 11-09): does the quality of the answers the Generator
-learns from -- Naive's or Joint's (Bayes-optimal) -- set how well it and the embeddings learn the environments, and does
-the difference follow FR and |S|?
+"""Generator-only training on a Bayesian observer's answers: does the quality of the answers the Generator learns from
+-- Naive's or Joint's (Bayes-optimal) -- set how well it and the embeddings learn the environments, and does the
+difference follow FR and |S|?
 
 In the RCC only the Generator's loss trains the embeddings (embedding_grad 'generator'). Under the original feedback the
 Generator is fed the Classifier's final answers: each variable's value sampled from the Classifier's marginal belief,
@@ -10,10 +10,10 @@ an observer that knows the true likelihood, and no LSTM runs:
   joint   the Bayes posterior's marginals at T
   naive   the factorized (per channel) observer's marginals at T
   truth   the true realizations with confidence 1 (every answer right: oracle mode's Generator input), the ceiling
-  <label>1  (John 11-09 21:40) the same, but the Generator is given only ONE variable's realization, the goal's: the other
-          variable's sample embedding is zeroed and its confidence slot set to 0, so the Generator can learn only the
-          goal's marginal likelihood P(o | r_g) (the factorized model). Its tests use that marginal: kl_env against the
-          true marginal (Naive's likelihood) over the goal's 10 values, plugin = Naive-style Bayes with the learned marginal
+  <label>1 the same, but the Generator is given only ONE variable's realization, the goal's: the other variable's sample
+          embedding is zeroed and its confidence slot set to 0, so the Generator can learn only the goal's marginal
+          likelihood P(o | r_g) (the factorized model). Its tests use that marginal: kl_env against the true marginal
+          (Naive's likelihood) over the goal's 10 values, plugin = Naive-style Bayes with the learned marginal
 Controls for where the answers' errors sit (11-10; Naive's sampled answers are right .40 of the time, Joint's .69, so the
 Naive / Joint contrast alone confounds how often with where and how the answers are wrong):
   jointU  Joint's answers with each variable's answer replaced, with probability p, by a uniform draw; p is set per batch
@@ -21,7 +21,7 @@ Naive / Joint contrast alone confounds how often with where and how the answers 
           contextual slot keeps the confidence of the answer it replaced (an unflagged error, like Naive's).
   jn      the goal's answer (and so the reward) from Joint, the contextual variable's answer and confidence from Naive
   nj      the goal's answer from Naive, the contextual variable's from Joint
-How the Generator can start while the Classifier is at chance (11-10, John: "does it come from the rewarded actions?"):
+How the Generator can start while the Classifier is at chance:
   chance   both answers drawn uniformly (a Classifier at chance): the goal slot = whether its answer was right (the
            reward), the contextual slot's confidence 1/R (a uniform belief). Only the rewarded episodes (1 in R) carry
            information: the reward marks the lucky guesses, which are the goal's true value.
@@ -42,11 +42,10 @@ environments, and logs per environment set, overall and on low- / high-FR cells 
   joint, naive   the observers' accuracy at T with the true likelihood
 and, for the training batch before it, how often the label source's goal answer was right on low- / high-FR cells.
 -> runs/bayes_gen/<name>.jsonl, main/DATA/bayes_gen/<name>_net.pth at the end.
---lr other than 1e-3 appends _lr<k> to the name (1e-4: _lr4, the RCC's lr). --resume-to N (11-10, John: "train more
-episodes, things haven't converged") continues a finished run from its saved net to N episodes, as <name>_e<N/1000>k (the
-log starts with the original's records; the original log and net are kept). The environments and the held-out variables
-are rebuilt from the same seed and the saved embeddings; Adam's moments restart (they are not saved) and the episode
-stream is reseeded, so the resumed part sees new episodes.
+--lr other than 1e-3 appends _lr<k> to the name (1e-4: _lr4, the RCC's lr). --resume-to N continues a finished run from its saved
+net to N episodes, as <name>_e<N/1000>k (the log starts with the original's records; the original log and net are kept). The
+environments and the held-out variables are rebuilt from the same seed and the saved embeddings; Adam's moments restart (they are
+not saved) and the episode stream is reseeded, so the resumed part sees new episodes.
 
     python train_bayes_generator.py --task 3 [--smoke]           # TASKS index
     python train_bayes_generator.py --label naive --S 500 --d 30 --seed 0 [--episodes 6000]
@@ -54,37 +53,35 @@ stream is reseeded, so the resumed part sees new episodes.
     python train_bayes_generator.py --task 3 --resume-to 30000 --resume-from _e20k     # 11-15: continue the 20k run
     python train_bayes_generator.py --label chance --S 500 --lr 1e-4 --episodes 15000 --test-every 250
     python train_bayes_generator.py --label joint --S 125 --seed 1 --arch old --episodes 8000
-    python train_bayes_generator.py --task 155                   # Var(z) decoupling (11-14): tasks 155-338 (ZTASKS)
+    python train_bayes_generator.py --task 155                   # Var(z) decoupling: tasks 155-338 (ZTASKS)
     python train_bayes_generator.py --label joint --S 100 --d 10 --zscale env --episodes 8000  # -> joint_S100_d10_s0_zenv (task 157)
---zscale (11-14): z x sqrt(d_E / 30) so Var(z) = 1/30 at every d_E (env = the environment only, both = also the Generator's
-z_hat, none = unscaled), named in the run; every test of a Generator on a two-variable label (not truth1 / joint1 / naive1
-or the --learner readers) also logs <set>_zblind, Bayes with the z-averaged likelihood (the floor of the normalized
-transfer score; claude_plots/zscale_table.py reads these runs).
---target exact (11-15, John: "maybe ground truth would learn faster? we also dont need to create the likelihood or sample
-observation"): the Generator's target is the true probability of each channel at the episode's own realization instead of
-the frequency over its T = 30 sampled observations (SSL_loss compares the prediction with obs_flat.mean(1)); tests unchanged.
---stop-converged (11-15): a transferring run stops once converged (past episode 3,000, novel plug-in >= .3 and changed by
+--zscale: z x sqrt(d_E / 30) so Var(z) = 1/30 at every d_E (env = the environment only, both = also the Generator's z_hat, none =
+unscaled), named in the run; every test of a Generator on a two-variable label (not truth1 / joint1 / naive1 or the --learner
+readers) also logs <set>_zblind, Bayes with the z-averaged likelihood (the floor of the normalized transfer score;
+claude_plots/zscale_table.py reads these runs).
+--target exact: the Generator's target is the true probability of each channel at the episode's own realization instead of the
+frequency over its T = 30 sampled observations (SSL_loss compares the prediction with obs_flat.mean(1)); tests unchanged.
+--stop-converged: a transferring run stops once converged (past episode 3,000, novel plug-in >= .3 and changed by
 < .02 over the last 2,000 episodes) and its last log line gets "stopped": "converged"; joint_border_local.py passes it.
---fast-truth: truth-label training episodes skip Joint / Naive Bayes and the FR split (tests unchanged). The Var(z) worktree
-applied this to every truth run; here it is opt-in so the default behaviour of truth runs is unchanged.
---arch (11-10 12:30, John: the Generator now transfers at |S| 100-125, the paper's Fig 12 needed ~500 -- task change or the
-Generator fix?): old = the paper's Generator (gen_zflow False: no stream LayerNorms, no skip, default downscale init), new =
-the fix, named _old / _new; bayes_gen_arch.sbatch runs joint answers at |S| 100 / 125 / 250 / 500 x seeds 0-2 x both.
---zin (11-11 21:50, John: a real difference "should not depend on the specific architecture"): the Generator's Z input
-layer as built (shared: one Linear for every channel) or one Linear per channel (fresh_generator's per_channel_linear;
+--fast-truth: truth-label training episodes skip Joint / Naive Bayes and the FR split (tests unchanged). The Var(z) runs applied
+this to every truth run; here it is opt-in, so the default behaviour of truth runs is unchanged.
+--arch (the Generator now transfers at |S| 100-125, the paper's Fig 12 needed ~500: a change of task or the Generator fix?): old =
+the paper's Generator (gen_zflow False: no stream LayerNorms, no skip, default downscale init), new = the fix, named _old / _new;
+bayes_gen_arch.sbatch runs joint answers at |S| 100 / 125 / 250 / 500 x seeds 0-2 x both. --zin (a real difference should not
+depend on the architecture): the Generator's Z input layer as built (shared: one Linear for every channel) or one Linear per
+channel (fresh_generator's per_channel_linear;
 the rest of the Generator stays shared): per_channel = every channel's layer starts as a copy of the shared layer's Z-flow
 start (oracle_readin aligns it with the read-out path), per_channel_random = independent default starts (no alignment),
-shared_random = the shared layer with a default start (no alignment; 11-11 22:35: separates a common start from the
+shared_random = the shared layer with a default start (no alignment; 11-11: separates a common start from the
 alignment); named _shared / _per_channel / _per_channel_random / _shared_random. These runs also save each novel test batch's learned and true codes
 (<name>_codes.npz, overwritten per test) for claude_plots/fig13_controls.py.
---learner (11-11 23:00, John: "run the classifier with the shared channel thing"): the same embeddings, start, batch, lr and
-reg_loss, but learned by CLASSIFICATION instead of generation: a reader from trainings/transfer_reader.py (reader_shared =
+--learner: the same embeddings, start, batch, lr and reg_loss, but learned by CLASSIFICATION instead of generation: a reader from
+trainings/transfer_reader.py (reader_shared =
 one evidence function applied to every channel and summed, the form of exact Bayes; reader_unshared = one per channel;
 reader_lstm = an LSTM over the 30 steps reading every channel's code and bits, like the RCC's Classifier) is trained with
 the embeddings on the true joint value (cross-entropy + reg_loss; label truth only). Tests log the reader's goal accuracy
 (<set>_reader) instead of the plug-in; the codes are saved as for --zin. Named _<learner>.
---reuse k (11-11 23:00, John: "could the generator learn from the same batch of data multiple times while the classifier
-couldn't?"): k optimizer steps on every fresh batch (episodes = fresh batches); named _reuse<k>.
+--reuse k: k optimizer steps on every fresh batch (episodes = fresh batches); named _reuse<k>.
 """
 import os, sys, json, time, argparse
 import numpy as np
@@ -93,28 +90,27 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.a
 sys.path.insert(0, ROOT)
 
 LABELS = ("naive", "joint", "truth", "naive1", "joint1", "truth1", "jointU", "jn", "nj", "chance", "chanceS")
-# 11-09 17:00 (John: early learning is very fast; also small |S|: does Joint's answers' generalization ever break?): the
-# Joint and Naive columns re-run with dense early tests at |S| 25-1000. The first runs (12 tasks: |S| 100 / 250 / 500 /
-# 1000 x naive / joint / truth, tests every 500) are kept in runs/bayes_gen/every500/.
+# 11-09 (early learning is very fast; also small |S|: does the generalization of Joint's answers ever break?): the Joint
+# and Naive columns re-run with dense early tests at |S| 25-1000. The first runs (12 tasks: |S| 100 / 250 / 500 / 1000 x
+# naive / joint / truth, tests every 500) are kept in runs/bayes_gen/every500/.
 TASKS = [(lab, S, 30, 0) for S in (25, 50, 75, 100, 250, 500, 1000, 125, 150, 200) for lab in ("joint", "naive")]
-# 11-09 21:45 (John: Naive vs Joint answers move only the final accuracy, not the |S| where embeddings generalize; what if the
+# 11-09 (Naive vs Joint answers move only the final accuracy, not the |S| where embeddings generalize; what if the
 # Generator gets a single variable's realization?): 20-39 = truth1 (goal only) and truth (both variables, dense tests; the
 # first truth runs had tests every 500 at 4 |S|) at every |S|, 8,000 episodes (6,000 was still rising by ~.01-.03 per 2k).
 TASKS += [(lab, S, 30, 0) for S in (25, 50, 75, 100, 125, 150, 200, 250, 500, 1000) for lab in ("truth1", "truth")]
-# 11-09 22:40 (John: every agent on the |S| x d_E grid, over a larger range): 40-119 = truth1 / truth / joint / naive at
-# d_E 10 and 90, first a coarse |S| grid (25, 100, 250, 1000), then the rest (d_E 30 = tasks 0-39).
+# 11-09 (every agent on the |S| x d_E grid, over a larger range): 40-119 = truth1 / truth / joint / naive at d_E 10
+# and 90, first a coarse |S| grid (25, 100, 250, 1000), then the rest (d_E 30 = tasks 0-39).
 AGENTS = ("truth1", "truth", "joint", "naive")
 TASKS += [(lab, S, d, 0) for S in (25, 100, 250, 1000) for d in (10, 90) for lab in AGENTS]
 TASKS += [(lab, S, d, 0) for S in (50, 75, 125, 150, 200, 500) for d in (10, 90) for lab in AGENTS]
-# 11-10 03:45: 120-122 = the error controls at |S| 500, d_E 30 (compare joint / naive / truth there: tasks 10, 11, 37).
+# 11-10: 120-122 = the error controls at |S| 500, d_E 30 (compare joint / naive / truth there: tasks 10, 11, 37).
 TASKS += [(lab, 500, 30, 0) for lab in ("jointU", "jn", "nj")]
-# 11-12 12:25 (John: "add an embedding dim = 20" to the generator-on-answers grid): 123-146 = d_E 20 at every |S| of the
-# grid for the three drawn rows (8,000 episodes, as tasks from 20 on).
+# 11-12: 123-146 = d_E 20 at every |S| of the grid for the three drawn rows (8,000 episodes, as tasks from 20 on).
 TASKS += [(lab, S, 20, 0) for S in (25, 50, 75, 100, 125, 250, 500, 1000) for lab in ("truth1", "joint", "naive")]
-# 11-13 02:50 (John: "can you explain how the joint bayes did worse than naive in a slot?"): at d_E 20 single runs fail to
-# escape their start within 8,000 episodes (joint |S| 1000, naive |S| 250: training accuracy creeps .10 -> .2), so the
-# grid's d_E 20 row gets a second seed where it transfers or should: 147-154 = (joint, naive) x |S| 125 / 250 / 500 / 1000,
-# seed 1 (the two stuck seed-0 runs also continue to 20,000 episodes: --task 145 / 140 --resume-to 20000).
+# 11-13: at d_E 20 single runs fail to escape their start within 8,000 episodes (joint |S| 1000, naive |S| 250: training
+# accuracy creeps .10 -> .2), so the grid's d_E 20 row gets a second seed where it transfers or should: 147-154 = (joint,
+# naive) x |S| 125 / 250 / 500 / 1000, seed 1 (the two stuck seed-0 runs also continue to 20,000 episodes: --task 145 /
+# 140 --resume-to 20000).
 TASKS += [(lab, S, 20, 1) for S in (125, 250, 500, 1000) for lab in ("joint", "naive")]
 assert len(TASKS) == 155 and TASKS[145] == ("joint", 1000, 20, 0) and TASKS[140] == ("naive", 250, 20, 0)
 # 11-14 (theory review): is the small-d_E failure set by Var(z) = 1/d_E? Joint's answers with z multiplied by sqrt(d_E/30),
@@ -136,14 +132,13 @@ ZTASKS += [("joint", S, d, 0, "both") for d in (10, 20, 90) for S in ZS_S]      
 ZTASKS += [("joint", S, d, s, arm) for arm in ("env", "both") for d in (10, 20, 90) for s in (1, 2)
            for S in ZS_EXTRA[d]]                                                                   # 225-260
 ZTASKS += [("joint", S, d, s, "none") for d in (20, 30, 90) for s in (1, 2) for S in ZS_EXTRA_NONE[d]]   # 261-284
-# 11-14 23:25 IST (John: "kill runs that have already converged and spend that compute elsewhere"): tasks 285-294 =
-# scaled d_E 10 below |S| 50, where the bootstrap rule puts its threshold (|S|* 25-32): |S| 20 / 25 / 30 / 40 x seeds
-# 0-1, and seeds 3-4 at unscaled d_E 20 |S| 1000 (seed 0 failed there, against the law)
+# 11-14: tasks 285-294 = scaled d_E 10 below |S| 50, where the bootstrap rule puts its threshold (|S|* 25-32): |S|
+# 20 / 25 / 30 / 40 x seeds 0-1, and seeds 3-4 at unscaled d_E 20 |S| 1000 (seed 0 failed there, against the law)
 ZTASKS += [("joint", S, 10, s, "env") for S in (20, 25, 30, 40) for s in (0, 1)]          # 285-292
 ZTASKS += [("joint", 1000, 20, s, "none") for s in (3, 4)]                               # 293-294
-# 11-14 21:45 UTC (John, theory-review session: "yes, let's run these unseen cells"): cells that test the bootstrap rule
-# (theory note of 11-14, claude_plots/zscale_proxy.py: a cell transfers, n >= .2, when the proxy r >= r*, .37 < r* <= .45;
-# the level was read off the seed-0 cells of tasks 155-203). Predictions fixed before any of these ran, r in brackets:
+# 11-14: cells that test the bootstrap rule (theory note of 11-14, claude_plots/zscale_proxy.py: a cell transfers, n >=
+# .2, when the proxy r >= r*, .37 < r* <= .45; the level was read off the seed-0 cells of tasks 155-203). Predictions
+# fixed before any of these ran, r in brackets:
 #   295-306  A: d_E 30 at |S| 80 / 85 / 90 / 95 (.37 / .40 / .41 / .42), seeds 0-2. 80 sits on the band's lower edge,
 #            85-95 inside it (open): the first size that transfers pins r*.
 #   307-324  B: a second z0, z0^2 = 1/20 (z x sqrt(d_E / 20)), seeds 0-1. d_E 10: no transfer at |S| 50, 75 (.21, .30),
@@ -151,9 +146,9 @@ ZTASKS += [("joint", 1000, 20, s, "none") for s in (3, 4)]                      
 #            500, 1000 (.59, .81; 1000 shares z0 and |S| with the rule's one miss, unscaled d_E 20 at 1000).
 #   285-292  (above) scaled d_E 10 at |S| 20 / 25 / 30 / 40 (.31 / .37 / .43 / .52): no transfer at 20 and 25, open at 30,
 #            transfer at 40 (only 2-4 held-out variables: 3-10 novel environments per run).
-#   325-338  d_E 60, seed 0 (not approved yet). Scaled: no transfer at |S| 50-125 (.00 / .11 / .23 / .30), transfer from
-#            250 (.52 / .73 / .88). Unscaled: no transfer at 50 (.01; 45 partners < d_E) and 75 (.35, just under the
-#            band), transfer from 100 (.57 / .66 / .87 / .95 / .98).
+#   325-338 d_E 60, seed 0. Scaled: no transfer at |S| 50-125 (.00 / .11 / .23 / .30), transfer from 250 (.52 / .73 /
+#            .88). Unscaled: no transfer at 50 (.01; 45 partners < d_E) and 75 (.35, just under the band), transfer from
+#            100 (.57 / .66 / .87 / .95 / .98).
 # A six-tuple's last entry is 1 / z0^2 (--z-ref-dim; it is part of the run's name: _zenv20).
 ZTASKS += [("joint", S, 30, s, "none") for s in (0, 1, 2) for S in (80, 85, 90, 95)]                 # 295-306
 ZTASKS += [("joint", S, 10, s, "env", 20.) for s in (0, 1) for S in (50, 75, 100, 125, 250)]         # 307-316
@@ -161,11 +156,10 @@ ZTASKS += [("joint", S, 30, s, "env", 20.) for s in (0, 1) for S in (125, 250, 5
 ZTASKS += [("joint", S, 60, 0, arm) for arm in ("env", "none") for S in ZS_S]                         # 325-338
 TASKS += ZTASKS
 assert len(TASKS) == 339 and TASKS[155] == ("joint", 50, 10, 0, "env") and TASKS[338] == ("joint", 1000, 60, 0, "none")
-# 11-15 11:00 ET (John: "how long would it take to get 4 seeds for only the cells on the boundary?" ... "yes please start
-# it now"): 4 seeds in the 16 cells on either side of the law's threshold (the last tested |S| with |S_train| < P and the
+# 11-15: 4 seeds in the 16 cells on either side of the law's threshold (the last tested |S| with |S_train| < P and the
 # first with |S_train| >= P, per world; |S| >= 50); the two cells the law misses first, then the other one-seed cells,
-# then the three-seed cells. These ran as tasks 307-338 in the Var(z) worktree, whose task list lacked 123-154 above
-# (there ZTASKS began at 123: worktree task t = task t + 32 here for t = 123-306); here they are 339-370.
+# then the three-seed cells. These ran as tasks 307-338 of a task list that lacked 123-154 above (there ZTASKS began
+# at 123: its task t = task t + 32 here for t = 123-306); here they are 339-370.
 BORDER_TASKS = [("joint", 250, 60, s, "env") for s in (1, 2, 3)] + [("joint", 100, 60, s, "none") for s in (1, 2, 3)]  # 339-344
 BORDER_TASKS += [("joint", S, d, s, arm) for S, d, arm in ((125, 60, "env"), (1000, 10, "none"), (125, 20, "none"),
                                                            (250, 20, "none"), (75, 60, "none"), (100, 90, "none"))
@@ -214,7 +208,7 @@ def main():
     ap.add_argument("--fast-truth", action="store_true",
                     help="truth labels: training episodes skip Joint / Naive Bayes and the FR split (tests unchanged)")
     a = ap.parse_args()
-    # the array index picks a TASKS row only when the run is not named explicitly (11-10 16:05: the arch test's array passed
+    # the array index picks a TASKS row only when the run is not named explicitly (11-10: the arch test's array passed
     # --label/--S/--seed and the index overrode them, so its tasks 0-1 ran TASKS[0-1] = joint/naive |S| 25 instead)
     if a.task is None and a.label is None and os.environ.get("SLURM_ARRAY_TASK_ID") is not None:
         a.task = int(os.environ["SLURM_ARRAY_TASK_ID"])
@@ -239,8 +233,8 @@ def main():
     os.makedirs(os.path.join(ROOT, "runs", sub), exist_ok=True)
     start, old = 0, []
     if a.resume_to:
-        # 11-15 (John: the band figure's Generators to 30,000 episodes, the RCC's length): --resume-from _e20k continues the
-        # 20k run (its log and net) instead of the original
+        # 11-15 (the band figure's Generators to 30,000 episodes, the RCC's length): --resume-from _e20k continues the 20k
+        # run (its log and net) instead of the original
         src = name + a.resume_from
         old = [json.loads(l) for l in open(os.path.join(ROOT, "runs", sub, src + ".jsonl")) if l.strip()]
         start, episodes = old[-1]["ep"], a.resume_to
@@ -422,7 +416,7 @@ def main():
     def zblind_table(n_pairs=20000, chunk=2000):
         """(O, R*R) the true likelihood averaged over random pairs of training variables: what a Generator that ignores z_hat
         converges to. Its plug-in accuracy (logged as <set>_zblind) is the floor of the normalized transfer score
-        n = (plugin - zblind) / (joint - zblind) (11-14). A private RNG leaves the episode stream untouched."""
+        n = (plugin - zblind) / (joint - zblind). A private RNG leaves the episode stream untouched."""
         rng = np.random.default_rng(10_000 + a.seed)
         train, s, tot = np.arange(env.test_states, env.state_num), env.env_z_scale(), 0.
         for _ in range(n_pairs // chunk):

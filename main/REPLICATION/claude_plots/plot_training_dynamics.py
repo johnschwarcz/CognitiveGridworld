@@ -1,7 +1,7 @@
-"""Training-dynamics figures from td_analysis.py's per-checkpoint files (John 10-31: "lets get the training analyses").
-Every quantity is measured on the same 10,000 probe episodes (50 environments x 100 cells x 2 streams, test variable
-pairs) at every checkpoint of a run, and drawn against training episodes (episodes with an update: a test episode
-trains nothing, so checkpoint E holds E - E // 5) on a log axis; the initial network sits at the left edge ("0").
+"""Training-dynamics figures from td_analysis.py's per-checkpoint files. Every quantity is measured on the same 10,000
+probe episodes (50 environments x 100 cells x 2 streams, test variable pairs) at every checkpoint of a run, and drawn
+against training episodes (episodes with an update: a test episode trains nothing, so checkpoint E holds E - E // 5) on a
+log axis; the initial network sits at the left edge ("0").
 The per-checkpoint summaries are cached in analysis/series_<run>.npz (recomputed for new checkpoints).
 -> main/REPLICATION/figure_bin/ (legends: colour = network, grey line style = measure)
   training_dynamics_overview.png  one page: accuracy at T (Bayes, memory-free Bayes, naive); PR of u, W_hh u, W_ih x (per
@@ -38,27 +38,25 @@ The per-checkpoint summaries are cached in analysis/series_<run>.npz (recomputed
                            loss; values more than 10 nats below their variable's best (theory_v9's exclusion)
   td_decoding.png        ridge R^2 from u and c (side statistic; 1 - sum SSE / sum SST over the target dimensions):
                            counts, Bayes's centred log joint posterior, the marginal posteriors, at steps 5 and 30
-Averaging order (audit 11-01, John: no averaging before the statistic): b of td_learning paired the goal's
-correctness with FR averaged over both variables (cross terms turned Bayes's and the Trained RNN's FR trend upside
-down); the "variance explained by inference step" of the overview / td_factors was the variance of the probe-averaged
-trajectory (td_analysis pool_*: each episode's own movement cancels; x read 0) and is now the within-episode share; the
-PRs were of one cloud pooled over all steps (the drift of the mean counted as dimensions) and are now per step.
-Factorization regret (11-10): FR = KL(Bayes || naive) of one variable's marginal belief, the paper's forward form,
-exact (main.utils.factorization_regret = probes.npz 'fr'). td_learning b bins the probes by the goal variable's own FR
-at T (quintile edges 0 / .072 / .27 / .74 / 2.7 / 95 nats); the overview's h, i use the mean of the two variables per
-particle-step. Until 11-10 'fr' was the symmetric KL with probabilities clipped at 1e-15 (edges 0 / .096 / .36 / 1.07 /
-4.3 / 34.4 nats; 80% of the probes are in the same quintile under both). Caches: the entries of series_<run>.npz carry
+Averaging order (no averaging before the statistic): b of td_learning paired the goal's correctness with FR averaged over both
+variables (cross terms turned Bayes's and the Trained RNN's FR trend upside down); the "variance explained by inference step" of
+the overview / td_factors was the variance of the probe-averaged trajectory (td_analysis pool_*: each episode's own movement
+cancels; x read 0) and is now the within-episode share; the PRs were of one cloud pooled over all steps (the drift of the mean
+counted as dimensions) and are now per step. Factorization regret: FR = KL(Bayes || naive) of one variable's marginal belief, the
+paper's forward form, exact (main.utils.factorization_regret = probes.npz 'fr'). td_learning b bins the probes by the goal
+variable's own FR at T (quintile edges 0 / .072 / .27 / .74 / 2.7 / 95 nats); the overview's h, i use the mean of the two
+variables per particle-step. Until 11-10 'fr' was the symmetric KL with probabilities clipped at 1e-15 (edges 0 / .096 / .36 /
+1.07 / 4.3 / 34.4 nats; 80% of the probes are in the same quintile under both). Caches: the entries of series_<run>.npz carry
 fr_def = "forward" (an entry without it has its acc_fr recomputed; the files as they were on 11-10 are kept as
 series_<run>_sym_superseded.npz), and series_fr_<run>.npz is marked the same way (an unmarked one is set aside as
-series_fr_<run>_sym_superseded.npz, never read). Re-measured (symmetric -> forward): accuracy at T per quintile at the
-end, Trained .811 / .750 / .738 / .767 / .736 -> .829 / .772 / .737 / .749 / .715 (Bayes .825 / .764 / .748 / .776 /
-.744 -> .838 / .788 / .750 / .760 / .720), Echo .705 / .566 / .469 / .307 / .109 -> .719 / .573 / .449 / .321 / .094
-(naive .813 / .706 / .554 / .230 / .018 -> .828 / .745 / .559 / .164 / .025); the largest change of a quintile at
-any checkpoint is .041 / .021. r with FR (tau = 0) at the end, Trained: norm +.249 -> +.244, effective dim. -.079 ->
--.040, turn -.028 -> -.018, coherence -.028 -> -.015, |dW|^2 -.196 -> -.144, dW eff. dim. -.054 -> -.047, cross-band
--.019 -> -.010; Echo: |dW|^2 -.267 -> -.255, coherence -.059 -> -.056 (largest change at any checkpoint .062:
-Echo's |dW|^2 at 20 training episodes, -.451 -> -.389; Trained .055, |dW|^2 at 35,200). The curves keep their shape:
-the pictures read as before.
+series_fr_<run>_sym_superseded.npz, never read). Re-measured (symmetric -> forward): accuracy at T per quintile at the end,
+Trained .811 / .750 / .738 / .767 / .736 -> .829 / .772 / .737 / .749 / .715 (Bayes .825 / .764 / .748 / .776 / .744 -> .838 /
+.788 / .750 / .760 / .720), Echo .705 / .566 / .469 / .307 / .109 -> .719 / .573 / .449 / .321 / .094 (naive .813 / .706 / .554 /
+.230 / .018 -> .828 / .745 / .559 / .164 / .025); the largest change of a quintile at any checkpoint is .041 / .021. r with FR
+(tau = 0) at the end, Trained: norm +.249 -> +.244, effective dim. -.079 -> -.040, turn -.028 -> -.018, coherence -.028 -> -.015,
+|dW|^2 -.196 -> -.144, dW eff. dim. -.054 -> -.047, cross-band -.019 -> -.010; Echo: |dW|^2 -.267 -> -.255, coherence -.059 ->
+-.056 (largest change at any checkpoint .062: Echo's |dW|^2 at 20 training episodes, -.451 -> -.389; Trained .055, |dW|^2 at
+35,200). The curves keep their shape: the pictures read as before.
 Findings 11-01 (Trained vs Echo, 114 checkpoints each): the memory-cut curves split from intact at ~300-500 training
 episodes, when the gap to Bayes starts to fall fast; Echo's do not split (memory does not matter to it). Increments:
 Trained learns N first (~50), then W (~200), then M (~500); Echo ends on N alone (beta_N 1.05, W 0.12, M ~0). On the
@@ -68,14 +66,14 @@ values' share common to all environments ~1% (Trained ~10% each; within each env
 24%, Trained 61%); PR per step ~18 vs ~57 (one cloud pooled over steps read ~10 vs ~60). The entanglement-locked update structure is absent at initialization and grows in
 Trained only after ~1.5-2k episodes (coherence r 0 -> .34, dW eff. dim. r +.37 -> -.16); Echo's stays flat.
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/plot_training_dynamics.py"""
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/plot_training_dynamics.py"""
 import os
 import sys
 import glob
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")

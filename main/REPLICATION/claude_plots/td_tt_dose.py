@@ -1,7 +1,5 @@
-"""Single-step dose tests of the entanglement-locked activity features (John 11-09: "make sure that you're looking at
-the accuracy drop at the step of manipulation, otherwise the effects could be hidden by the fact that the network
-recovers. Let's do a better job with the pilot before we do a full training run"). Replaces td_tt_clamp_norm's
-every-step clamp read at T.
+"""Single-step dose tests of the entanglement-locked activity features. Replaces td_tt_clamp_norm's every-step clamp
+read at T.
 Design. At a checkpoint, replay the 10,000 probes; in every episode change the state at ONE step s only, and compare
 with the intact replay of the same episode (paired):
   feature  norm: u_s -> d * u_s (the step's read-out increment W u_s scales by d; the next step's recurrent drive too);
@@ -44,15 +42,14 @@ the whole entangled fifth: +.0027 vs +.0006 nats, accuracy at T -.002).
   After-step (s = entangled step + 2): no different from random steps (state x .5 at the end +.011 vs +.015; turn x 2
     at 640 -.022 vs -.023): the after-step norm response that tracked accuracy across the blocking runs
     (td_tt_block_pilot) is not used at inference.
-EVERY CONTENDER (11-09, second pass; John: "explore causal manipulations for every contender in learn_maps"). Features
-  norm, turn (as above), dim: the deviation of u_s from its step's mean, in the step's PCs (eigenvectors of the 10,000
-  probes' states at that step), y -> sign(y) |y|^(1/d) rescaled to ||y|| (d = .5 concentrates it, effective dimension
-  x ~.2; d = 2 spreads it, x ~9); band: the deviation's part in the top band (the PCs holding the first 10% of the
-  step's variance) x d, then the deviation rescaled to its old norm (top-band share x .3 / x 3). Where adds 'fr': one of
-  the episode's steps in the highest fifth of FR_s = KL(O_s || N_s) (mean of the two variables) of its step. Doses .5
-  and 2. -> learn_dose_contenders.png (figure_contenders); the first pass (4 doses, no 'fr') is in the session
-  scratchpad (td_tt_dose_v1.py, dose_*_v1.npz). Map columns f-i (update measures) and b (credit) have no inference
-  side; their learning tests are train_learn_masks (mask_*, det_*) and train_learn_causal.
+EVERY CONTENDER (of fig_learn_maps). Features norm, turn (as above), dim: the deviation of u_s from its step's mean, in
+  the step's PCs (eigenvectors of the 10,000 probes' states at that step), y -> sign(y) |y|^(1/d) rescaled to ||y|| (d =
+  .5 concentrates it, effective dimension x ~.2; d = 2 spreads it, x ~9); band: the deviation's part in the top band
+  (the PCs holding the first 10% of the step's variance) x d, then the deviation rescaled to its old norm (top-band
+  share x .3 / x 3). Where adds 'fr': one of the episode's steps in the highest fifth of FR_s = KL(O_s || N_s) (mean of
+  the two variables) of its step. Doses .5 and 2. -> learn_dose_contenders.png (figure_contenders); a first pass (4
+  doses, no 'fr') is not in the repository. Map columns f-i (update measures) and b (credit) have no inference side;
+  their learning tests are train_learn_masks (mask_*, det_*) and train_learn_causal.
   RESULTS (dKL at the step, nats, entangled / high-FR / random; SE ~.001; the intact error at the step is .94 at 880,
   .24 at 2,400, .011 at the end):
   - Every contender's effect is small: before ~2k a few % of the step's error; accuracy at the step moves <= 1.2 points
@@ -65,8 +62,8 @@ EVERY CONTENDER (11-09, second pass; John: "explore causal manipulations for eve
     (the young network's states are too large and too concentrated: dim x 2 at 200 -.072 / -.065 / -.076); from ~2.4k
     every change hurts.
 Run from the repository root (GPU 0, ~25 s per checkpoint; the second pass ~46 s):
-    CUDA_VISIBLE_DEVICES=0 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_dose.py trained
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_dose.py figure"""
+    CUDA_VISIBLE_DEVICES=0 python main/REPLICATION/claude_plots/td_tt_dose.py trained
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/td_tt_dose.py figure"""
 import os
 import sys
 import time
@@ -74,7 +71,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import td_analysis as td                                                                      # noqa: E402
 

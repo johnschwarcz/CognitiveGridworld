@@ -1,4 +1,4 @@
-"""Where and when the RCC gains over the factorized observer, and which component leads (11-10).
+"""Where and when the RCC gains over the factorized observer, and which component leads.
 The full RCC under its original feedback (train_cluster_runs.py, the updated Generator), novel environments only, T = 30.
 
 a  Accuracy by state type through training, main-text protocol (zflow_s0-2: |S| 500, batch 20,000, lr 1e-4; one test of
@@ -13,11 +13,11 @@ b  The Generator's learned likelihood against the Classifier that trained it: ac
    learned likelihood (plug-in; train_cluster_runs.plugin) against the Classifier's own accuracy, one line per run, one
    point per test (runs that log the plug-in: rcc30k_S500_s0, rcc30k_S250_s0 at Fig 13's settings; rcc_rl_S400_s0 at the
    main-text protocol; rccdiag_lr4_s* at batch 10,000, lr 1e-4). Above the diagonal = the learned likelihood supports
-   better inference than the Classifier performs. Finished or furthest runs 11-10 03:30: plug-in above the Classifier at
-   113 of 120 tests while the Classifier is between .15 and .60 (4 runs past .60; mean lead .09-.14).
-   11-10 (John: does the lead's shape depend on FR?): b is split into high-FR states (middle) and the other states (right),
-   9 runs (rccdiag_lr4 seeds 3-5 added; lr 1e-3 for Fig 13's settings, 1e-4 otherwise). Lead = plug-in - Classifier on that
-   state type, mean over tests binned by the Classifier's overall accuracy:
+   better inference than the Classifier performs. Finished or furthest runs 11-10: plug-in above the Classifier at 113 of
+   120 tests while the Classifier is between .15 and .60 (4 runs past .60; mean lead .09-.14).
+   11-10 (does the lead's shape depend on FR?): b is split into high-FR states (middle) and the other states (right), 9 runs
+   (rccdiag_lr4 seeds 3-5 added; lr 1e-3 for Fig 13's settings, 1e-4 otherwise). Lead = plug-in - Classifier on that state
+   type, mean over tests binned by the Classifier's overall accuracy:
        overall .10-.15 (plateau)  high -.004  other -.023
                .25-.35            high +.165  other +.132
                .35-.45            high +.219  other +.136
@@ -28,10 +28,10 @@ b  The Generator's learned likelihood against the Classifier that trained it: ac
    episodes (zflow_high / low / half_s0) did not log the plug-in and kept only their final nets, so their lead through
    training cannot be drawn.
 
-11-10 11:50 (John: drop the first panels, one curve per FR bin, several bins): ONE panel, the lead (plug-in - Classifier)
-against the stage of training (the Classifier's overall accuracy, bins of .05; each run's mean per bin, then the mean over
-runs +- s.e.), one curve per FR group. Until the 60k RCCs (train_cluster_runs.py rcc60k_lr4_s0-5, which log every test
-per FR fifth, FR_EDGES .28 / .65 / 1.5 / 4.5 nats) have data, the two state types of the 9 runs above are drawn.
+11-10: ONE panel, the lead (plug-in - Classifier) against the stage of training (the Classifier's overall accuracy, bins of
+.05; each run's mean per bin, then the mean over runs +- s.e.), one curve per FR group. Until the 60k RCCs
+(train_cluster_runs.py rcc60k_lr4_s0-5, which log every test per FR fifth, FR_EDGES .28 / .65 / 1.5 / 4.5 nats) have data,
+the two state types of the 9 runs above are drawn.
 
     python rcc_gains_plot.py [--pull] [--width W] [--out NAME] [--logs DIR]
 --width: bin width in the Classifier's overall accuracy (default .05, the committed figure; e.g. .02 for more points);
@@ -70,8 +70,8 @@ def load(name):
 
 def groups():
     """(runs, [(label, colour, key suffix)], source text): the five FR fifths of the 60k RCC runs once two of them log
-    them through the takeoff (two runs past Classifier accuracy .5; 11-10 14:10 the first two were at .13 / .22: one bin),
-    else the two state types (high-FR / other) of the 30k runs"""
+    them through the takeoff (two runs past Classifier accuracy .5; 11-10 the first two were at .13 / .22: one bin), else
+    the two state types (high-FR / other) of the 30k runs"""
     new = [d for d in map(load, NEW) if d is not None and "plugin_fr0" in d and np.nanmax(d["net"], initial=0) > .5]
     if len(new) >= 2:
         cols = plt_cm(np.linspace(0, .9, 5))

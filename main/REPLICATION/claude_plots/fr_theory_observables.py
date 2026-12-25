@@ -1,8 +1,5 @@
 """fr_theory_observables.png: how trapping depends on the number of observables, and whether the interaction sets whose
 Factorization Regret returns to zero are exactly the trap-free ones (k = 0).
-John 11-10: "does the theory extrapolate to multiple observables? Or is that not yet done / simple? Ideally we could find a
-Z where FR = 0 and check if k = 0 there, but also seeing how the theory depends on the observation dimensionality would be
-interesting as well."
 
 The theory block's propositions already hold for any number d_o of binary observables: kappa, Delta and the step X are sums
 over observables. The theory figure's top row uses d_o = 1 only because every expectation is then an exact finite sum over
@@ -19,7 +16,7 @@ here the curves are simulated.
 All interaction sets come from the project's generator (two distinct variables: allow_repeated_vars = False; test-set
 sampler), lambda = 2. Uses fr_theory.py's one_step_table and simulate.
 
-RESULTS (11-10): see the --numbers printout; caches in DATA/experimental/fr_theory/observables/.
+RESULTS: see the --numbers printout; caches in DATA/experimental/fr_theory/observables/.
 usage:  python fr_theory_observables.py [--data] [--numbers]"""
 import os
 import sys
@@ -27,7 +24,7 @@ import time
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")

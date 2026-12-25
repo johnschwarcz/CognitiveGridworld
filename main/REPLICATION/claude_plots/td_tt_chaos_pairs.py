@@ -1,27 +1,17 @@
-"""Pairs of marginal beliefs given the same observation vector (John 11-02): does the distance between them grow, and
-how does that depend on the observation's entanglement, on the other variable's distance and on factorization regret?
+"""Pairs of marginal beliefs given the same observation vector: does the distance between them grow, and how does that
+depend on the observation's entanglement, on the other variable's distance and on factorization regret?
 
-John 11-02 (the first figures): "look at the divergence of similar marginal beliefs given the same observation ...
-marginal belief divergence before an observation on the x-axes (20 bins), and the distribution of divergence after the
-observation on the y-axes (a violin plot), using pairs of pre-observation beliefs where the observation (the full
-vector) is identical ... for all 4 agents" (Bayes, naive, Trained RNN, ESN), "... split by Factorization Regret".
-Round 3: "the chaos pairs is nice, can you please split it from 20 to 40 bins. Also do you do this for both variable
-marginals seperately or use the average distance? It would be nice to try different ways of doing it. It would be
-interesting to see if this changes when both variable marganals are close versus only one. Also instead of splitting
-by fr, can you please split by the entanglement of the observation. And let's combine the chaos pairs and chaos pairs fr
-(now entanglement) into 1 figure (for the entanglement split we can just show different averages as curves on a single
-panel per agent)." This was measure M4 of td_tt_chaos.py, moved here on 11-02; the theory (T1-T3) and the Lyapunov
-analysis stay in td_tt_chaos.py.
+This was measure M4 of td_tt_chaos.py, moved here on 11-02; the theory (T1-T3) and the Lyapunov analysis stay in
+td_tt_chaos.py.
 
-FACTORIZATION REGRET, 11-10 (John: "calculate factorization regret consistently everywhere": FR = KL(Bayes || naive),
-  the paper's forward form; main.utils.factorization_regret = probes.npz 'fr' since that day). In the caches of 11-02
-  and in EVERY FR NUMBER BELOW, FR is still the symmetric KL clipped at 1e-15, that day's probes 'fr': pairs_v2.npz
-  'fr', 'fr_edges' and the first figures' shuffle 'shuf_*' (its donor groups are FR thirds); pairs_combined.npz
-  'fr_edges' and its FR contrasts (fr3|..., ...|step+bin+fr). build() and combined() read probes 'fr', so a rebuild
-  switches all of them to the forward FR (rename the old caches to <name>_sym_superseded.npz first). They were not
-  rebuilt on 11-10: the kept figure, td_tt_chaos_pairs.png (td_tt_chaos_combined.py), does not use FR (its shuffle's
-  groups are entanglement fifths and distance thirds), the FR figure was dropped on 11-02, and build() would rewrite
-  the FR-independent beliefs and pair measures as well (1.4 GB, from GPU forwards).
+FACTORIZATION REGRET, 11-10 (FR = KL(Bayes || naive), the paper's forward form; main.utils.factorization_regret =
+  probes.npz 'fr'). In the caches of 11-02 and in EVERY FR NUMBER BELOW, FR is still the symmetric KL clipped at 1e-15,
+  that day's probes 'fr': pairs_v2.npz 'fr', 'fr_edges' and the first figures' shuffle 'shuf_*' (its donor groups are FR
+  thirds); pairs_combined.npz 'fr_edges' and its FR contrasts (fr3|..., ...|step+bin+fr). build() and combined() read
+  probes 'fr', so a rebuild switches all of them to the forward FR (rename the old caches to <name>_sym_superseded.npz
+  first). They were not rebuilt on 11-10: the kept figure, td_tt_chaos_pairs.png (td_tt_chaos_combined.py), does not use
+  FR (its shuffle's groups are entanglement fifths and distance thirds), the FR figure was dropped on 11-02, and build()
+  would rewrite the FR-independent beliefs and pair measures as well (1.4 GB, from GPU forwards).
   Read-only check with the forward FR (the pair means of probes 'fr' on the stored units, thirds by fr_thirds, the
   stored shuffle kept; matched() / _fr_numbers() as below; the same code with the stored FR reproduces RESULTS):
     thirds 0 / .182 / .642 / 85.1 nats (symmetric 0 / .219 / .869 / 34.3); 89.6% of the units in the same third;
@@ -37,16 +27,16 @@ FACTORIZATION REGRET, 11-10 (John: "calculate factorization regret consistently 
   (it read 'slightly negative'); the ESN's small negative trend is resolved with every binning (-.010 to -.012; with
   the symmetric FR the other binnings' intervals included 0).
 
-STATUS (11-02, round 4): done at the end of training (one checkpoint per network); corrected after three adversarial
+STATUS (11-02, round 4): done at the end of training (one checkpoint per network); corrected after three independent
 checks (CORRECTIONS).
 -> main/REPLICATION/figure_bin/td_tt_chaos_pairs_detail.png (command figure; the first figure, 20 bins: d_H after
    against before; its change, with the shuffle; the change of the symmetric KL, with the common-mode update and naive)
--> through_training/chaos/pairs_combined.npz (command combined): the data of John's combined figure (40 bins; three
+-> through_training/chaos/pairs_combined.npz (command combined): the data of the combined figure (40 bins; three
    definitions of the distance; the split by the observation's entanglement); layout and drawing notes under COMBINED
    CACHE. The combined figure, figure_bin/td_tt_chaos_pairs.png, is drawn by td_tt_chaos_combined.py (with
    td_tt_chaos.py's sweep panel). The FR figure (td_tt_chaos_pairs_fr.png) and its command fr were dropped on 11-02
-   (John: split by the observation's entanglement instead of FR); numbers() still prints its panel texts.
-   td_tt_chaos.py's M4 code was removed (11-02).
+   (split by the observation's entanglement instead of FR); numbers() still prints its panel texts. td_tt_chaos.py's M4
+   code was removed.
 
 DEFINITIONS
   Pairs: every two probes of the same environment and step t (2-30) with the identical 5-observation vector at t and
@@ -95,7 +85,7 @@ DEFINITIONS
   Intervals: [5-95%] over the 1,000 shared environment resamples (td_tt_gap.boot_counts; ratios of count-weighted
     environment sums; a pair's environment = its probes'). Each architecture has one trained network (seed 20261029), so
     the intervals do not include variation across training seeds.
-  Combined data (John, round 3):
+  Combined data:
   40 bins: log-spaced over the pooled (four agents, all units) 0.1st-99th percentiles of d_H before (0.250-118.9 nats,
     each bin x1.167). The pooled minimum (0.006 nats, naive's) would leave the lowest 10 / 9 / 8 of 40 bins empty for
     Bayes / the Trained RNN / the ESN; with the 0.1st percentile every bin holds >= 130 units of every agent (fewest:
@@ -260,7 +250,7 @@ RESULTS (numbers(); end of training; 1,710,703 pair-steps x 2 variables = 3,421,
       1,135,895 / 1,136,673); naive unchanged (1,131,614 / 1,138,035 / 1,139,701). Matched on step and bin +.081 / +.402
       / -.012 (unmatched +.171 / +.401 / -.122; cells cover .968); Trained RNN minus Bayes on one population +.393
       [+.348, +.434].
-  Combined data (John, round 3; pairs_combined.npz; 40 bins):
+  Combined data (pairs_combined.npz; 40 bins):
     - Checks: the stored pair entanglement = probes.npz 'ent' at step t (max |d| 0); within-cell thirds differ in size
       by at most one unit; the pair average = half the d_H between the products of marginals (2.8e-14 on 20,000
       pair-steps); the step-standardised lines reproduce the matched fifths' means (2.2e-16); every bin of 40 holds >=
@@ -395,47 +385,46 @@ READING
      divergence here is a one-step divergence of marginal beliefs, and Bayes shows it too, although its joint filter
      conserves d_H between joint beliefs (T1: every exponent exactly 0 in log coordinates). So it is not evidence of
      sensitive dependence of a state.
-  6. The entanglement of the observation (John, round 3). At matched step and distance before, Bayes's and the Trained
-     RNN's pairs separate most after the most entangled observations (highest - lowest fifth +.460 [+.395, +.530] and
-     +.651 [+.600, +.713] nats). The ESN's barely depend on it: +.035 [+.016, +.056], at most +.094 with the other
-     step-matched variants (+.261 [+.221, +.300] matched on distance alone; its matched fifths' means are +.91 to
-     +.95). The Trained RNN separates mostly after the most entangled observations: +.081 nats after the least
-     entangled fifth (Bayes +.378), +.732 after the most entangled (Bayes +.838), mostly in the part aligned with the
-     existing difference (+.536 of +.651). The dependence survives matching on the FR third (+.427 / +.529 / +.042) and
-     on the other variable's distance (+.340 / +.427 / +.036). On one population it is steeper for the Trained RNN than
-     for Bayes (+.334 [+.265, +.402]). The ESN's raw trend (+.560) comes from the distance before and the step. For
-     Bayes the dependence is partly built in (with zero entanglement its update would equal naive's); for the networks
-     it is measured.
-  7. Both close vs only one close (John, round 3). At the same own distance and step, a variable's beliefs separate
-     more when the pair's beliefs about the other variable are farther apart: upper - lower third of the other
-     variable's distance +.429 [+.401, +.460] (Bayes), +.709 [+.676, +.743] (Trained RNN), +.015 [+.001, +.031] (ESN).
-     For Bayes this comes from the mechanism of reading 3 (each probe averages the joint likelihood over its own belief
-     about the other variable), not from the coupling between the variables: without the coupling (product of
-     marginals) the dependence is larger, +1.202 [+1.141, +1.276], and the coupling's part works against it, -.772
-     [-.841, -.711]. By third (+.090 / -.354 / -.683) the coupling adds slightly where the beliefs about the other
-     variable are closest and restrains the divergence most where they differ most. The Trained RNN's dependence lies
-     between Bayes's and the no-coupling one, also on one population (product - Trained RNN +.227 [+.177, +.287],
-     Trained RNN - Bayes +.400 [+.353, +.445]), so being larger than Bayes's is no sign of more coupling. When the
-     other variable is relatively close (lower third), the Trained RNN's d_H is about unchanged on average (+.008
-     [-.021, +.035]), but this averages growth below 3 nats (+.15 to +.58 per bin), little change at 3.2-37 nats (+.00
-     to +.06; at 9.35 nats +.029 [+.004, +.055]) and shrinkage beyond 40 nats (-.05 to -.99; at 94.33 nats -.674
-     [-.754, -.594]). When the other variable is far (upper third), it grows (+.717). Near 0.5 nats, with both close /
-     only this one close: +.27 / +.98 (Bayes), +.35 / +.90 (Trained RNN), +.25 / +.24 (ESN). Bayes's and the Trained
-     RNN's dependence survives matching on the entanglement fifth (+.348 / +.610) and on the FR third (+.417 / +.662).
-     The ESN's divergence barely depends on the other variable: +.015 [+.001, +.031] against +.429 / +.709 (+.017
-     [+.003, +.031] with the FR third matched); with the entanglement fifth matched it is not resolved, +.007 [-.006,
-     +.021].
-  8. Definitions of the distance (John, round 3). Per variable and as the pair's average, the overall mean is the same
-     (the same changes); the bins differ, and a small pair average means both variables are close (a pair average
-     below 1 nat puts both within 2 nats). Pairs close in both variables (pair average < 1 nat) separate much less than
-     single close variables in Bayes (+.155 vs +.564) and the Trained RNN (+.304 vs +.581), and less than predicted
-     from each variable's own distance and step, by -.260 [-.360, -.176] and -.237 [-.294, -.186] (their own distances
-     are like the per-variable sets', .72 / .75 vs .73 / .72 nats). This is reading 7 seen from the other side. Their
-     growth is mostly symmetric (size) growth, +.138 of +.155 and +.280 of +.304; the aligned part is not resolved from
-     0 (+.018 [-.001, +.035], +.024 [-.002, +.054]). The ESN's pair-average change is larger than its per-variable
-     change (+.343 vs +.273) and mostly aligned (+.233). Part of that +.070 excess is composition: the change
-     predicted from each variable's own distance and step is +.309 for the pair-average set, against +.273 for the
-     per-variable set; +.034 [+.013, +.054] remains.
+  6. The entanglement of the observation. At matched step and distance before, Bayes's and the Trained RNN's pairs
+     separate most after the most entangled observations (highest - lowest fifth +.460 [+.395, +.530] and +.651 [+.600,
+     +.713] nats). The ESN's barely depend on it: +.035 [+.016, +.056], at most +.094 with the other step-matched
+     variants (+.261 [+.221, +.300] matched on distance alone; its matched fifths' means are +.91 to +.95). The Trained
+     RNN separates mostly after the most entangled observations: +.081 nats after the least entangled fifth (Bayes
+     +.378), +.732 after the most entangled (Bayes +.838), mostly in the part aligned with the existing difference
+     (+.536 of +.651). The dependence survives matching on the FR third (+.427 / +.529 / +.042) and on the other
+     variable's distance (+.340 / +.427 / +.036). On one population it is steeper for the Trained RNN than for Bayes
+     (+.334 [+.265, +.402]). The ESN's raw trend (+.560) comes from the distance before and the step. For Bayes the
+     dependence is partly built in (with zero entanglement its update would equal naive's); for the networks it is
+     measured.
+  7. Both close vs only one close. At the same own distance and step, a variable's beliefs separate more when the
+     pair's beliefs about the other variable are farther apart: upper - lower third of the other variable's distance
+     +.429 [+.401, +.460] (Bayes), +.709 [+.676, +.743] (Trained RNN), +.015 [+.001, +.031] (ESN). For Bayes this comes
+     from the mechanism of reading 3 (each probe averages the joint likelihood over its own belief about the other
+     variable), not from the coupling between the variables: without the coupling (product of marginals) the dependence
+     is larger, +1.202 [+1.141, +1.276], and the coupling's part works against it, -.772 [-.841, -.711]. By third
+     (+.090 / -.354 / -.683) the coupling adds slightly where the beliefs about the other variable are closest and
+     restrains the divergence most where they differ most. The Trained RNN's dependence lies between Bayes's and the
+     no-coupling one, also on one population (product - Trained RNN +.227 [+.177, +.287], Trained RNN - Bayes +.400
+     [+.353, +.445]), so being larger than Bayes's is no sign of more coupling. When the other variable is relatively
+     close (lower third), the Trained RNN's d_H is about unchanged on average (+.008 [-.021, +.035]), but this averages
+     growth below 3 nats (+.15 to +.58 per bin), little change at 3.2-37 nats (+.00 to +.06; at 9.35 nats +.029 [+.004,
+     +.055]) and shrinkage beyond 40 nats (-.05 to -.99; at 94.33 nats -.674 [-.754, -.594]). When the other variable
+     is far (upper third), it grows (+.717). Near 0.5 nats, with both close / only this one close: +.27 / +.98 (Bayes),
+     +.35 / +.90 (Trained RNN), +.25 / +.24 (ESN). Bayes's and the Trained RNN's dependence survives matching on the
+     entanglement fifth (+.348 / +.610) and on the FR third (+.417 / +.662). The ESN's divergence barely depends on the
+     other variable: +.015 [+.001, +.031] against +.429 / +.709 (+.017 [+.003, +.031] with the FR third matched); with
+     the entanglement fifth matched it is not resolved, +.007 [-.006, +.021].
+  8. Definitions of the distance. Per variable and as the pair's average, the overall mean is the same (the same
+     changes); the bins differ, and a small pair average means both variables are close (a pair average below 1 nat puts
+     both within 2 nats). Pairs close in both variables (pair average < 1 nat) separate much less than single close
+     variables in Bayes (+.155 vs +.564) and the Trained RNN (+.304 vs +.581), and less than predicted from each
+     variable's own distance and step, by -.260 [-.360, -.176] and -.237 [-.294, -.186] (their own distances are like
+     the per-variable sets', .72 / .75 vs .73 / .72 nats). This is reading 7 seen from the other side. Their growth is
+     mostly symmetric (size) growth, +.138 of +.155 and +.280 of +.304; the aligned part is not resolved from 0 (+.018
+     [-.001, +.035], +.024 [-.002, +.054]). The ESN's pair-average change is larger than its per-variable change (+.343
+     vs +.273) and mostly aligned (+.233). Part of that +.070 excess is composition: the change predicted from each
+     variable's own distance and step is +.309 for the pair-average set, against +.273 for the per-variable set; +.034
+     [+.013, +.054] remains.
   9. What survives matching on step and distance before (intervals excluding 0) and what does not:
      - Survive: the entanglement dependence of Bayes and the Trained RNN (also with FR, the other variable's distance or
        the environment matched); the other-variable dependence of Bayes and the Trained RNN (also with entanglement or
@@ -447,7 +436,7 @@ READING
        thirds +.015 [+.001, +.031], not resolved with entanglement matched) and its raw FR trend (-.121 -> -.012
        [-.023, -.001]; not resolved with the other bins, -.010 to -.008).
 CORRECTIONS
-  11-02, round 4 (the third adversarial check):
+  11-02, round 4 (the third independent check):
   - Wrong attribution: "For Bayes this is the coupling of reading 3; the Trained RNN shows the same signature more
     strongly" (READING 7). Without the coupling (product of marginals) Bayes's dependence on the other variable's
     distance is larger (+1.202 vs +.429), and the coupling's part works against it (-.772); the Trained RNN lies
@@ -469,7 +458,7 @@ CORRECTIONS
   - Figures: `figure` now writes td_tt_chaos_pairs_detail.png, with the panel texts of rows 2-3 moved above the axes
     (the violins' tails ran under them); td_tt_chaos_pairs.png is the combined figure (td_tt_chaos_combined.py). The
     FR figure and its command `fr` were dropped.
-  11-02, round 3 (the second adversarial check):
+  11-02, round 3 (the second independent check):
   - Wrong: "For the closest pairs (< 1 nat), Bayes's and the Trained RNN's growth is no more than the shuffle's; the
     ESN's is more." The exact sign-flip split shows a small positive aligned part for both (+.051 [+.039, +.062], +.028
     [+.011, +.046]). The shuffle (+.047 [-.028, +.147], +.032 [-.039, +.115]) is too noisy there because its donors come
@@ -546,12 +535,12 @@ DATA
   seed-20261029 runs at raw checkpoint 49995 (39,996 training episodes), td_tt_intervene's fp32 forward. Caches
   (through_training/chaos/): pairs_lq.npz holds the four agents' marginal log beliefs on all probes (float64);
   pairs_v2.npz holds the pair set and every per-unit measure; pairs_combined.npz and pairs_shuf40.npz hold the combined
-  data (above). pairs.npz (424 MB) is the old M4 cache (oriented shuffle); it is read only for the comparison and can
-  be deleted once John confirms (DATA is not in git); build() and numbers() then skip it (they check that it exists).
+  data (above). pairs.npz (424 MB) is the old M4 cache (oriented shuffle); it is read only for the comparison and can be
+  deleted (DATA is not in git); build() and numbers() then skip it (they check that it exists).
 
 Run from the repository root:
     CUDA_VISIBLE_DEVICES=1 PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 \\
-        /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_chaos_pairs.py \\
+        python main/REPLICATION/claude_plots/td_tt_chaos_pairs.py \\
         build | figure | combined | numbers
     (build: the GPU for the two network forwards, about 2.5 min; figure: CPU, under 2 min; combined: CPU, about 4 min;
     numbers: CPU, about 3 min, and it also prints the combined numbers when pairs_combined.npz exists)"""
@@ -562,7 +551,7 @@ import numpy as np
 from scipy.special import logsumexp
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402
@@ -584,7 +573,7 @@ PAIR_BINS, EDGE_PCT, KDE_MAX = 20, (.1, 99.9), 20000
 PAIR_SEED, N_SHUF = 20261107, 5
 N_MIN = 20                                             # matched estimator: units per group in a cell
 SHUF_C, CM_C = "#a50f15", "#54278f"                    # shuffled null (dark red), common-mode update (dark purple)
-NBIN40, EDGE40_PCT = 40, (.1, 99.)                     # the combined figure's bins (John 11-02: 20 -> 40 bins)
+NBIN40, EDGE40_PCT = 40, (.1, 99.)                     # the combined figure's bins
 ENT_K, OTH_K = 5, 3                                    # entanglement fifths; thirds of the other variable's distance
 SHUF40_SEED = PAIR_SEED + 1000                         # seeds of the combined analyses' shuffle
 LINE_MIN = 500                                         # a step-standardised line needs >= 500 units in its used cells
@@ -656,7 +645,7 @@ def network_beliefs(dev=None):
 # ═══════════════════════════════════════════════════════════════════
 
 def pair_set():
-    """John's pairs: per environment and step t = 2..30, every two probes (i < j) with the same observation vector at t
+    """The pairs: per environment and step t = 2..30, every two probes (i < j) with the same observation vector at t
     and different observation counts before t. Returns I, J (probe rows), t (1-based step of the shared observation),
     and the number of same-observation pairs left out for equal counts"""
     P = probes()
@@ -1010,10 +999,10 @@ def figure_stats(Z=None):
 
 
 def figure():
-    """John 11-02: the distance between two marginal beliefs before an identical observation (x, 20 bins) and its
-    distribution after (violins), for Bayes, naive, the Trained RNN and the ESN; row 2: the change of d_H with the
-    orientation-free shuffle; row 3: the change of the symmetric KL with the common-mode update
-    (-> td_tt_chaos_pairs_detail.png; td_tt_chaos_pairs.png is John's combined figure, td_tt_chaos_combined.py)"""
+    """The distance between two marginal beliefs before an identical observation (x, 20 bins) and its distribution
+    after (violins), for Bayes, naive, the Trained RNN and the ESN; row 2: the change of d_H with the
+    orientation-free shuffle; row 3: the change of the symmetric KL with the common-mode update (->
+    td_tt_chaos_pairs_detail.png; td_tt_chaos_pairs.png is the combined figure, td_tt_chaos_combined.py)"""
     import matplotlib.pyplot as plt
     from matplotlib.ticker import FixedLocator, NullLocator
     from matplotlib.lines import Line2D
@@ -1138,7 +1127,7 @@ def figure():
 def fr_stats(Z=None):
     """per agent and FR third, the units inside the 20 bins (grows, mean change, shuffled, count); per agent, the
     matched comparison (step and bin cells). These were the panel texts of the FR figure (td_tt_chaos_pairs_fr.png),
-    dropped on 11-02 (John: split by the observation's entanglement instead); numbers() still prints them"""
+    dropped on 11-02 (split by the observation's entanglement instead); numbers() still prints them"""
     Z = load() if Z is None else Z
     edges = Z["edges"]
     _, fg = fr_thirds(Z["fr"])
@@ -1162,8 +1151,8 @@ def fr_stats(Z=None):
 
 
 # ═══════════════════════════════════════════════════════════════════
-# The combined figure's data (John 11-02): 40 bins, three definitions of the distance, the split by the observation's
-# entanglement (-> pairs_combined.npz)
+# The combined figure's data: 40 bins, three definitions of the distance, the split by the observation's entanglement
+# (-> pairs_combined.npz)
 # ═══════════════════════════════════════════════════════════════════
 
 def edges40(Z):
@@ -1254,7 +1243,7 @@ def _pct(r):
 
 
 def combined():
-    """John 11-02: the data of the combined pairs figure (-> pairs_combined.npz; the per-unit shuffle and groups ->
+    """The data of the combined pairs figure (-> pairs_combined.npz; the per-unit shuffle and groups ->
     pairs_shuf40.npz): 40 bins of d_H before; three definitions of the distance (per variable, the pair's average,
     the other variable's distance); the split by the observation's entanglement; matched contrasts and checks"""
     t0 = time.time()

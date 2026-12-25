@@ -1,6 +1,5 @@
 """The minimal set of figures for why the trained RNN reaches optimal Bayes and the ESN stays at naive Bayes, from data
-that already exists (29 Oct 2026; John: "plot everything you suggest which we can currently plot with the existing
-data. And also a single figure of your minimal set")
+that already exists
 -> main/REPLICATION/figure_bin/fig_mechanism_memory.png       figure_memory()
    main/REPLICATION/figure_bin/fig_mechanism_esn_readout.png  figure_readout()
    main/REPLICATION/figure_bin/fig_minimal_set.png            figure_minimal()
@@ -33,7 +32,7 @@ f  over training (the only training-time data so far: the standard e5 runs' test
    recurrence adds (PR of the LSTM update minus PR of its input; supplementary_plotter2.pr_gain)
 Measured (printed by each figure): see the reply of 29 Oct and the print-outs.
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/fig_minimal_set.py \\
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/fig_minimal_set.py \\
         [memory] [readout] [minimal]"""
 import os
 import sys
@@ -42,7 +41,7 @@ import pickle
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402

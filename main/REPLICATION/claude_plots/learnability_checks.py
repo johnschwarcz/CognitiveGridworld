@@ -50,7 +50,7 @@ train); "course" = C through training; "split" = E. The last three add to the st
 
 Output: main/DATA/experimental/esn_learnability/checks_11-11/results.json (means and ranges) and per_env.npz.
 Run from the repository root (about 3 GB of GPU memory):
-    CUDA_VISIBLE_DEVICES=1 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 /home/johns/anaconda3/envs/eureka/bin/python \\
+    CUDA_VISIBLE_DEVICES=1 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 python \\
         main/REPLICATION/claude_plots/learnability_checks.py [extra [names] | course | split]
 
 Measured 11-11 (one seed per network; the figure's widths: ESN N = 200 ... 10,000, Fully Trained N = 50 ... 400):
@@ -81,7 +81,7 @@ import torch
 import torch.nn.functional as F
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 TD = os.path.join(ROOT, "main", "DATA", "experimental", "training_dynamics")
 OUT = os.path.join(ROOT, "main", "DATA", "experimental", "esn_learnability", "checks_11-11")
 SEED = 20261029

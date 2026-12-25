@@ -8,8 +8,8 @@ step; the backward sums the gate gradients of the rows that share an input befor
 exact by linearity. The recurrence h_{t-1} W_hh^T (forward) and dgates W_hh (backward) is unchanged; the shared initial
 state (STM, LTM) makes step 1's recurrent product a single vector product. Gate order i, f, g, o and the cell are
 nn.LSTM's (aten::_thnn_fused_lstm_cell). In fp64 this matches nn.LSTM to ~1e-16 in the outputs and in the gradients of
-the readin input, STM and LTM; in fp16 it has the same error against fp64 as cuDNN (session scratchpad tests,
-2026-10-13). Ported from the survey prototype reservoir_opt/frozen_lstm_dedup.py.
+the readin input, STM and LTM; in fp16 it has the same error against fp64 as cuDNN (tests of 2026-10-13). Ported from
+the survey prototype reservoir_opt/frozen_lstm_dedup.py.
 """
 import torch
 

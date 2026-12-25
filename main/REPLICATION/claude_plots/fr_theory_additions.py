@@ -1,11 +1,6 @@
 #!/usr/bin/env python3
 """fr_theory_additions.py -- the threshold q* and the panels proposed for the theory figures (fig_fr_threshold, fig_fr_candidates).
 
-John 11-11: "isnt q^* an analytical quantity? Why cant we get it? Id like to be able to show the condition where more episodes
-leads to a decaying probability that the expected FR will ever dip.  Can you show a few figures of everything that you think should
-be added? ... keep plots as simple and minimal as possible, clarifying what is analytical and what is numerical.  And please choose
-values that emphasize differences so that important effects are not subtle."
-
 WHAT q* IS, AND WHY IT IS EXACT ONLY IN THE TOY
   Corollary 1: with U_t, W_t the expected FR_t of the episodes at untrapped / trapped joint realizations,
       q*_t = (U_t - U_{t+1})^+ / ((U_t - U_{t+1})^+ + (W_{t+1} - W_t)),   q* = max_t q*_t,
@@ -21,18 +16,18 @@ COROLLARY 2 (noise or real), which the panels illustrate: with mu_t, sigma_t^2 t
                               q < q*  (mu_t < 0 at some step)   =>  P(the average decreases somewhere) >= max_t p_t(N) -> 1,
   with p_t(N) the probability that the average decreases at step t.
 
-11-11 evening: every panel below now lives in fr_theory_figure.py (fig_fr_theory_all, all theory panels in one figure, to be
-trimmed by John); `figure` here still writes the two standalone figures the v13 tex refers to.  New cache toy_fine: the union bound
-of panel t of that figure on a fine grid of N (5 min on 12 cores).
-11-12 (John: "add R=2 to panel k", then "can we try 2,3,4,5?"): new cache opt_more, fr_theory.build_optimum's points (growth rate vs.
-observables) at R = 2, 3, 4 realizations per variable, for fig_fr_theory_all j (`data --only=opt_more`; R = 2 took 9 min on 13 workers,
-R = 3 and 4 13 min on 19; a point depends only on its own seeds: the R = 2 points were kept when 3 and 4 were added, and one of them,
-rebuilt, came out identical).  E[Delta] at d_o = 1 / 5 / 30: R = 2 .0061 / .0017 / 0; R = 3 .023 / .018 / .0004; R = 4 .034 / .036 /
-.0067 (q .28 / .035 / 0; .42 / .14 / .003; .53 / .21 / .029); simulated slopes within 0.7 s.e. of it everywhere.
+11-11: every panel below now lives in fr_theory_figure.py (fig_fr_theory_all, all theory panels in one figure); `figure` here
+still writes the two standalone figures the v13 tex refers to.  New cache toy_fine: the union bound of panel t of that figure on a
+fine grid of N (5 min on 12 cores).
+11-12: new cache opt_more, fr_theory.build_optimum's points (growth rate vs. observables) at R = 2, 3, 4 realizations per variable, for
+fig_fr_theory_all j (`data --only=opt_more`; R = 2 took 9 min on 13 workers, R = 3 and 4 13 min on 19; a point depends only on its own
+seeds: the R = 2 points were kept when 3 and 4 were added, and one of them, rebuilt, came out identical).  E[Delta] at d_o = 1 / 5 /
+30: R = 2 .0061 / .0017 / 0; R = 3 .023 / .018 / .0004; R = 4 .034 / .036 / .0067 (q .28 / .035 / 0; .42 / .14 / .003; .53 / .21 /
+.029); simulated slopes within 0.7 s.e. of it everywhere.
 
-11-13 night (John: "avoid having to write 'toy' example"): new cache small (`data --only=small`, 35 s), row 1 and the critical-step panel
-of fig_fr_theory_all from the Cognitive Gridworld itself with one observable and R = 3: build_small (selection rule, exact curves,
-threshold, simulation).  With seed 3131: trap-free set 59 (no trap at lambda = 1, 2, 3), one-trap set 1; q* = .003244 at step 435.
+11-13: new cache small (`data --only=small`, 35 s), row 1 and the critical-step panel of fig_fr_theory_all from the Cognitive
+Gridworld itself with one observable and R = 3: build_small (selection rule, exact curves, threshold, simulation).  With seed
+3131: trap-free set 59 (no trap at lambda = 1, 2, 3), one-trap set 1; q* = .003244 at step 435.
 
 PANELS  (lines = analytical, markers = simulation, as in fr_theory.py)
   fig_fr_threshold  (proposed third figure; 5.5 in wide = the manuscript's text width, drawn at print size for an upright figure)
@@ -72,7 +67,7 @@ import numpy as np
 from scipy.stats import norm
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg"); os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
 import fr_theory as F                                                             # noqa: E402
@@ -97,14 +92,14 @@ CFG = dict(
     T_POOL=250, POOL_NZ=2004, POOL_NEP=500,                   # panel c: pool of full paths (the horizon of fig_fr_theory e)
     POOL_QS=(0.0, 0.1), POOL_NS=(10, 30, 100, 300, 1000, 3000, 10_000, 30_000), POOL_GROUPS=400,
     STEP_NZ=2000, STEP_NEP=300, STEP_NS=(10, 30, 100), STEP_NT=25,    # panel B
-    # ---- fig_fr_theory_all v (11-11 late, John: more curves, a broader range, evenly spaced, structured values): bands of the trapped fraction
+    # ---- fig_fr_theory_all v (many curves, a broad range, evenly spaced, structured values): bands of the trapped fraction
     QB_CENTERS=(0.2, 0.35, 0.5, 0.65, 0.8), QB_HALF=0.03, QB_NZ=200, QB_CHUNK=250, QB_MAX_DRAWS=150_000,   # sets per band, by drawing tables
     QB_EP=2000, QB_T0=10_000, QB_T=30, QB_NS=(10, 20, 50, 100, 200, 500, 1000, 2000, 5000),               # simulation (as build_thirds)
     QB_TUPLES=1000, QB_NTH=30, QB_NMAX=10_000,                                                            # theory: draws of R per N, log grid of N
-    # ---- fig_fr_theory_all j (11-12, John: "add R=2 to panel k", then "can we try 2,3,4,5?"): growth rate vs. observables at more numbers
+    # ---- fig_fr_theory_all j: growth rate vs. observables at more numbers
     OPT2_RS=(2, 3, 4), OPT2_NZ=F.CFG["OPT_NZ"], OPT2_NEP=F.CFG["OPT_NEP"],                                 # of realizations R, with the settings of fr_theory.build_optimum
     OPT2_FROM=tuple((k, F.CFG[k]) for k in ("OPT_DOS", "OPT_T1", "OPT_T2", "OPT_TACC", "LAM_MAIN")),      # (keyed: a change there rebuilds this)
-    # ---- fig_fr_theory_all row 1 and its critical-step panel since 11-13 (John: "it looks best to avoid having to write 'toy' example"):
+    # ---- fig_fr_theory_all row 1 and its critical-step panel since 11-13:
     #      the Cognitive Gridworld itself with SW_R realizations per variable and ONE observable, where every expectation is an exact sum
     SW_R=3, SW_SEED=3131, SW_LAMS=(1.0, 2.0, 3.0), SW_LAM=F.CFG["LAM_MAIN"], SW_NSTAT=2000,                # generator draws; temperatures; sets for the trap counts
     SW_T=500, SW_TMIX=3000, SW_TMAX=100_000, SW_PER_DECADE=40,                                            # steps: anatomy, threshold (every step), log grid
@@ -417,12 +412,12 @@ def _qb_sim(task):
 
 
 def build_qbands(cfg):
-    """fig_fr_theory_all v (John 11-11 late: more curves, a broader range, evenly spaced, structured values): QB_NZ interaction sets in
-    each band |q - c| < QB_HALF of the trapped fraction, c in QB_CENTERS, found by drawing tables at LAM_MAIN in chunks of QB_CHUNK with
-    seeds 91,000 + chunk (taken in chunk order: the sets do not depend on WORKERS).  THEORY (tables alone): P(an average of N episodes
-    dips within QB_T steps) = 1 - E_R[(1 - p_R)^T] (fr_theory.monotone_theory, QB_TUPLES draws of R per N).  SIMULATION: QB_EP episodes
-    per set from step QB_T0 (as fr_theory.build_thirds), dealt at random into as many independent groups of N as they allow; the fraction
-    of groups whose average decreases at some step of the QB_T."""
+    """fig_fr_theory_all v (many curves, a broad range, evenly spaced, structured values): QB_NZ interaction sets in each band |q - c| <
+    QB_HALF of the trapped fraction, c in QB_CENTERS, found by drawing tables at LAM_MAIN in chunks of QB_CHUNK with seeds 91,000 + chunk
+    (taken in chunk order: the sets do not depend on WORKERS).  THEORY (tables alone): P(an average of N episodes dips within QB_T steps)
+    = 1 - E_R[(1 - p_R)^T] (fr_theory.monotone_theory, QB_TUPLES draws of R per N).  SIMULATION: QB_EP episodes per set from step QB_T0
+    (as fr_theory.build_thirds), dealt at random into as many independent groups of N as they allow; the fraction of groups whose average
+    decreases at some step of the QB_T."""
     lam, nb, W = F.CFG["LAM_MAIN"], len(cfg["QB_CENTERS"]), cfg["WORKERS"]; keep, qset = [[] for _ in range(nb)], [[] for _ in range(nb)]; nxt = 0
     while any(len(k) < cfg["QB_NZ"] for k in keep):
         if nxt * cfg["QB_CHUNK"] >= cfg["QB_MAX_DRAWS"]: raise SystemExit(f"build_qbands: after {nxt * cfg['QB_CHUNK']} tables the bands hold {[len(k) for k in keep]}")
@@ -457,12 +452,11 @@ def _opt_summary(v, nt, n_ep):
 
 
 def build_opt_more(cfg):
-    """fig_fr_theory_all j (John 11-12: "add R=2 to panel k", then "can we try 2,3,4,5?"): the points of fr_theory.build_optimum (per number
-    of observables d_o: E[Delta] and the trapped fraction q of the tables; the simulated slope of the mean FR between OPT_T1 and OPT_T2 and
-    both observers' accuracy at OPT_TACC, on the same interaction sets) at the numbers of realizations OPT2_RS, with its settings, its point
-    function and its seeds (70,000 + 100 R + d_o: a point does not depend on which other points are built, and none is shared with its R =
-    5, 10, 20), summarized as fr_theory.derive does.  A cache of its own: fr_theory's is keyed by its OPT_RS (10,000 sets x 39 points),
-    which this leaves untouched.  One point per worker process."""
+    """fig_fr_theory_all j: the points of fr_theory.build_optimum (per number of observables d_o: E[Delta] and the trapped fraction q of the
+    tables; the simulated slope of the mean FR between OPT_T1 and OPT_T2 and both observers' accuracy at OPT_TACC, on the same interaction
+    sets) at the numbers of realizations OPT2_RS, with its settings, its point function and its seeds (70,000 + 100 R + d_o: a point does
+    not depend on which other points are built, and none is shared with its R = 5, 10, 20), summarized as fr_theory.derive does.  A cache of
+    its own: fr_theory's is keyed by its OPT_RS (10,000 sets x 39 points), which this leaves untouched.  One point per worker process."""
     fc = dict(F.CFG, OPT_NZ=cfg["OPT2_NZ"], OPT_NEP=cfg["OPT2_NEP"]); nt = len(fc["OPT_TACC"])
     tasks = [(fc, R, d) for d in sorted(fc["OPT_DOS"], reverse=True) for R in sorted(cfg["OPT2_RS"], reverse=True)]     # the slow points first
     res = F.run_parallel(F._opt_point, tasks, cfg["WORKERS"], "growth rate vs. observables, more R")

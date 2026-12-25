@@ -1,5 +1,4 @@
-"""Entanglement as a driver of learning and of memory use, through training (John 11-01: "Im still not convinced that
-entanglement is just a consequence, rather than a driver of the need for memory").
+"""Entanglement as a driver of learning and of memory use, through training.
 -> data main/DATA/experimental/training_dynamics/analysis/ent_driver_<run>.npz (every checkpoint; GPU 0, all 10,000
    probe episodes, fp32 hand-written LSTM = td_analysis's replay)
 
@@ -22,7 +21,7 @@ groups 1-5 = the rev quintiles. Per checkpoint:
     the realized change to the next checkpoint, "gdf" <g_k, -dW_final> with the change still to come, "gnorm2"
     |g_k|^2; "dn2", "df2" |dW_next|^2, |dW_final|^2.
 Run from the repository root (GPU 0):
-    CUDA_VISIBLE_DEVICES=0 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_entanglement_driver.py \\
+    CUDA_VISIBLE_DEVICES=0 python main/REPLICATION/claude_plots/td_entanglement_driver.py \\
         trained echo"""
 import os
 import sys
@@ -31,7 +30,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_analysis as td                                                          # noqa: E402

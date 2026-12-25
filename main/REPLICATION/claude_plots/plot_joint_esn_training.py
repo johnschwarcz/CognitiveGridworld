@@ -1,9 +1,9 @@
 """Accuracy through training: the 2-latent SANITY networks, both ESNs trained again from scratch with an entropy bonus
-(and the joint one's control), and the two reservoirs continued under several variants (the joint-output ESN overnight
+(and the joint one's control), and the two reservoirs continued under several variants (the joint-output ESN
 2026-10-21/22, 14,000 updates; extended to 54,000 on 2026-10-22, with the marginal-output ESN added). One panel. Works on
 partial data: each run is drawn up to its latest test (the legend then shows its progress).
 
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/plot_joint_esn_training.py
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/plot_joint_esn_training.py
 
 CPU only, a few seconds. Writes figure_bin/joint_esn_training.png.
 
@@ -20,15 +20,15 @@ same batch, lr, fp16 autocast):
   ESN, joint output: goal loss (control)   its own loss (SANITY_loss on the goal marginal), trained initial state
   ESN, joint output: joint loss            KL(optimal joint posterior || model joint posterior) over the 100 cells;
                                            not drawn since 2026-11-01: the from-scratch joint-loss run below replaces
-                                           it (John: "if so we can remove it from continued")
+                                           it
   ESN: both latents' loss                  the marginal ESN, its own loss on both latents' marginals (held-out test-state
                                            latents masked; run_variant.py --loss both), trained initial state
-Not drawn since 2026-11-01 (John: "remove the entropy bonus curves now that we have the joint-loss"): the three
-from-scratch entropy runs below and their control (redundant with the joint-output ESN, as on the frozen-widths
-figures). Trained from scratch with the native recipe (added 2026-10-27; learn5/fullesn_ent/run_variant_ent.py, a copy of
-run_variant.py): a new read-in, read-out AND start state (the fresh model's own randn STM / LTM, trainable, as in the
-original trainings), the originals' frozen reservoirs and environments, own loss, batch 8,000 (micro-batches of 4,000
-joint / 2,000 marginal), Adam 1e-3, fp16, seed 20261021 (read-in / read-out bit-identical to the start-0 scratch run's):
+Not drawn since 2026-11-01: the three from-scratch entropy runs below and their control (redundant with the joint-output
+ESN, as on the frozen-widths figures). Trained from scratch with the native recipe (added 2026-10-27;
+learn5/fullesn_ent/run_variant_ent.py, a copy of run_variant.py): a new read-in, read-out AND start state (the fresh
+model's own randn STM / LTM, trainable, as in the original trainings), the originals' frozen reservoirs and environments,
+own loss, batch 8,000 (micro-batches of 4,000 joint / 2,000 marginal), Adam 1e-3, fp16, seed 20261021 (read-in / read-out
+bit-identical to the start-0 scratch run's):
   ESN, joint output, from scratch: entropy bonus   own loss - 0.03 x mean (over episodes and steps) entropy of the belief
                                                    over the 100 cells (joint_native_ent0.03, 20,000 updates on 10-27,
                                                    continued to 50,000 from 10-28, see below)
@@ -37,24 +37,23 @@ joint / 2,000 marginal), Adam 1e-3, fp16, seed 20261021 (read-in / read-out bit-
   ESN, from scratch: entropy bonus                 marginal output; the bonus on the product of its two marginals
                                                    (marginal_native_ent0.03, 20,000 updates, continued as the joint one)
   ESN, joint output, from scratch, joint loss   the joint loss from update 0 (joint_echo_jl_s20261029 in
-                                                   DATA/experimental/training_dynamics: train_training_dynamics.py, another
-                                                   session, 10-30; seed 20261029's world, joint Bayes .7677 / naive .4471 on
-                                                   its tests; a test every 5th episode, which trains nothing, so 50,000
-                                                   episodes = 40,000 updates); drawn, as every curve here, by one test
-                                                   per 500 updates (td_log: the nearest; 2026-11-01), its legend value the
-                                                   last test; its Bayes accuracies stay out of the reference lines
+                                                   DATA/experimental/training_dynamics: train_training_dynamics.py, 10-30;
+                                                   seed 20261029's world, joint Bayes .7677 / naive .4471 on its tests; a
+                                                   test every 5th episode, which trains nothing, so 50,000 episodes = 40,000
+                                                   updates); drawn, as every curve here, by one test per 500 updates
+                                                   (td_log: the nearest; 2026-11-01), its legend value the last test; its
+                                                   Bayes accuracies stay out of the reference lines
   Data: main/DATA/experimental/esn_learnability/full_esn_entropy/<name>/log.jsonl (a test every 500 updates on 8,000
   test-state episodes; values in the legend: the latest test, as these runs have no fixed-episode evaluations).
-  The two entropy runs were continued to 50,000 updates (John 2026-10-28; the original trainings' length; finished
-  10-28 16:27 joint, 17:06 marginal) in full_esn_entropy/continued/<name>/, resumed from a copy of their ckpt_20000.pt
-  with Adam, the loss scaler and every RNG state, so the same run as an uninterrupted one; their log.jsonl holds every
-  test since update 0 and is read first. The control was not continued (10,000 updates).
-Not drawn: every start-state-0 run. John 2026-10-28 removed the two that were drawn: the joint ESN trained again from
-scratch for 50,000 updates with its start state fixed at 0 (joint_scratch_zero, run_variant.py --init scratch0; 0.620 on
-the fixed episodes) and the marginal ESN continued with start state 0 (marginal_zero; 0.446). Never drawn: the joint
-ESN's goal-loss start-state-0 continuation (orig_zero, 0.625 at 54,000), its joint-loss start-state-0 run (joint_zero,
-14,000 updates: the same as the joint-loss run, 0.642 vs 0.643), and the marginal ESN's control (dropped before it
-started).
+  The two entropy runs were continued to 50,000 updates (the original trainings' length) in
+  full_esn_entropy/continued/<name>/, resumed from a copy of their ckpt_20000.pt with Adam, the loss scaler and every RNG
+  state, so the same run as an uninterrupted one; their log.jsonl holds every test since update 0 and is read first. The
+  control was not continued (10,000 updates).
+Not drawn: every start-state-0 run: the joint ESN trained again from scratch for 50,000 updates with its start state fixed
+at 0 (joint_scratch_zero, run_variant.py --init scratch0; 0.620 on the fixed episodes) and the marginal ESN continued with
+start state 0 (marginal_zero; 0.446), the joint ESN's goal-loss start-state-0 continuation (orig_zero, 0.625 at 54,000),
+its joint-loss start-state-0 run (joint_zero, 14,000 updates: the same as the joint-loss run, 0.642 vs 0.643), and the
+marginal ESN's control (dropped before it started).
 Data, main/DATA/experimental/interaction_bounds/analyses/:
   overnight_joint_esn/    the 14,000-update runs (run_variant.py, eval_run.py), reference_eval[_zero].json
   joint_esn_extension/    the extension: runs/<name>/log.jsonl (every test since update 0), eval_<update>.json, DONE;
@@ -100,7 +99,7 @@ SANITY = os.path.join(ROOT, "main", "DATA", "sanity")
 AN = os.path.join(ROOT, "main", "DATA", "experimental", "interaction_bounds", "analyses")
 OV14, EXT = os.path.join(AN, "overnight_joint_esn"), os.path.join(AN, "joint_esn_extension")
 ENT = os.path.join(ROOT, "main", "DATA", "experimental", "esn_learnability", "full_esn_entropy")
-TD = os.path.join(ROOT, "main", "DATA", "experimental", "training_dynamics")   # train_training_dynamics.py (another session)
+TD = os.path.join(ROOT, "main", "DATA", "experimental", "training_dynamics")   # train_training_dynamics.py
 CHECKPOINT_EVERY = 500                                    # the original runs' test cadence, in episodes
 C_TR, C_EC, C_JE, C_JL = "#1f77b4", "#ff7f0e", "#7b3294", "#1b9e77"   # Trained, ESN (as Figure 1), joint ESN, joint loss
 C_MB = "#a6611a"                                                               # marginal ESN, both latents' loss
@@ -138,10 +137,9 @@ def run_dir(name):
 
 
 def td_log(d, every_n=500):
-    """a training_dynamics run as continuation() returns a log, tested as every other curve here (John 2026-11-01: the
-    same test sampling in one figure): of its tests (every 5th episode, which trains nothing) the one nearest each
-    multiple of `every_n` updates (within 4), with the updates before it, its accuracy and Bayes's on the same batch;
-    and the run's last write"""
+    """a training_dynamics run as continuation() returns a log, tested as every other curve here: of its tests (every
+    5th episode, which trains nothing) the one nearest each multiple of `every_n` updates (within 4), with the updates
+    before it, its accuracy and Bayes's on the same batch; and the run's last write"""
     every = json.load(open(os.path.join(d, "run.json")))["cfg"]["checkpoint_every"]
     z = [np.load(f) for f in sorted(glob.glob(os.path.join(d, "test_*.npz")))]
     ep = np.concatenate([q["episode"] for q in z]).astype(int)

@@ -1,6 +1,4 @@
-"""Every step of the read-out drawn as an arch between its two time points, lifted by its signed delta (28 Oct 2026;
-John on the (E[r_g], E[r_c], delta) cloud: "big diagonal steps are fine, our manifold should exist between points at 2
-timepoints. This should be able to close the loops?")
+"""Every step of the read-out drawn as an arch between its two time points, lifted by its signed delta
 -> main/REPLICATION/figure_bin/fig1c_step_arches.png
 
 A step from x_t to x_{t+1} (posterior means (E[r_g], E[r_c]), t = 1 .. 29) with change (dg, dc) has the signed delta
@@ -14,14 +12,14 @@ from below across (0, 9) - (9, 0). Data: the alias scan's 39 environments x N_PE
 numbers() (all 5,000 streams): the share of steps with |delta| > 2 and > 4.5 cells (half the corner-to-corner
 span), the share of them that are +, and their mean length along their own diagonal.
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_fig1c_step_arches.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402

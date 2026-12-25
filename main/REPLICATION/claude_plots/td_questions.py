@@ -1,5 +1,4 @@
-"""The theory session's questions about learning (memory learning-dynamics-phases), answered from the training-dynamics
-recordings (John 11-01: "please go through everything you wanted to analyze"). Data: td_questions_data.py and
+"""Questions about learning, answered from the training-dynamics recordings. Data: td_questions_data.py and
 td_questions_frozen.py (main/DATA/experimental/training_dynamics/questions/), the per-checkpoint files of td_analysis.py
 for the cell maps, and the frozen series' summaries (ff_deep/d9_frozen).
 -> main/REPLICATION/figure_bin/
@@ -59,14 +58,14 @@ Findings (11-01, one seed per condition unless stated; the four other N = 100 wo
     ESN: counts ~.8 throughout, posteriors <= .25.
   9 Loss at T only: both versions stayed at chance (power .5 collapsed at update 1; power 1 at .10 to 22.6k): no answer.
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_questions.py"""
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/td_questions.py"""
 import os
 import sys
 import json
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import matplotlib.pyplot as plt                                                    # noqa: E402

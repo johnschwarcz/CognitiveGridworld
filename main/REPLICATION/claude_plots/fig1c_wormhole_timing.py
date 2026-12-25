@@ -1,10 +1,4 @@
-"""When entanglement comes around the moves and the wormholes, and what the factorized agents do instead (29 Oct 2026;
-John: "if the entanglement peaks right before entering a wormhole that could mean there is just a delay between network
-and bayes. Maybe we could visualize wormhole particle traversal colored by entanglement with a shift, or a better way of
-seeing this. Can we also see a cross correlation of entanglement and coupling (angle) and crossing probability. Also
-wrong esn answers being adjacent could mean that the esn SHOULD have used the wormhole, aka coupled crossing, but
-instead did an uncoupled crossing. That is evidence that wormhole are important. For the Naive evidence all adjacent
-corners touch.")
+"""When entanglement comes around the moves and the wormholes, and what the factorized agents do instead
 -> main/REPLICATION/figure_bin/fig1c_wormhole_timing.png
 
 Data: the alias scan (39 environments x 5,000 streams x 30 steps). Entanglement: log10 rev_t (the update into step t)
@@ -60,7 +54,7 @@ Measured 29 Oct:
   (ESN) have such a flip (24% / 13% within streams where the Optimal crossed). Most come from the split state the
   factorized agents cannot hold, not from a missed crossing.
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/fig1c_wormhole_timing.py"""
 import os
 import sys
@@ -68,7 +62,7 @@ import warnings
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402

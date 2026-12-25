@@ -1,16 +1,16 @@
 """The width-10K ESN at batch 8,000 (echo_N10000_b8k, joint_echo_N10000_b8k; lean, seed 20261029, started 11-06/07) against its
-batch-2,000 counterparts (the paper's Echo N = 10k, sanity_default_reps/reservoir_ctx_2_10000N_rep0; joint_echo_N10000), John
-2026-11-08. Columns: marginal output, joint output with goal supervision. Top: against training updates (the figures' x-axis);
-bottom: against training episodes seen (updates x batch), where batch 8,000 gets four times the data per update. Gap to joint
-Bayes on log axes, as plot_matched_params_joint.py. Test data per point: batch 8,000 and the joint batch 2,000, the first 5 tests
-of each 500-update block (40,000 and 10,000 episodes); the paper's marginal run, its single test (2,000).
+batch-2,000 counterparts (the paper's Echo N = 10k, sanity_default_reps/reservoir_ctx_2_10000N_rep0; joint_echo_N10000). Columns:
+marginal output, joint output with goal supervision. Top: against training updates (the figures' x-axis); bottom: against
+training episodes seen (updates x batch), where batch 8,000 gets four times the data per update. Gap to joint Bayes on log axes,
+as plot_matched_params_joint.py. Test data per point: batch 8,000 and the joint batch 2,000, the first 5 tests of each 500-update
+block (40,000 and 10,000 episodes); the paper's marginal run, its single test (2,000).
 -> main/REPLICATION/figure_bin/compare_10k_batch.png"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402
 import compare_matched_params as cmp                                              # noqa: E402

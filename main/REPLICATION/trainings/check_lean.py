@@ -1,13 +1,13 @@
-"""The lean path of train_training_dynamics.py against the ordinary one (John 2026-11-04: only optimizations that keep a fair
-comparison). Each case trains the same network from the same seed twice, in separate processes, ordinary and lean, and asserts
-that every test's accuracy at every step, Bayes's accuracies, the final weights and the final Adam and scaler state are
-bit-identical; that every lean training episode has cleared what it no longer computes; and that a lean run leaves what the
-figures read (ckpt_ep00000_net.pth, DONE, run.json's lean flag). Cases: marginal output; goal and joint loss; whole batches (trained LSTM, frozen
-LSTM) and micro-batches (even and uneven slices, frozen LSTM). In every micro-batch joint-loss run the target of each slice is
-checked against that slice's Bayes goal marginal: a slicing bug in shared code hits both arms, so the comparison alone cannot
+"""The lean path of train_training_dynamics.py against the ordinary one (only optimizations that keep a fair comparison). Each
+case trains the same network from the same seed twice, in separate processes, ordinary and lean, and asserts that every test's
+accuracy at every step, Bayes's accuracies, the final weights and the final Adam and scaler state are bit-identical; that every
+lean training episode has cleared what it no longer computes; and that a lean run leaves what the figures read
+(ckpt_ep00000_net.pth, DONE, run.json's lean flag). Cases: marginal output; goal and joint loss; whole batches (trained LSTM,
+frozen LSTM) and micro-batches (even and uneven slices, frozen LSTM). In every micro-batch joint-loss run the target of each slice
+is checked against that slice's Bayes goal marginal: a slicing bug in shared code hits both arms, so the comparison alone cannot
 see it. Other bugs in code both paths share (gpu_belief, forward_compute, forward_pass_micro) are likewise invisible here.
 Small batches, a few minutes, no overflow steps. Rerun after any change to Lean or LeanRecorder.
-    MPLBACKEND=Agg CUDA_VISIBLE_DEVICES=<gpu> /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/trainings/check_lean.py"""
+    MPLBACKEND=Agg CUDA_VISIBLE_DEVICES=<gpu> python main/REPLICATION/trainings/check_lean.py"""
 import glob
 import importlib.util
 import json
@@ -20,7 +20,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 EPISODES, SEED, BATCH = 47, 20261029, 512
 CASES = (("echo_N200", {}), ("joint_trained_N100", {}), ("joint_trained_N100_jl", {}),
          ("joint_echo_N500", dict(hid_dim=200)), ("joint_echo_N500_jl", dict(hid_dim=200)),

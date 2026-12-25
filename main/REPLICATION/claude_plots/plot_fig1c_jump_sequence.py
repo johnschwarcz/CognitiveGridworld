@@ -1,5 +1,5 @@
-"""What happens around a jump, inside the networks (27 Oct 2026; John's hypothesis: splits are passages through extra
-dimensions, entanglement-induced) -> main/REPLICATION/figure_bin/fig1c_jump_sequence.png
+"""What happens around a jump, inside the networks (the hypothesis: splits are passages through extra dimensions,
+entanglement-induced) -> main/REPLICATION/figure_bin/fig1c_jump_sequence.png
 
 Data: figdata/round7_jumps/scan_jumps.npz and decoding_rf_controls.npz (claude_plots/fig1c_scan_jumps.py, from the
 replays fig1c_scan_hidden.py and fig1c_scan_credit.py of the alias scan: 39 environments x 100 cells x 50 streams).
@@ -25,13 +25,13 @@ replays fig1c_scan_hidden.py and fig1c_scan_credit.py of the alias scan: 39 envi
        posterior means (cells, left axis) and between their hidden states' output-null parts (right axis), median over
        pairs, Trained RNN
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/plot_fig1c_jump_sequence.py"""
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/plot_fig1c_jump_sequence.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION")]
 import matplotlib.pyplot as plt                                                   # noqa: E402
 

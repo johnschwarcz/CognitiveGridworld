@@ -1,5 +1,4 @@
-"""Generation vs classification with everything else matched (John 11-11 23:00: "run the classifier with the shared channel
-thing"; "the classifier gets stuck more often ... we need a solution").
+"""Generation vs classification with everything else matched.
 
 trainings/train_bayes_generator.py, |S| 500, d_E 30, batch 10,000, lr 1e-3, reg_loss, the true values of both variables,
 embeddings learned from scratch with the same start; 10,000 novel episodes per test. Learners:
@@ -12,7 +11,7 @@ embeddings learned from scratch with the same start; 10,000 novel episodes per t
 a: novel goal accuracy (Generator: exact Bayes with its likelihood; classifier: its own read-out); b: at the last test,
 how well each channel's learned code copies the true one (linear R^2 of the best slot), one dot per channel and seed.
 
-RESULT 11-12 00:10 (2 seeds each):
+RESULT 11-12 (2 seeds each):
     Generator, shared            .65 at 750-1,000 batches, .70 at 3,000; all 5 channels R^2 .99, one frame
     Generator, shared, default   seed 1 as fast (.67 at 1,000), seed 0 never leaves chance
     Generator, per channel       stuck at .23 from 750 to 3,000 batches: 2 of 5 channels R^2 .99, 3 never learned

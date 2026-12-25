@@ -1,5 +1,4 @@
-"""What the Generator knows vs what the Classifier does (John 11-11 23:00: "Is it possible that understanding this would
-reveal a dramatic shortcut to generator training?").
+"""What the Generator knows vs what the Classifier does.
 
 Fig 13's networks (train_cluster_runs.py, |S| 500, batch 10,000, lr 1e-4, 60,000 iterations, 6 seeds each); every test =
 10,000 novel episodes (both variables held out). Per arm (thin = seeds, thick = mean +- SEM where every seed has a test):
@@ -7,7 +6,7 @@ Fig 13's networks (train_cluster_runs.py, |S| 500, batch 10,000, lr 1e-4, 60,000
     plugin   exact Bayes with the network's OWN Generator likelihood (what its generative model knows)
 a: oracle feedback, b: the RCC's own feedback.
 
-RESULT 11-11 23:15 (per seed, first test at >= .65 novel accuracy):
+RESULT 11-11 (per seed, first test at >= .65 novel accuracy):
     oracle, Generator route    plugin 1,250-1,750; its Classifier 9,750-11,000 (~7x later)
     oracle, Classifier route   Classifier 19,250-29,250 in 5 of 6 seeds (seed 2 never: .526); its Generator ~.13 throughout
                                (it trains on detached Z and cannot read the Classifier's relabeled code)

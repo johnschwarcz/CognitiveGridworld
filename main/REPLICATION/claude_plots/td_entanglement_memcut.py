@@ -1,13 +1,12 @@
-"""Per-particle-step memory use, every checkpoint (John 11-01: the entanglement figure at 20 percentiles): the update
-error weighted by Bayes's belief (the network's step-t increment applied to Bayes's belief at t-1, Jeffreys/2 against
-Bayes's belief at t, both variables averaged) of the intact network and of the network with its memory cut to the last
-step (td_entanglement_driver.py's rule: the cell rerun from its start state over input t only), stored per (probe,
-step) so any binning is free later.
+"""Per-particle-step memory use, every checkpoint (for the entanglement figure at 20 percentiles): the update error weighted by
+Bayes's belief (the network's step-t increment applied to Bayes's belief at t-1, Jeffreys/2 against Bayes's belief at t, both
+variables averaged) of the intact network and of the network with its memory cut to the last step (td_entanglement_driver.py's
+rule: the cell rerun from its start state over input t only), stored per (probe, step) so any binning is free later.
 -> data main/DATA/experimental/training_dynamics/analysis/ent_memcut_<run>.npz: episode (K,), err_int, err_cut1
    (K, n, T) float16 (step 1: the cut equals the intact run); with "var" first (audit 11-01: pair each variable's error
    with its own entanglement, no average over the variables before the split): ent_memcut_var_<run>.npz, (K, n, T, 2)
 Run from the repository root (GPU 0):
-    CUDA_VISIBLE_DEVICES=0 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_entanglement_memcut.py \\
+    CUDA_VISIBLE_DEVICES=0 python main/REPLICATION/claude_plots/td_entanglement_memcut.py \\
         trained echo"""
 import os
 import sys
@@ -16,7 +15,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_entanglement_driver as dr                                               # noqa: E402

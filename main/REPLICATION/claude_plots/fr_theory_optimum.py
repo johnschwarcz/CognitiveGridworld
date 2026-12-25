@@ -1,7 +1,5 @@
 """fr_theory_optimum.png: is there a number of observables at which factorizing costs the most, and what sets it?
-John 11-11: "more observables quickly become intractable, but easy to simulate, meanwhile many observables are trivial (easy for
-bayes). I wonder if we could show the intractability (combinatorial explosion) vs triviality (reduction in trapping) to show
-that there is an optimum, and what it depends on."
+Intractability (a combinatorial explosion) against triviality (less trapping).
 
 For the project's generator (two distinct variables, test-set sampler) with R realizations per variable and d_o observables, at
 likelihood temperature lambda, per interaction set:
@@ -20,7 +18,7 @@ import numpy as np
 from scipy.special import logsumexp, xlogy
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")

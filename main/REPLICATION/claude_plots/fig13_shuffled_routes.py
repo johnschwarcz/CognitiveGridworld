@@ -1,17 +1,16 @@
 """Generator route vs Classifier route for the RCC's shared embeddings, with the channel order shuffled at the
 Classifier's input: the supplementary figure that follows the Generator-ablation figure (print size, 5.5 in wide).
 
-WHAT IT SHOWS (layout and encodings as John set them on 11-15, 07:50-08:30 FL)
+WHAT IT SHOWS
   Size  5.5 x 1.88 in (the print width; "wider" = shorter). (a) and (b) are equally wide (same training episodes per
-        inch, John: "panel b has the same training episode width as panel a").
+        inch).
   (a)   Goal accuracy at the final step (t = T = 30) of every seed on each test, against training episodes (linear,
         raw tests, no smoothing), from 0 to the cut. Blue = Generator route (the embeddings K, Q receive the
         Generator's gradient), red = Classifier route (they receive the Classifier's gradient); Generator drawn first
         and Classifier on top, both with alpha .55, so every red curve stays visible (CURVE_ORDER, CURVE_ALPHA).
         Dashed = Joint Bayes (the paper-wide cached bound, main/DATA/cache/bayes_bounds_ctx2_T30.npy), grey = chance
-        1/R (R from the run configs; the manuscript defines chance = 1/R). No Naive Bayes line (removed by John).
-        Untrained networks score .08-.11 and every network settles at ~.13 within the first tests, above the 1/R line;
-        the caption says so.
+        1/R (R from the run configs; the manuscript defines chance = 1/R). No Naive Bayes line. Untrained networks score
+        .08-.11 and every network settles at ~.13 within the first tests, above the 1/R line; the caption says so.
   End   Each seed's mean accuracy over its last END_N tests at or before the cut, one dot per seed, one column per route,
         packed by pack(): no overlap (centre spacing END_SPACING dots), each column at most 2 x END_HALF_W pt wide, a dot
         moved off its true height only where it does not fit beside the others (the largest move is printed and goes in
@@ -71,8 +70,7 @@ STATISTICS (one function, tests(); every p one-sided, direction fixed in advance
               smallest possible p with 13 pairs = 2^-13 = 1.2e-4.
   Fisher      exact test on the failing counts (one-sided; the two-sided p is printed too), only once the rule applies.
 
-NUMBERS  (printed by the script; this copy = the default cut,
-  rendered 2026-11-15 06:04 Florida time = 13:04 Israel time; runs still training)
+NUMBERS  (printed by the script; the default cut of 2026-11-15, runs still training)
   cut = 335,500 training episodes = the common length, set by Generator seed 12; 1,342-1,343 tests per run.
   Settings shared by all 26 runs: mode RL, batch 1,000, lr 1e-4 / 1e-4, readin_perm, R 10, d_o 5, C 2, T 30, |S| 500.
   Bounds Joint .7685, Naive .4455; chance 1/R = .100; test before training .081-.114; every run sits at .130 (mean of
@@ -110,7 +108,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 if not os.path.exists(os.path.join(ROOT, "main", "utils.py")):        # VS Code interactive may set __file__ = '/undefined'
-    ROOT = os.getcwd()      # the interactive window runs in the workspace folder (12-17: was the desktop's path)
+    ROOT = os.getcwd()      # the interactive window runs in the workspace folder
     HERE = os.path.join(ROOT, "main", "REPLICATION", "claude_plots")
 sys.path.insert(0, ROOT)
 sys.path.insert(0, HERE)
@@ -122,9 +120,9 @@ ROUTES = (("Generator", "rccpermb1k1m_lr4", ("rccpermb1kfin_lr4", "rccpermb1k700
                                              "rccpermb1k450_lr4"), "#2c7bb6"),
           ("Classifier", "rccclfpermb1k1m_lr4", ("rccclfpermb1kfin_lr4", "rccclfpermb1k700_lr4", "rccclfpermb1k643_lr4",
                                                  "rccclfpermb1k450_lr4"), "#d7191c"))
-# John 11-15 08:55 FL: the final length X (the episode at which Classifier seed 12 joined the other learned Classifier seeds;
-# set by the scratchpad watcher smallbatch/final_watch.py) caps the default cut once it exists; seeds 13-21
-# (rcc{,clf}permb1kfin_lr4, trained to X) are drawn with --seeds 22 once every one of them has reached X
+# the final length X (the episode at which Classifier seed 12 joined the other learned Classifier seeds) caps the default cut
+# once it exists; seeds 13-21 (rcc{,clf}permb1kfin_lr4, trained to X) are drawn with --seeds 22 once every one of them has
+# reached X
 FINAL_CUT = os.path.join(ROOT, "main", "DATA", "experimental", "cluster_runs", "final_cut.json")
 COL = {r[0]: r[3] for r in ROUTES}
 SEEDS = range(13)                 # the original seeds; --seeds N draws seeds 0..N-1
@@ -133,9 +131,9 @@ EVERY = 250                       # training episodes per test (checked against 
 RUN = 3                           # passed Naive: RUN consecutive tests above that test's Naive
 LEAVE, WIN = .2, 5                # left chance: trailing WIN-test mean >= LEAVE
 CURVE_ORDER = ("Generator", "Classifier")   # (a): drawing order, the last on top
-CURVE_ALPHA = {"Generator": .55, "Classifier": .55}  # John 11-15 08:35 FL: "have the red curves use the same alpha"
+CURVE_ALPHA = {"Generator": .55, "Classifier": .55}  # the same for both routes
 END_N = 5                         # End strip: mean of the last END_N tests at or before the cut
-END_DOT = 2.0                     # End strip: dot diameter (pt); John 11-15 17:10 FL: "make the end circles larger"
+END_DOT = 2.0                     # End strip: dot diameter (pt)
 END_SPACING = 1.1                 # End strip: centre spacing of neighbouring dots, in dot diameters
 END_HALF_W = 9.0                  # End strip: half-width of each route's column of dots (pt); moves < .01 at PH 1.25
 FAIL_X = 3                        # failing: at chance past FAIL_X x the slowest Generator-route crossing
@@ -453,11 +451,11 @@ def beeswarm(v, d):
 
 
 def pack(y, d, half_w):
-    """End strip (John 11-15: "add more jitter ... so it's easier to tell how many there are"): positions (x, y) in pt for
-    dots of centre spacing d whose true heights are y (pt), each as close to its true height as possible, |x| <= half_w,
-    no two closer than d. Candidates are tried by vertical shift first (0, then +-d/4, +-d/2, ...), then by distance from
-    the column's centre (half-dot steps, so rows interlock); dots are placed from the lowest value up. Each group of dots
-    that touch is centred sideways. Returns x, y (pt) and the largest vertical shift (pt)."""
+    """End strip: positions (x, y) in pt for dots of centre spacing d whose true heights are y (pt), each as close to its
+    true height as possible, |x| <= half_w, no two closer than d. Candidates are tried by vertical shift first (0, then
+    +-d/4, +-d/2, ...), then by distance from the column's centre (half-dot steps, so rows interlock); dots are placed
+    from the lowest value up. Each group of dots that touch is centred sideways. Returns x, y (pt) and the largest
+    vertical shift (pt)."""
     n = len(y)
     xs, ys = np.zeros(n), np.zeros(n)
     xc = np.arange(-np.floor(half_w / (d / 2)), np.floor(half_w / (d / 2)) + 1) * d / 2
@@ -519,14 +517,10 @@ def draw(S, N, out_dir, paper):
     BLUE, RED = COL["Generator"], COL["Classifier"]
 
     # layout in inches, left to right: margin, (a), gap, End strip, line names, (b)'s tick labels, (b), counts
-    # John 11-15 17:10 FL: "shrink the width of the figure": at the fixed 5.5 in print width this means taller panels
-    # (PH 1.00 -> 1.25 in; the type stays at print size)
-    # John 11-15 18:55 FL (seeing it in the manuscript): "remove some of the vertical white space, and tight the figure up a
-    # bit (horizontally) so it renders larger": drawn 4.6 in wide with tighter margins, so at \columnwidth (5.5 in) the
-    # whole figure prints 5.5 / 4.6 = 1.2x larger (7 / 8 pt type -> 8.4 / 9.6 pt)
+    # Drawn 4.6 in wide with tighter margins, so at \columnwidth (5.5 in) the whole figure prints 5.5 / 4.6 = 1.2x larger (7
+    # / 8 pt type -> 8.4 / 9.6 pt)
     W, BOT, PH, TOP = 4.6, .50, 1.20, .21
-    # John 11-15 17:20 FL: "try putting 'Joint' and 'Chance' above the lines so we can get a bit more space": the names
-    # sit above their lines at the left of the End strip, so the name column (LB .42 in) is gone
+    # the names sit above their lines at the left of the End strip, so the name column (LB .42 in) is gone
     L, PA, G1, SW, LB, GB, PB, R = .37, 2.26, .05, .20, .05, .16, 1.65, .27
     XLAB_Y, LETTER_Y = .27, .45                       # baselines below the axes: x labels, then the panel letters
     H = BOT + PH + TOP
@@ -540,9 +534,8 @@ def draw(S, N, out_dir, paper):
     # End strip: each seed's mean over its last END_N tests, one column per route (x in pt across the strip); each
     # column is dodged (beeswarm), then the two columns are set side by side from their measured widths. The strip
     # widens (and (a) narrows by as much) when the columns need more than its default width.
-    # John 11-15 08:10 FL: "add more jitter to the end circles so it's easier to tell how many there are": no overlap,
-    # a visible gap between neighbouring dots (centre spacing END_SPACING x the dot), and the strip widens (taking the
-    # width from (a)) only as far as that needs.
+    # No overlap, a visible gap between neighbouring dots (centre spacing END_SPACING x the dot), and the strip widens
+    # (taking the width from (a)) only as far as that needs.
     MS, GAP_PT = END_DOT, 2.5                          # filled dot diameter, gap between the columns (pt)
     MO, EW = MS * 1.15, .5                             # open circle diameter and edge (runs that end before the cut)
     any_open = any(not s["full"] for r in S for s in S[r])
@@ -559,8 +552,8 @@ def draw(S, N, out_dir, paper):
     (_, _, oG, _), (_, _, oC, _) = cols
     need = (oG.max() - oG.min()) + GAP_PT + (oC.max() - oC.min()) + D
     SW = max(SW, (need + 2) / 72)
-    # John 11-15 08:30 FL: "make sure panel b has the same training episode width as panel a": (a) and (b) share the
-    # width left after the margins, the End strip and the name column, so one training episode spans the same length
+    # (a) and (b) share the width left after the margins, the End strip and the name column, so one training episode
+    # spans the same length
     PA = PB = (W - L - G1 - SW - LB - GB - R) / 2
     if PA < 1.5:
         raise ValueError(f"End strip needs {need:.1f} pt: (a) and (b) would shrink to {PA:.2f} in")
@@ -573,8 +566,7 @@ def draw(S, N, out_dir, paper):
     axs = fig.add_axes([x_s / W, BOT / H, SW / W, PH / H], sharey=ax)
     bx = fig.add_axes([x_b / W, BOT / H, PB / W, PH / H])
 
-    # (a) every seed, raw tests. John 11-15 08:30 FL: "make the red curves always visible? Maybe have a slight alpha for
-    # the blue curves?": drawn in CURVE_ORDER (last on top) with CURVE_ALPHA per route
+    # (a) every seed, raw tests, drawn in CURVE_ORDER (last on top) with CURVE_ALPHA per route
     for route in CURVE_ORDER:
         for s in S[route]:
             ax.plot(s["ep"], s["net"], color=COL[route], lw=.5, alpha=CURVE_ALPHA[route], solid_joinstyle="round",
@@ -582,7 +574,7 @@ def draw(S, N, out_dir, paper):
     ax.set_ylim(lo, hi)
     ax.yaxis.set_major_locator(mt.MultipleLocator(.2))
     ax.set_ylabel("Accuracy")
-    ax.set_title("RCC Ablation experiment")           # John 11-15 19:05 FL (was "Goal accuracy at $t = T$")
+    ax.set_title("RCC Ablation experiment")
     for a_ in (ax, axs):
         a_.axhline(joint, color="k", ls=(0, (4, 2)), lw=.8, zorder=5)
         a_.axhline(chance, color=".55", lw=.7, zorder=1)
@@ -931,8 +923,8 @@ def main():
     cut = (common if final is None else min(common, final)) if a.cut is None else min(a.cut, longest)
     if a.cut is None and final is not None:
         print(f"final length X = {final:,} ({FINAL_CUT}); common length {common:,}; cut {cut:,}")
-    # John 11-15 09:55 FL ("capped at 600K ... getting more seeds to 600K"): once seeds 0-12 have all reached X, every new
-    # seed (13-40) whose BOTH routes have reached X joins the figure (complete pairs only, so the routes stay balanced)
+    # once seeds 0-12 have all reached X, every new seed (13-40) whose BOTH routes have reached X joins the figure
+    # (complete pairs only, so the routes stay balanced)
     if a.cut is None and final is not None and cut == final and not a.seeds:
         extra = []
         for k in range(SEEDS.stop, NEW_SEEDS_STOP):

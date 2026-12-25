@@ -1,7 +1,5 @@
 """Where in the read-out plane the particles move along a diagonal, step by step: the plane cut into tiles, each coloured
-by the mean covariance of the particles on it, with each agent's manifold drawn on top (28 Oct 2026; John on the lifted
-plane: "this visualization isnt coming out great, is there a simple way for us to visualize the manifold, with its tiles
-colored by the average covariance or slope, etc.")
+by the mean covariance of the particles on it, with each agent's manifold drawn on top
 -> main/REPLICATION/figure_bin/fig1c_cov_tiles.png
 
 Rows:
@@ -18,13 +16,13 @@ steps exceed it: the colour bar's arrows). Lines: the agent's manifold, its 100 
 50 streams) joined to their lattice neighbours. A tile per CELL (the cell's particles wherever they are) was tried
 first: it shows the early four-quadrant pattern but washes out the diagonals.
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/plot_fig1c_cov_tiles.py"""
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/plot_fig1c_cov_tiles.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402

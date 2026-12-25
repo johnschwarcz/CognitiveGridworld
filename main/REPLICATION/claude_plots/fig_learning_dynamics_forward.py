@@ -1,7 +1,7 @@
 """fig_learning_dynamics_forward.png: the paper's learning-dynamics figure (Fig. 13 of the submission, Fig. 15 of the
-11-08 draft) with the paper's FORWARD Factorization Regret (John 11-10: "Can you please show me the fixed version of
-Fig. 13"). A PNG twin, for looking at, of what supplementary_plotter2.py now writes as diagnostics_panel_early.svg:
-the same functions draw it (plot_diagnostics_early, mark_bounds, finalize_layout_early on diagnostics_runs()).
+11-08 draft) with the paper's FORWARD Factorization Regret. A PNG twin, for looking at, of what
+supplementary_plotter2.py now writes as diagnostics_panel_early.svg: the same functions draw it
+(plot_diagnostics_early, mark_bounds, finalize_layout_early on diagnostics_runs()).
 
 What was wrong: the submission's panels d-f printed each test's LOGGED LOGISTIC SLOPE of correctness at T on env.SII,
 labelled "r (Correlation)" (printed curve = the logs to 1e-4: fr_definition_check.py, panel e), and the 11-08 draft the
@@ -37,7 +37,7 @@ import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")

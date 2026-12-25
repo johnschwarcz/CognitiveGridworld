@@ -1,7 +1,5 @@
 """explain_interaction_decay.png: how the interaction decays with the delay between the two flipped bits, as one curve
-per agent (John 11-10, after the distribution versions of explain_interaction: "the trained network falls off at the
-tails too strongly. Do you think you have a better way to show this? Maybe we could stick to probability scaling but
-turn it into an animation through delay, with xlim +/- .3. But that sounds overcomplicated.").
+per agent.
 
 Measure: |Delta' - Delta| per value (fig_learn_interaction's |mixed difference|, nats) with bit i in o_30 and bit j in
 o_30 itself (delay 0: the 10 bit pairs, both orders) or in o_(30 - d), d = 1, ..., 29 (25 bit pairs): every delay at
@@ -18,7 +16,7 @@ RESULTS (11-10; median |Delta' - Delta|, nats; same step / delay 1 / 2 / 5 / 10 
   means (fig_learn_interaction's measure) same step / 1 / 5 / 29: Bayes .0383 / .0431 / .0431 / .0427, Trained RNN
   .0727 / .0469 / .0283 / .0213, ESN .1141 / .0133 / .0016 / .0000. The median is not moved by Bayes's heavy tails,
   so the Trained RNN's long-delay interaction is near Bayes's in the typical value, half of it in the mean.
-SIGNED (the drawn version since 11-10 ~16:15; mean amplification / suppression, nats, delay 0 / 1 / 5 / 10 / 29):
+SIGNED (the drawn version since 11-10; mean amplification / suppression, nats, delay 0 / 1 / 5 / 10 / 29):
   Joint Bayes   .017/.022  .018/.025  .018/.025  .018/.025  .018/.025   (flat; suppression a little larger)
   Trained RNN   .029/.043  .022/.025  .014/.014  .012/.013  .010/.011   (both decay to about half of Bayes's, then level)
   ESN           .051/.064  .006/.007  .0008/.0008  .0001/.0001  0/0  (both gone within ~5 steps)
@@ -30,7 +28,7 @@ import time
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
@@ -181,10 +179,8 @@ def boot(per_env, n=2000, seed=0):
 
 
 def figure_signed(Z, path=None):
-    """John 11-10: "I'm not a big fan of medians. Can we also split the positive (amplification) and negative
-    (suppression) modulation of the Delta? Or maybe you have a better idea of how to emphasize both effects?": with
-    s = sign(Delta)(Delta' - Delta) per value, the mean amplification E[max(s, 0)] (up) and the mean suppression
-    E[max(-s, 0)] (drawn down) at every delay, all at t = 30. The two add up to the mean |Delta' - Delta|
+    """With s = sign(Delta)(Delta' - Delta) per value, the mean amplification E[max(s, 0)] (up) and the mean
+    suppression E[max(-s, 0)] (drawn down) at every delay, all at t = 30. The two add up to the mean |Delta' - Delta|
     (fig_learn_interaction's measure); means over all values (no medians), bands 5-95% over resampled environments."""
     apply_fig_style()
     plt.rcParams.update({"mathtext.fontset": "cm", "axes.linewidth": .6})

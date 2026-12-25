@@ -1,6 +1,4 @@
-"""Do Generator-learned embeddings transfer to a FRESH reader faster than Classifier-learned ones? (John 11-11: "is there a
-light, low batch version of this test you could run quickly? ... Let's check the abstraction argument, we really need to
-find a benefit for transfer.")
+"""Do Generator-learned embeddings transfer to a FRESH reader faster than Classifier-learned ones?
 
 A fresh, small reader is trained on the embeddings of a Fig 13 60k network (oracle feedback: the true joint value is
 the target), at small batch on CPU. The embeddings give each environment its code Z (5 channels x 2 numbers, the model's
@@ -35,13 +33,13 @@ READERS = ("shared", "unshared", "lstm")
 MODES = ("frozen", "updated")
 TASKS = [(s, r, m, k) for r, (s, _), m, k in itertools.product(READERS, BASE, MODES, (0, 1))
          if not (s == "random" and m == "frozen")]                      # 3 readers x (2 frozen + 3 updated) x 2 seeds = 30
-# 11-11 15:50 causal controls (frozen), TASKS 30-37 (a first submission built TASKS over all 5 sources, which shifted the
+# 11-11 causal controls (frozen), TASKS 30-37 (a first submission built TASKS over all 5 sources, which shifted the
 # indices; it was cancelled within a minute, but its two LSTM tasks had already truncated lstm_gen_frozen_s0/s1.jsonl of
 # the running tasks 20-21: their first ~300 steps are lost, the rest intact after the file was cleaned of NUL bytes): the Classifier-route code with its slots put back ("clf_slots") or its slots and
 # each channel's frame put back ("clf_aligned"), Z-level transforms as in fresh_generator.py (perm of clf60k_lr4_s0)
 TASKS += [(s, r, "frozen", k) for r in ("shared", "unshared") for s in ("clf_slots", "clf_aligned") for k in (0, 1)]
-# 11-11 16:45 (John): (i) EXTRAPOLATION to a new channel: readers trained on channels 0-3 only (frozen embeddings), tested
-# with channels 0-3 and with channel 4 added (a reader that applies one evidence function to every channel can use it
+# 11-11: (i) EXTRAPOLATION to a new channel: readers trained on channels 0-3 only (frozen embeddings), tested with
+# channels 0-3 and with channel 4 added (a reader that applies one evidence function to every channel can use it
 # zero-shot); TASKS 38-61. (ii) PLASTICITY: embeddings updated while a fresh reader learns, with the network's own
 # Generator kept training on them ("updated_gen": the Generator's observation-prediction loss as an anchor) or at a
 # gentler embedding lr 1e-4 ("updated_slow"); TASKS 62-77.
@@ -50,46 +48,42 @@ TASKS += [(s, r, "frozen_ch4", k) for r in ("shared", "unshared", "lstm") for s 
           for k in (0, 1)]
 TASKS += [(s, r, m, k) for m in ("updated_gen", "updated_slow") for r in ("lstm", "shared") for s in ("gen", "clf")
           for k in (0, 1)]
-# 11-11 17:20 (John: "what about learning this correction?"): "shared_adapt" = a learnable linear map of the 10 code
-# numbers (initialized to the identity: no correction) in front of the shared evidence reader; it can represent the exact
-# slot + frame correction. All channels, and channels 0-3 with channel 4 added at test; TASKS 78-85.
+# 11-11: "shared_adapt" = a learnable linear map of the 10 code numbers (initialized to the identity: no correction) in
+# front of the shared evidence reader; it can represent the exact slot + frame correction. All channels, and channels
+# 0-3 with channel 4 added at test; TASKS 78-85.
 TASKS += [(s, "shared_adapt", m, k) for m in ("frozen", "frozen_ch4") for s in ("gen", "clf") for k in (0, 1)]
-# 11-11 17:45 (John: also "MLP maps, because maybe it is easy to learn but just needs nonlinearity", for every panel with
-# a hand correction): the shared reader with an MLP map, and the unshared reader with a linear or MLP map (fg.make_map:
-# identity at the start); all channels and the channel-4 test; TASKS 86-109
+# 11-11 (the correction may be easy to learn but need a nonlinearity; for every panel with a hand correction): the
+# shared reader with an MLP map, and the unshared reader with a linear or MLP map (fg.make_map: identity at the start);
+# all channels and the channel-4 test; TASKS 86-109
 TASKS += [(s, r, m, k) for r in ("shared_mlpmap", "unshared_adapt", "unshared_mlpmap") for m in ("frozen", "frozen_ch4")
           for s in ("gen", "clf") for k in (0, 1)]
-# 11-12 06:15 (John: the channel-4 test is what he means by new channels; "use the best classifier we can get as the
-# control"): the channel-4 test on every oracle-label net of Fig 13 (gen60k_lr4 / clf60k_lr4, seeds 0-5; the source
-# "<route>@<net>" names the net), reader seed 0: the shared reader as learned for both routes, plus the learned linear
-# and MLP maps for the Classifier route; TASKS 110-133.
+# 11-12 (new channels = the channel-4 test; the best Classifier available is the control): the channel-4 test on every
+# oracle-label net of Fig 13 (gen60k_lr4 / clf60k_lr4, seeds 0-5; the source "<route>@<net>" names the net), reader
+# seed 0: the shared reader as learned for both routes, plus the learned linear and MLP maps for the Classifier route;
+# TASKS 110-133.
 TASKS += [(f"gen@gen60k_lr4_s{n}", "shared", "frozen_ch4", 0) for n in range(6)]
 TASKS += [(f"clf@clf60k_lr4_s{n}", r, "frozen_ch4", 0) for n in range(6) for r in ("shared", "shared_adapt", "shared_mlpmap")]
 assert len(TASKS) == 134
-# 11-12 12:30 (John, leaving for ~12 h: "take full use of new compute"; idle cluster CPUs): the same channel-4 test on the
-# RCC-feedback nets of Fig 13 (rcc60k_lr4 = Generator route, rccclf60k_lr4 = Classifier route, the RCC's own answers as
-# labels, seeds 0-5); TASKS 134-157
+# 11-12 (on idle cluster CPUs): the same channel-4 test on the RCC-feedback nets of Fig 13 (rcc60k_lr4 = Generator
+# route, rccclf60k_lr4 = Classifier route, the RCC's own answers as labels, seeds 0-5); TASKS 134-157
 TASKS += [(f"gen@rcc60k_lr4_s{n}", "shared", "frozen_ch4", 0) for n in range(6)]
 TASKS += [(f"clf@rccclf60k_lr4_s{n}", r, "frozen_ch4", 0) for n in range(6) for r in ("shared", "shared_adapt", "shared_mlpmap")]
 assert len(TASKS) == 158
-# 11-13 01:50 (John: "when we trained with shuffled channels, did that rescue the classifier route?" ... "yes please run
-# it"): the channel-4 test on the nets trained with every episode's channels in a random order (readin_perm, oracle labels):
-# Classifier route seed 1 (learned: .66 / .67) with the reader as learned + the linear / MLP maps, seed 0 (stayed at chance)
-# as learned, Generator route seeds 0-1 as learned; lr 1e-4 (20k) and lr 1e-3 (10k) nets; TASKS 158-169.
+# 11-13: the channel-4 test on the nets trained with every episode's channels in a random order (readin_perm, oracle
+# labels): Classifier route seed 1 (learned: .66 / .67) with the reader as learned + the linear / MLP maps, seed 0 (stayed
+# at chance) as learned, Generator route seeds 0-1 as learned; lr 1e-4 (20k) and lr 1e-3 (10k) nets; TASKS 158-169.
 for _tag in ("20k_lr4", "10k_lr1e3"):
     TASKS += [(f"gen@genperm{_tag}_s{n}", "shared", "frozen_ch4", 0) for n in range(2)]
     TASKS += [(f"clf@clfperm{_tag}_s1", r, "frozen_ch4", 0) for r in ("shared", "shared_adapt", "shared_mlpmap")]
     TASKS += [(f"clf@clfperm{_tag}_s0", "shared", "frozen_ch4", 0)]
 assert len(TASKS) == 170
-# 11-13 02:00: the same test on the RCC-feedback Classifier-route nets continued to 120k (rccclf120k_lr4_s0-3: all 5
+# 11-13: the same test on the RCC-feedback Classifier-route nets continued to 120k (rccclf120k_lr4_s0-3: all 5
 # channels in use again, .70-.72): does the transfer failure fade with training? TASKS 170-181.
 TASKS += [(f"clf@rccclf120k_lr4_s{n}", r, "frozen_ch4", 0) for n in range(4) for r in ("shared", "shared_adapt", "shared_mlpmap")]
 assert len(TASKS) == 182
-# 11-13 02:10 (John: "if it learns the shared readin we can keep adding more and more observations to keep improving
-# performance? is there a cap, does it saturate?"): the reader trained on channels 0-1 only ("frozen_ch2"), tested with
-# channels 0-1, 0-2, 0-3 and 0-4 (three never-seen channels added one at a time; logs novel_k3 / novel_k4 / novel_k5).
-# Generator route as learned (gen60k_lr4_s0-5), Classifier route as learned and with the linear map (clf60k_lr4_s0-1);
-# TASKS 182-191.
+# 11-13: the reader trained on channels 0-1 only ("frozen_ch2"), tested with channels 0-1, 0-2, 0-3 and 0-4 (three
+# never-seen channels added one at a time; logs novel_k3 / novel_k4 / novel_k5). Generator route as learned
+# (gen60k_lr4_s0-5), Classifier route as learned and with the linear map (clf60k_lr4_s0-1); TASKS 182-191.
 TASKS += [(f"gen@gen60k_lr4_s{n}", "shared", "frozen_ch2", 0) for n in range(6)]
 TASKS += [(f"clf@clf60k_lr4_s{n}", r, "frozen_ch2", 0) for n in range(2) for r in ("shared", "shared_adapt")]
 assert len(TASKS) == 192
@@ -251,7 +245,7 @@ def main():
             env._test_flag = True
             nov = accuracy(env, reader, nt, train_ch)
             extra = dict(novel_all5=accuracy(env, reader, nt)) if mode == "frozen_ch4" else {}
-            if mode.startswith("frozen_ch") and mode != "frozen_ch4":    # every larger prefix of channels (11-13)
+            if mode.startswith("frozen_ch") and mode != "frozen_ch4":    # every larger prefix of channels
                 extra = {f"novel_k{j}": accuracy(env, reader, nt, tuple(range(j))) for j in range(len(train_ch) + 1, O + 1)}
             env._test_flag = False
             tr = accuracy(env, reader, nt, train_ch)
@@ -271,7 +265,7 @@ def main():
         loss.backward()
         opt.step()
         losses.append(loss.item())
-    if mode.startswith("updated"):                      # learned and true codes of a novel batch (11-11 19:00 controls)
+    if mode.startswith("updated"):                      # learned and true codes of a novel batch (11-11 controls)
         env.test_set = True
         env.run_generators()
         env.prep_model()

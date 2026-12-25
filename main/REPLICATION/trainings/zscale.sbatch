@@ -1,10 +1,9 @@
 #!/bin/bash
 # The Var(z) (zscale) cluster runs behind the paper's Fig. 24 (zscale_theory_fig.py). RECONSTRUCTED 2026-12-17, not
-# verbatim: the original ~/cgw_zscale/zscale.sbatch on the ELSC cluster was written in the Var(z) worktree (local branch
-# zscale-exp on a desktop that is no longer available) and was never committed. Rebuilt from that session's transcript:
-# its own description of the file, its #SBATCH lines as printed 2026-11-15, and the export lines of its template.
-# Task numbers are this repository's (train_bayes_generator.py's TASKS; the worktree's were 32 lower for 123-306, and its
-# 307-338 are 339-370 here). The array lists the 131 runs that ran; the others of 155-370 were cancelled or never run.
+# verbatim: the original file was never committed; its #SBATCH lines and export lines are as they were in 2026-11.
+# Task numbers are this repository's (train_bayes_generator.py's TASKS; in the original's list they were 32 lower for
+# 123-306, and its 307-338 are 339-370 here). The array lists the 131 runs that ran; the others of 155-370 were cancelled
+# or never run.
 # Each run: --label joint, 8,000 episodes, batch 10k; seeds and numbers need not match the originals exactly.
 #SBATCH --job-name=cgw-zscale
 #SBATCH --partition=elscn.q

@@ -1,10 +1,9 @@
 """Does the network LEARN on entangled steps? Does the realized weight change between checkpoints draw on the steps of
 each entanglement fifth more than their share of the loss, beyond what naive's difficulty there predicts, and when?
-(workflow topic "entangled_learning"; CPU only, no training; revised 11-01 after an independent verification: a
-difficulty-matched control, all 114 checkpoints, SEs of the plotted difference, timing intervals, timeline export;
-revised 11-02 after a second verification: results under every matching, the early oscillation, absolute sizes, figure
-labels, synthesis export; corrected 11-02 after a third: the oscillation's example windows, the 9,600-15,200 decrease, a
-synthesis note per row, centred-window ties)
+(CPU only, no training; revised 11-01 after an independent check: a difficulty-matched control, all 114 checkpoints, SEs
+of the plotted difference, timing intervals, timeline export; revised 11-02 after a second verification: results under
+every matching, the early oscillation, absolute sizes, figure labels, synthesis export; corrected 11-02 after a third:
+the oscillation's example windows, the 9,600-15,200 decrease, a synthesis note per row, centred-window ties)
 
 ANSWER (seed-20261029 runs, 3,000 training-distribution episodes, 0-40k training episodes; numbers below):
   The entanglement fifths are confounded with naive's difficulty: naive's loss per item and value rises 2.1x from the
@@ -160,15 +159,15 @@ CHECKS ("check trained 100", every pair, numbers):
   * hand LSTM vs nn.LSTM max |du| 4.8e-6; forward-mode directional derivative along dW vs autograd: relative 5.2e-9 (the
     W_hh and read-out parts equal to all printed digits), along g itself vs |g|^2: 2.1e-8; central differences along
     dW: -461.17 (eps 1e-2), -463.95 (eps 1e-3) vs -464.39; at every pair the forward-mode first-order term on G equals
-    autograd's <g, dW> to 6 digits. The verifier reproduced the per-item losses with nn.LSTM and the training code's
-    DKL_sym (max |diff| 2e-5) and every window share from the caches.
+    autograd's <g, dW> to 6 digits. The independent check reproduced the per-item losses with nn.LSTM and the training
+    code's DKL_sym (max |diff| 2e-5) and every window share from the caches.
   * Sampling (checks e, the plotted excesses of every fifth and window): the main set alone vs the gradient set alone
     differ by at most .049 raw / .040 matched (trained) and .069 / .105 (ESN, matched at 15,200-24,800, a window with
     little learning; G alone has ~1.7x the SE); the training episodes vs the probes by at most .038 / .047 (trained)
     and .050 / .053 (ESN). The realized shares (not plotted) differ by at most .051 / .050 (|M - G| to 9,600; .073 in
     the ESN's last two windows) and .038 / .042 (training vs probes). The trained 6,400-9,600 raw surplus, all
-    estimates: M + G +.019 (SE .007), M +.031, G -.005, probes +.019 (.005), and the verifier's 3,000 fresh episodes
-    (seed 777, independent code) +.027 (.005): 4 of 5 positive.
+    estimates: M + G +.019 (SE .007), M +.031, G -.005, probes +.019 (.005), and the independent check's 3,000 fresh
+    episodes (seed 777, independent code) +.027 (.005): 4 of 5 positive.
   * Half-set gradients: cos(g^(1), g^(2)) median .45 (trained; -.26 to .92, 3 of 37 pairs below .2) and .35 (ESN; -.13
     to .93, 11 of 37 below .2): the population gradient is weak against the 500-episode sampling noise at some
     checkpoints, which is why the GD share is pooled and masked.
@@ -274,9 +273,9 @@ item and value; B / (A - B)].
   1,600-4,000: naive's loss +.026 (.007), 5 / 20 strata +.022 / +.027, FR +.030, Bayes's entropy -.100 (.009), naive's
   loss x entropy -.007 (.007). (FR = KL(Bayes || naive) since 11-10; with the symmetric FR +.007 and +.034; the ESN's
   FR variant is within .022 of naive's loss in every window, largest at 15,200-24,800: +.028 against +.006.)
-  Ceiling reference (the verifier's): the q5 share of the loss ABOVE naive's level at the window's start vs the realized
-  q5 share: 80-9,600 .135 vs .148, 160-320 .143 vs .136, 1,600-9,600 .135 vs .171, 4,000-6,400 .104 vs .164 (for the
-  trained RNN the loss is below naive's on every fifth from ~1k, so this reference is empty).
+  Ceiling reference (the independent check's): the q5 share of the loss ABOVE naive's level at the window's start vs the
+  realized q5 share: 80-9,600 .135 vs .148, 160-320 .143 vs .136, 1,600-9,600 .135 vs .171, 4,000-6,400 .104 vs .164
+  (for the trained RNN the loss is below naive's on every fifth from ~1k, so this reference is empty).
   Loss per item and value: 10.4k .136 (q1) - .243 (q5) (1.79), 40k .128 - .222 (1.74), naive .1165 - .2458 (2.11);
   matched fifths at 40k .171 / .169 / .167 / .169 / .173. q5 loss share raw .202 -> .227 (880) -> .256 (10.4k) -> .257
   (40k) toward naive's .275; matched .204 -> .208 (880) -> .201 (40k).
@@ -385,7 +384,7 @@ check, c four shares of the most entangled fifth, d every matching, e sampling c
 (CPU; pairs 32-94 s each, losses ~20 s per checkpoint, profiles ~2 min, probe cache ~25 s per run; jobs stop after
 --minutes and resume):
     export CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2
-    PY=/home/johns/anaconda3/envs/eureka/bin/python; S=main/REPLICATION/claude_plots/td_tt_entangled_learning.py
+    PY=python; S=main/REPLICATION/claude_plots/td_tt_entangled_learning.py
     $PY $S episodes; $PY $S check trained 100
     $PY $S data trained --minutes 7     (repeat until done; then echo)
     $PY $S losses trained echo --minutes 8; $PY $S profile trained 0 4 15 19 23 31 36 (and echo)
@@ -402,7 +401,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_analysis as td                                                          # noqa: E402

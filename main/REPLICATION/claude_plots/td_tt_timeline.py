@@ -1,8 +1,7 @@
-"""When does each end-of-training signature form? A synthesis of the five through-training analyses (John 11-01,
-away: "go over our existing plots ... further 'through training' analyses ... wormholes, jumps, couplings, splitting,
-unfolding, learning on entangled steps, exploration of latent space"). Every topic module (td_tt_jumps, td_tt_wormholes,
-td_tt_splitting, td_tt_latent, td_tt_entangled_learning) exports its timing measures with the shared conventions of
-td_tt_gap (command `synthesis`, which also stores every resampled curve); this script only reads those exports.
+"""When does each end-of-training signature form? A synthesis of the five through-training analyses. Every topic module
+(td_tt_jumps, td_tt_wormholes, td_tt_splitting, td_tt_latent, td_tt_entangled_learning) exports its timing measures with
+the shared conventions of td_tt_gap (command `synthesis`, which also stores every resampled curve); this script only
+reads those exports.
 -> main/REPLICATION/figure_bin/td_tt_timeline.png   figure()
    numbers()   every number below
 
@@ -88,7 +87,7 @@ which cross at the same time. Interpretation (not tested here): on the additive 
 splits are what remains between ~80% and 100% of Bayes's accuracy (on a log scale, from ~70%).
 
 Run from the repository root (CPU, about a minute):
-    MPLBACKEND=Agg PYTHONDONTWRITEBYTECODE=1 /home/johns/anaconda3/envs/eureka/bin/python \\
+    MPLBACKEND=Agg PYTHONDONTWRITEBYTECODE=1 python \\
         main/REPLICATION/claude_plots/td_tt_timeline.py [numbers figure]"""
 import os
 import sys
@@ -96,7 +95,7 @@ import warnings
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402

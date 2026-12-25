@@ -1,13 +1,12 @@
-"""Memory cuts with donor states through training (John 11-02: "How does the network get to the correct answer before
-learning optimal bayes dynamics?"; approved experiment (1) of the three inference-time causal tests on the stored
-checkpoints; no new trainings). Revised 11-02 after three adversarial checks (all FIXABLE; the third on wording and
-figure text only). First: the wrong-cell cut is read as a ceiling, not as reliance; new controls (shuffled own
-histories, belief-matched and flat-belief donors from generated episodes, averaged states, random-donor seeds and
-schemes); coupling row by row; need onsets with their level bound; the uncut build-up; the network-defined revisions.
-Second: the belief-matched swap is set against its matched null (Bayes swapped with donors matched on ITS OWN marginals
-from the same pools: bayes_bm_null), not against Bayes under the network's donors; the network's residual is resolved
-above that null at 960-3,000, so re-evaluation from raw history is 'not the main route' instead of FAILED; the restart's
-small extra cost at 480, 720 and 880 (read as a lower bound on a restart penalty) and the larger cost of a consistent
+"""Memory cuts with donor states through training (experiment (1) of the three inference-time causal tests on the stored
+checkpoints; no new trainings). Revised 11-02 after three independent checks (the third on wording and figure text
+only). First: the wrong-cell cut is read as a ceiling, not as reliance; new controls (shuffled own histories,
+belief-matched and flat-belief donors from generated episodes, averaged states, random-donor seeds and schemes);
+coupling row by row; need onsets with their level bound; the uncut build-up; the network-defined revisions. Second: the
+belief-matched swap is set against its matched null (Bayes swapped with donors matched on ITS OWN marginals from the
+same pools: bayes_bm_null), not against Bayes under the network's donors; the network's residual is resolved above that
+null at 960-3,000, so re-evaluation from raw history is 'not the main route' instead of FAILED; the restart's small
+extra cost at 480, 720 and 880 (read as a lower bound on a restart penalty) and the larger cost of a consistent
 wrong-cell state are reported; step types in additive units; no ordering of overlapping intervals; both figures cut to
 the panels whose results survived (5 each; the rest is below).
 -> main/REPLICATION/figure_bin/td_tt_memcuts.png         figure_answers(): the answers under the restart, uncut,
@@ -437,18 +436,18 @@ CHECKS (checks.json; controls/checks.json)
   the second check's own LSTM and float64 Bayes reproduced all 22 control conditions at 6 checkpoints (0 of 20,000
   answers differ each).
 
-COST (GPU 0 shared with other sessions' jobs at ~100% utilisation): harvest 194 s per checkpoint with 3 workers
-  (forward 117 s for 3 sources x 3 windows; <= 434 MB per process); 56 checkpoints in ~62 min; 'where' pass 18
-  checkpoints in ~10 min; Bayes caches ~4 min. Controls: 2 workers, 70 min wall (16 full checkpoints at 162-441 s of
-  forward each, 162 s with no second worker; 30 light ones at 26-131 s), 2.1 h of forward time in all, <= 1.84 GB per
-  process; Bayes controls 42 s; matched null 263 s (CPU, 2 threads); ctl_checks 53 s; numbers ~30 s; figures ~1 min.
+COST (GPU 0 shared with other jobs at ~100% utilisation): harvest 194 s per checkpoint with 3 workers (forward 117 s
+  for 3 sources x 3 windows; <= 434 MB per process); 56 checkpoints in ~62 min; 'where' pass 18 checkpoints in ~10
+  min; Bayes caches ~4 min. Controls: 2 workers, 70 min wall (16 full checkpoints at 162-441 s of forward each, 162 s
+  with no second worker; 30 light ones at 26-131 s), 2.1 h of forward time in all, <= 1.84 GB per process; Bayes
+  controls 42 s; matched null 263 s (CPU, 2 threads); ctl_checks 53 s; numbers ~30 s; figures ~1 min.
 
 Run from the repository root (CUDA_VISIBLE_DEVICES=0; 2 threads; check the load average first):
     CUDA_VISIBLE_DEVICES=0 PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 \\
-        /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_memcuts.py harvest 3
+        python main/REPLICATION/claude_plots/td_tt_memcuts.py harvest 3
     (then 'where 3' for the competitor pass; 'bayes_ctl', 'controls 2' and 'bm_null' for the controls; 'checks',
     'ctl_checks', 'numbers', 'figure'; 'one <run> <raw episode>' / 'ctl_one <run> <raw episode>' redo one checkpoint;
-    workers log to the session scratchpad tt_tmp/memcuts and tt_tmp/fix_memory_cuts)"""
+    workers log to TMP and TMP_FIX)"""
 import os
 import sys
 import json
@@ -459,7 +458,7 @@ import numpy as np
 from scipy.special import logsumexp
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402
@@ -471,7 +470,7 @@ TMP = ("/tmp/claude-1002/-home-johns-Desktop-CognitiveGridworld/7af6b091-54ff-45
        "memcuts")
 TMP_FIX = ("/tmp/claude-1002/-home-johns-Desktop-CognitiveGridworld/7af6b091-54ff-45a0-b4dd-ef0a3bc9c778/scratchpad/tt_tmp/"
            "fix_memory_cuts")                                 # the controls' worker logs and claims
-PY = os.environ.get("CGW_PY", sys.executable)   # 12-17: was the desktop's conda python
+PY = os.environ.get("CGW_PY", sys.executable)
 T, R, NV = 30, 10, 2
 NE, PER_ENV = gap.N_ENV, gap.PER_ENV
 NB = gap.N_BOOT
@@ -989,7 +988,7 @@ def where_harvest(nw=3):
 
 
 # ═══════════════════════════════════════════════════════════════════
-# Controls (added 11-02 after the adversarial check): donor-scheme seeds, averaged states, and the beyond-belief tests
+# Controls (added 11-02 after the independent check): donor-scheme seeds, averaged states, and the beyond-belief tests
 # (shuffled own history, belief-matched and flat-belief donors from generated same-environment episodes); w = 5
 # ═══════════════════════════════════════════════════════════════════
 
@@ -2598,7 +2597,7 @@ def bm_quartile_residual(k):
 
 
 def numbers_check2():
-    """the numbers added after the second check (11-02): the belief-matched swap against its matched null, by matching
+    """the numbers added after the second check: the belief-matched swap against its matched null, by matching
     distance, and the families; the restart minus the content-free states at every control checkpoint; the step types
     in additive units; the same-cell q5 crossings against the accuracy c50; the random cell's levels by scheme"""
     Dc = load_ctl()

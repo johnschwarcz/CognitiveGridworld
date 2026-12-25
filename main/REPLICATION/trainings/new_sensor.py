@@ -1,6 +1,5 @@
 """A new sensor: does learning its meaning by PREDICTING its observations beat learning it through CLASSIFICATION, with the
-channel treatment matched? (John 11-11: "a real meaningful difference ... should not depend on the specific architecture";
-"please run the new sensor-experiment")
+channel treatment matched?
 
 Start: the trained Generator-route network gen60k_lr4_s0 (Fig 13, oracle feedback, 60k episodes). Its channel 4 becomes a
 new sensor: the channel-4 slices of every variable's embeddings (all_K[:, 4], all_Q[:, 4]) are redrawn at random; the
@@ -99,7 +98,7 @@ def main():
     ap.add_argument("--reader-steps", type=int, default=20000)
     ap.add_argument("--test-every", type=int, default=250)
     ap.add_argument("--smoke", action="store_true")
-    ap.add_argument("--lr", type=float, default=1e-4)                # 11-11 19:40: 1e-3 diverged (loss rose); the 60k nets
+    ap.add_argument("--lr", type=float, default=1e-4)                # 11-11: 1e-3 diverged (loss rose); the 60k nets
     #                                                                 # trained their embeddings at 1e-4
     ap.add_argument("--init", choices=("random", "corrupt"), default="corrupt",
                     help="channel 4's slices redrawn at random, or a 50/50 mix of the trained slices and random ones")
@@ -135,7 +134,7 @@ def main():
         for X in (m.all_K, m.all_Q):
             x = torch.randn(X.shape[0], X.shape[2], device=X.device)
             x = x / x.norm(dim=-1, keepdim=True)
-            if a.init == "corrupt":                     # 11-11 19:45 (John: a faster proof of concept): start near the
+            if a.init == "corrupt":                     # 11-11 (a faster proof of concept): start near the
                 x = a.mix * X.data[:, NEW] + (1 - a.mix) * x    # basin, so the direction each objective takes shows fast
                 x = x / x.norm(dim=-1, keepdim=True)
             X.data[:, NEW] = x

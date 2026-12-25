@@ -1,7 +1,7 @@
-"""Variance explained by inference time WITHIN episodes, through training (John 11-01, audit of averaging order: "take
-the variance across timesteps, and then average over episodes"). td_analysis's pool_* "step share" is the variance of
-the probe-averaged trajectory across steps (average over episodes first): each episode's own movement over steps
-cancels, so x (i.i.d. observations) scores 0 at every checkpoint. This replaces it.
+"""Variance explained by inference time WITHIN episodes, through training (the variance across timesteps first, then the
+average over episodes). td_analysis's pool_* "step share" is the variance of the probe-averaged trajectory across steps
+(average over episodes first): each episode's own movement over steps cancels, so x (i.i.d. observations) scores 0 at
+every checkpoint. This replaces it.
 -> data main/DATA/experimental/training_dynamics/analysis/time_within_<run>.npz (every checkpoint; GPU 0, ~3 s each)
 
 For each signal s (rows as td_analysis pool_x / pool_u / pool_c: x, W_ih x and its gate blocks i, f, g, o; u, W_hh u_{t-1}
@@ -22,7 +22,7 @@ The per-episode version (episode mode -> time_episode_pr_<run>.npz): for each ep
 trajectory over its steps (eigenvalues of the steps x steps Gram; at most 29), then averaged over the episodes (the
 first 2,000 permuted probes: all 50 environments), for x, W_ih x, u, W_hh u_{t-1} (whole drives) and c.
 Run from the repository root (GPU 0):
-    CUDA_VISIBLE_DEVICES=0 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_time_within.py \\
+    CUDA_VISIBLE_DEVICES=0 python main/REPLICATION/claude_plots/td_time_within.py \\
         trained echo        (add "episode" first for the per-episode PR)"""
 import os
 import sys
@@ -32,7 +32,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_analysis as td                                                          # noqa: E402

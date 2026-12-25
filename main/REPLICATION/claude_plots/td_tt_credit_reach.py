@@ -1,5 +1,5 @@
-"""How far back does the learning signal reach, through training? (John 11-08: the per-lag credit analysis offered as
-"whether the memory horizon extends when credit at that lag appears".)
+"""How far back does the learning signal reach, through training? (does the memory horizon extend when credit at that
+lag appears?)
 -> main/DATA/experimental/training_dynamics/through_training/credit_reach/<run>_EEEEE.npz
    main/REPLICATION/figure_bin/td_tt_credit_reach.png   figure()
 Credit (gradflow_analysis's convention, recomputed from td_tt_chaos_ent.replay's states): the error at step t,
@@ -11,7 +11,7 @@ k = 0..15 steps; delta_k = its gradient on the gate pre-activations at step t - 
 then averaged), and the decay of log E_k over k.
 Probes: 40 per test environment (2,000 of analysis/probes.npz, seed SUB_SEED). Checkpoints: X_SEL.
 Run from the repository root (CPU):
-    /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_credit_reach.py harvest"""
+    python main/REPLICATION/claude_plots/td_tt_credit_reach.py harvest"""
 import os
 import sys
 import time
@@ -19,7 +19,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402

@@ -1,6 +1,5 @@
-"""Do the measures mark the grid's tears, or a particle's jump, without aligning on any detected event? (27 Oct 2026;
-John on the measures movies: "I want to see if unfolding is associated with any of these variables, or if any of these
-can identify 'wormholes'")
+"""Do the measures mark the grid's tears, or a particle's jump, without aligning on any detected event? (is unfolding
+associated with any of these variables, and can any of them identify 'wormholes'?)
 -> main/REPLICATION/figure_bin/fig1c_measures_jumps.png
 
 Panels (3 x 3, as the movie): one measure each (the Trained RNN's; the alias scan, 39 environments); curves over step t,
@@ -14,8 +13,8 @@ each the median over the environments of a Spearman correlation computed per env
                           mean percentile) and its length |X_j - X_i| (long: the grid torn or stretched across), within
                           rings (edges grouped by their outer cell's ring; the groups' correlations averaged, weighted
                           by size)
-Dotted: 0. Data: the alias scan's 39 environments x 5,000 streams (all 50 per cell; the data line at the top says so,
-John 10-28; the earlier 1,000-stream version's cache is measures_assoc.npz). Computed once into
+Dotted: 0. Data: the alias scan's 39 environments x 5,000 streams (all 50 per cell; the data line at the top says so;
+the earlier 1,000-stream version's cache is measures_assoc.npz). Computed once into
 main/DATA/experimental/fig1c_compression/figdata/round7_jumps/measures_assoc_ns50.npz (from
 plot_fig1c_measures_movie.data()); delete it to recompute.
 The factorization regret panel: plot_fig1c_measures_movie.fr_both, since 2026-11-10 the mean over the two variables
@@ -24,14 +23,14 @@ cache was recomputed that day (only its fr curves changed; the file of 28 Oct is
 measures_assoc_ns50_sym_superseded.npz). The older measures_assoc.npz (1,000 streams; no code builds it any more)
 still holds the symmetric FR's curves.
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_fig1c_measures_jumps.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402

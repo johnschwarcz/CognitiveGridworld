@@ -1,11 +1,10 @@
 """The training-dynamics pair (seed 20261029) at a large batch and a chosen learning rate for the first <episodes> episodes,
-checkpoints at every episode 0-10 and every test episode (5) to 100 (John 11-18: batch 80,000 at lr 1e-3, then "can we
-try lr .1 at batch 100K for 100 episodes?"). train_training_dynamics.main with TD_BATCH, TD_MICRO (slices, gradients
-accumulated), TD_GPU_BAYES, and classifier_LR overridden through NETS[net] (cfg ends with **NETS[net]).
+checkpoints at every episode 0-10 and every test episode (5) to 100. train_training_dynamics.main with TD_BATCH, TD_MICRO
+(slices, gradients accumulated), TD_GPU_BAYES, and classifier_LR overridden through NETS[net] (cfg ends with **NETS[net]).
 Usage: run_bigbatch.py <trained|echo> <gpu> <episodes> <subfolder> <batch> <micro> <lr>"""
 import os, sys
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__)))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__)))))))   # this checkout
 os.chdir(ROOT)
 net, gpu, episodes, sub, batch, micro, lr = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5], \
     sys.argv[6], float(sys.argv[7])

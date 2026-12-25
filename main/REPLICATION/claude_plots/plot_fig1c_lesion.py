@@ -18,7 +18,7 @@ V_it / (V_ce + V_it) of the cells' mean beliefs across the 10 environments (plot
 noise-corrected: at baseline the floor is about 6% of V_it); accuracy over time = the cells' mean belief at the true
 values, (b_t(r_g) + b_t(r_c)) / 2.
 Run from the repository root:
-    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_fig1c_lesion.py"""
 import os
 import sys
@@ -27,7 +27,7 @@ import json
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402
 from matplotlib.collections import LineCollection                                 # noqa: E402

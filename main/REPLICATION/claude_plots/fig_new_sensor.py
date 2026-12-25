@@ -1,14 +1,14 @@
-"""A new sensor, learned by predicting its observations or through classification (trainings/new_sensor.py; John 11-11).
-Channel 4 of the trained Generator-route network (gen60k_lr4_s0) is redrawn at random; only its embedding slices learn,
-through the network's own Generator (generative) or a channel-wise evidence reader (discriminative), both frozen and both
-reading every channel with one shared function; values = true labels (solid) or no labels (dashed: sampled from the Bayes
+"""A new sensor, learned by predicting its observations or through classification (trainings/new_sensor.py). Channel 4 of
+the trained Generator-route network (gen60k_lr4_s0) is redrawn at random; only its embedding slices learn, through the
+network's own Generator (generative) or a channel-wise evidence reader (discriminative), both frozen and both reading
+every channel with one shared function; values = true labels (solid) or no labels (dashed: sampled from the Bayes
 posterior given channels 0-3). a: how well the learned channel-4 code copies the true one (linear R^2); b: accuracy gained
 by adding channel 4 (each learner's own read-out: Bayes with the Generator's likelihood / the reader); 1,000 novel
 episodes per test (every 200 steps of 1,000), 2 seeds (thin), mean (thick).
 
-RESULT 11-11 20:00 (proof of concept, cluster 66669441; channel 4 starts as a 50/50 mix of its trained and random codes,
-lr 1e-4, 2,000 steps): every learner recovers the new sensor; code R^2 .53 -> .98-.99, accuracy gain +.04-.05 at the end;
-predicting the observations ~2x faster (R^2 at 400k episodes .92-.95 vs classification .79-.84). My prediction that
+RESULT 11-11 (proof of concept, cluster 66669441; channel 4 starts as a 50/50 mix of its trained and random codes, lr
+1e-4, 2,000 steps): every learner recovers the new sensor; code R^2 .53 -> .98-.99, accuracy gain +.04-.05 at the end;
+predicting the observations ~2x faster (R^2 at 400k episodes .92-.95 vs classification .79-.84). The prediction that
 classification without labels would learn to ignore the sensor was WRONG: a frozen reader cannot switch a channel off.
 
     python fig_new_sensor.py [--pull]
@@ -21,7 +21,7 @@ sys.path.insert(0, ROOT)
 from main.utils import fig_path, apply_fig_style
 
 LOGS = os.path.join(ROOT, "main", "DATA", "experimental", "new_sensor")
-SUFFIX = "_corrupt50"                 # 11-11 19:50 proof of concept: channel 4 starts as a 50/50 mix of trained and random codes
+SUFFIX = "_corrupt50"                 # 11-11 proof of concept: channel 4 starts as a 50/50 mix of trained and random codes
 LINES = (("generative", "true", "#08519c", "-", "predict its observations, true values"),
          ("generative", "none", "#08519c", (0, (4, 2)), "predict its observations, no labels"),
          ("discriminative", "true", "#a50f15", "-", "classification, true values"),

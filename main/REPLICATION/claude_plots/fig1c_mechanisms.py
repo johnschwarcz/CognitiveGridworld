@@ -2,7 +2,7 @@
 report_{1..5}_*.md), drawn from the figure data in main/DATA/experimental/fig1c_compression/figdata (README.md,
 round3/*README*, reeval/, round4b/README.md). From the repository root, in the eureka environment, on the CPU:
 
-    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \
+    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg python \
         main/REPLICATION/claude_plots/fig1c_mechanisms.py
     -> main/REPLICATION/figure_bin/fig1c_readout_merging.png    "Merging is in the readout, not the state"
        main/REPLICATION/figure_bin/fig1c_entanglement_steps.png "Entanglement, step by step"

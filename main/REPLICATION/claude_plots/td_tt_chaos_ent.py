@@ -1,8 +1,7 @@
-"""Expansion at entangled observations (John 11-02, on the growth of one flipped observation's impact, td_tt_chaos_sweep
-panel e / td_tt_flips: "we expect the dynamics the be converging on average, but chaotic during entangled observations.
-Did we check that detail?"). Every measure is split by the entanglement of the step's observation, at every stored
-checkpoint of the Trained RNN and the ESN, with the exact observers as references. Revised 11-02/03 after two
-independent checks (CORRECTIONS).
+"""Expansion at entangled observations (the growth of one flipped observation's impact, td_tt_chaos_sweep panel e /
+td_tt_flips: are the dynamics converging on average but chaotic during entangled observations?). Every measure is split
+by the entanglement of the step's observation, at every stored checkpoint of the Trained RNN and the ESN, with the exact
+observers as references. Revised 11-02/03 after two independent checks (CORRECTIONS).
 -> main/REPLICATION/figure_bin/td_tt_chaos_ent.png
 
 ANSWER (Trained RNN and ESN, all 114 checkpoints each; fifth 5 - fifth 1 = most - least entangled; [5-95%] over 1,000
@@ -79,7 +78,7 @@ DEFINITIONS
     observations), rerun the network from its intact state with the intact observations after; Delta_t = (u, c)_flipped
     - (u, c)_intact at t >= s; lag = t - s. One-step growth g_t = log ||Delta_t|| - log ||Delta_{t-1}|| at lags >= 1.
     A unit's value = the mean of g_t over its flips in a lag group: lag 1 (the step after the flip), lags 1-4 and 5-20
-    (John's short / long split), 21-29 (only the flips at steps 1-5 reach them) and all lags; P(g_t > 0) = the share of
+    (the short / long split), 21-29 (only the flips at steps 1-5 reach them) and all lags; P(g_t > 0) = the share of
     those flips with g_t > 0. Delta is propagated in difference form (dsig, dtanh: exact identities, no subtraction of
     nearly equal states), so it keeps fp32 relative precision however small it gets (CHECKS).
   (3) Growth of the belief difference: chi_t = d_H(intact, flipped marginal beliefs) per variable (Hilbert's metric:
@@ -267,10 +266,10 @@ episodes, ESN at 300, 2,100 and 49,995)
 
 CORRECTIONS (to the first version of 11-02, found by the first independent check)
   - "Not chaotic during entangled observations ... in any measure" overclaimed: the coordinate-free log rho(J_t) shows
-    John's pattern around passing naive (most entangled fifth > 0 while the average step contracts), and the update
-    measure (4) grows at entangled observations (exact Bayes too; the Trained RNN late). What holds is the narrower
-    statement: realised perturbations shrink on average at every entanglement level over lags 1-4, 5-20 and 21-29;
-    only the first step after a flip grows, transiently (ANSWER (3)).
+    the expected pattern around passing naive (most entangled fifth > 0 while the average step contracts), and the
+    update measure (4) grows at entangled observations (exact Bayes too; the Trained RNN late). What holds is the
+    narrower statement: realised perturbations shrink on average at every entanglement level over lags 1-4, 5-20 and
+    21-29; only the first step after a flip grows, transiently (ANSWER (3)).
   - The one-step stretch log sigma_max was called frame-free: it is free of a random frame, not of the coordinates. Its
     claims "entangled steps stretch less around passing naive", "> 0 from 2,320 on" and "ESN < 0" depend on the chart
     and are withdrawn; log rho replaces it as the headline and in the figure.
@@ -315,11 +314,11 @@ DATA
   per-environment sums, rebuilt when a checkpoint is added), cf/<run>_EEEEE.npz (Gk, Xk (1000, 30, 32)),
   cf/<run>_EEEEE_upd.npz (Uk (1000, 30, 32, 4 lag groups) sums, cnt), cf/<run>_EEEEE_lrho.npz (L (200, 30, 32)),
   cf/observers.npz, cf/observers_upd.npz, cf/observers_lrho.npz, checks.json, logs. 11 of the Trained RNN's
-  extension files (8,000-32,000 episodes) and the ESN's log rho counterfactuals were computed by a helper on GPU 0
-  with the same code.
+  extension files (8,000-32,000 episodes) and the ESN's log rho counterfactuals were computed on GPU 0 with the same
+  code.
 
 Run from the repository root (CUDA_VISIBLE_DEVICES=1; OMP/MKL/OPENBLAS_NUM_THREADS=2; PYTHONDONTWRITEBYTECODE=1):
-    /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_chaos_ent.py <command>
+    python main/REPLICATION/claude_plots/td_tt_chaos_ent.py <command>
     commands: harvest <run> [reverse], ext [reverse] (STOP file chaos_ent/STOP), observers, cf, cfupd,
     cflrho [reverse], checks, cf_check, figure, numbers (default)"""
 import os
@@ -333,7 +332,7 @@ from scipy.special import logsumexp
 from scipy.stats import rankdata
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402

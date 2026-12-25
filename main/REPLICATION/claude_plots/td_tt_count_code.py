@@ -1,6 +1,4 @@
-"""Is the count-decoding dip forgetting, or a change of code? (John 11-08: "I think the R^2 result is interesting because it
-implies compression (forgetting) is necessary for crossing Naive. This would be very cool if we can verify is not a
-trivial result of regularization or another decoder issues.")
+"""Is the count-decoding dip forgetting, or a change of code?
 td_summary d: ridge R^2 of the observation counts n_t decoded from u at step 30 (td_analysis.ridge_r2: standardized
 features, penalty c * tr(G) / D with c in 1e-4..1 chosen on 5 validation environments, fit on 25 environments, tested
 on the other 25) falls from .87 to .43 around passing naive (1,120 training episodes) and recovers to .90 in the
@@ -46,8 +44,8 @@ RESULTS 11-08 (u at step 30; R^2 "global" across environments, "within" per envi
   the ESN), while the state comes to carry environment-specific posteriors (naive's first, then Bayes's and the
   interaction part). Every trained run loses half of its shared code before passing naive; only N = 1000 rebuilds it.
 Run from the repository root:
-    /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_count_code.py harvest 1
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_count_code.py"""
+    python main/REPLICATION/claude_plots/td_tt_count_code.py harvest 1
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/td_tt_count_code.py"""
 import os
 import sys
 import time
@@ -55,7 +53,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402

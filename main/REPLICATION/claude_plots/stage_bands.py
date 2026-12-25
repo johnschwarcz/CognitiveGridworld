@@ -1,9 +1,8 @@
-"""The two behavioural stages drawn on every through-training panel (John 11-08: the shared stage bands proposed for the
-final figures). The spans are td_tt_timeline's half-way ranges of the two groups of behavioural families (the same
-constants as td_tt_mechanism.EARLY_SPAN / LATE_SPAN and fig_main_1): answers and the splitting of near beliefs reach
-half-way to Bayes at 774-1,575 training episodes, holding a split and the two variables moving together at
-2,747-11,103 (additive gap scale; td_tt_timeline RESULTS). Line plots get light shading behind the data; heat maps get a
-thin strip above the axes so that the map's colours are untouched."""
+"""The two behavioural stages drawn on every through-training panel. The spans are td_tt_timeline's half-way ranges of
+the two groups of behavioural families (the same constants as td_tt_mechanism.EARLY_SPAN / LATE_SPAN and fig_main_1):
+answers and the splitting of near beliefs reach half-way to Bayes at 774-1,575 training episodes, holding a split and
+the two variables moving together at 2,747-11,103 (additive gap scale; td_tt_timeline RESULTS). Line plots get light
+shading behind the data; heat maps get a thin strip above the axes so that the map's colours are untouched."""
 from matplotlib.patches import Rectangle
 
 SPANS = ((774, 1575), (2747, 11103))

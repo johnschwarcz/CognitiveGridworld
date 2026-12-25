@@ -1,7 +1,5 @@
 """Through-training heat maps: for every measure its RAW data (rows 1-2), its CROSS-CORRELATION with entanglement
-(rows 3-4) and with FR (rows 5-6), the Trained RNN and the ESN (John 11-09: "one row for trained, one row for ESN"; then
-"1 row be the raw data and another row be cross-corrs, but show raw and cross corrs for all columns", "bring back
-effective dim"; then "put the credit vs FR into fig_learn maps in a new row where we see everything vs FR").
+(rows 3-4) and with FR (rows 5-6), the Trained RNN and the ESN.
 -> main/REPLICATION/figure_bin/fig_learn_maps.png
 Columns (sources and definitions in their docstrings):
   a  state spectrum. Raw: lambda_k / Sigma lambda of u_t's PCA per step (mean over steps), white: its participation
@@ -24,9 +22,9 @@ Columns (sources and definitions in their docstrings):
      drifts slowly within one, autocorrelation .94 at 1 step, so a within-episode z-score would remove most of it);
      a: band share at t vs FR_t; b: the credit share an error at t sends k steps back vs FR at the landing step t - k;
      c-i: the measure at t + tau vs FR_t.
-Colour (John 11-09): raw, every panel on its own scale (its 1st-99th percentile); cross-correlations, one scale for all
-panels (-.2 to .2, John 11-09: the credit-by-lag correlations, |r| <= .17, need the range; the strong lag-0 locks
-saturate after the crossing, arrows on the bar); bright = more.
+Colour: raw, every panel on its own scale (its 1st-99th percentile); cross-correlations, one scale for all panels (-.2 to .2: the
+credit-by-lag correlations, |r| <= .17, need the range; the strong lag-0 locks saturate after the crossing, arrows on the bar);
+bright = more.
 a vs d: a is the spectrum of the CLOUD of states (u_t's PCA eigenvalues over all probes at a step: how many directions
 the population varies along); d is the spread of ONE state (how many of those principal axes one state's deviation from
 the mean loads on, the projection PR, then the mean over probes). For a Gaussian cloud d ~ PR(a) / 3, so the raw maps
@@ -34,7 +32,7 @@ move together; their cross-correlations differ: a asks which variance bands gain
 an entangled step's state spreads over more axes.
 h is negative where the updates sent through different variance bands cancel (sum of the parts' energies > the whole's).
 Per-panel scales make near-constant maps look structured: read the bar (e.g. the ESN's i spans 1.006-1.009). Dotted: the Trained RNN passes naive (880 training episodes); strips above the maps: the behavioural stages.
-RESULTS (11-09) b raw: effective number of lags per probe Trained RNN 1.8 -> 7.0 (80) -> 7.7 (640) -> 3.1 (end); ESN
+RESULTS b raw: effective number of lags per probe Trained RNN 1.8 -> 7.0 (80) -> 7.7 (640) -> 3.1 (end); ESN
   1.8-2.0 throughout (lag 0 holds .67-.71 of the credit).
   b cross-correlation (weak everywhere, |r| <= .17): both networks start at +.05 to +.11 at every lag (the shared initial
   network); Trained RNN at the end -.11 / -.17 at lags 0 / 1 (credit sent 0-1 steps back lands less on entangled steps)
@@ -49,26 +47,23 @@ RESULTS (11-09) b raw: effective number of lags per probe Trained RNN 1.8 -> 7.0
   +.12 throughout; b lag 0 +.11 (640) -> +.24 (10k) and every other lag -.17 to -.25; f credit coherence down to -.27
   late. The reverse term of the symmetric KL is what tied FR to the top variance band and to the effective dimension
   as strongly as the 11-09 numbers said; norm and credit by lag are the same under both.
-CAUSE OR CONSEQUENCE (John 11-09: "which of them are causal and which of them are consequences? ... learning or
-inference?"). Lag-0 r with entanglement at 10 (the shared initial network) / 880 / 2,400 / 9,600 / end:
+CAUSE OR CONSEQUENCE. Lag-0 r with entanglement at 10 (the shared initial network) / 880 / 2,400 / 9,600 / end:
   Trained RNN  norm -.16 / .01 / .04 / .27 / .36;  turn .31 / .13 / .13 / .19 / .27;  dW dim .38 / .00 / -.02 / -.14 /
                -.16;  credit coherence -.06 / .00 / .02 / .22 / .34;  dW energy -.09 / .00 / .01 / .12 / .18;  cross-band
                .00 / .00 / .03 / .19 / .28;  effective dim .01 / .09 / .14 / .19 / .25
   ESN          norm -.16 -> -.22;  turn .31 -> .32;  dW dim .38 -> .40;  the others within +-.05 throughout
   -> the turn and dW-dimension locks are the INPUT's (the untrained network has them, the frozen ESN keeps them). By
   880 the Trained RNN has LOST them and the input's negative norm lock (-.16 -> .01), and its effective-dimension lock
-  has started (.09); its other lag-0 locks grow after the crossing. Timing alone cannot decide cause (John 11-09:
-  "'losing' a lock when crossing naive could also be a meaningful change that requires 'undo-ing' input statistics";
-  "locks can continue growing after crossing naive, which could hide their importance for the initial crossing").
-  Inference test, read at the manipulated step (td_tt_dose.py, learn_dose_pilot.png; one step per episode, entangled
-  vs random steps, 12 checkpoints): until the crossing the network's dependence on its norm is the same at entangled
-  and random steps (its steps are too large everywhere: halving one LOWERS the error); entangled steps need their extra
-  norm only from ~2,400 (halving: +.020 vs +.014 nats; end +.028 vs +.015), when the norm lock forms. More turn lowers
-  the error at a step from 200 to ~2,400, more at entangled steps (doubling, 880: -.021 vs -.016): the lost turn lock
-  was worth keeping, and the loss pushes it back. Manipulating the state 2 steps after an entangled step = a random
-  step: the after-step response is not used at inference. All effects at the step are small in accuracy (<= 3 points).
-  After ~2k the Trained RNN corrects a perturbed step (24% of the effect left at T at the end; ESN never), so reading
-  at T (the earlier clamp: KL_T .0152 -> .0179 vs .0158, accuracy -.002) hid most of it.
+  has started (.09); its other lag-0 locks grow after the crossing. Timing alone cannot decide cause. Inference test,
+  read at the manipulated step (td_tt_dose.py, learn_dose_pilot.png; one step per episode, entangled vs random steps, 12
+  checkpoints): until the crossing the network's dependence on its norm is the same at entangled and random steps (its
+  steps are too large everywhere: halving one LOWERS the error); entangled steps need their extra norm only from ~2,400
+  (halving: +.020 vs +.014 nats; end +.028 vs +.015), when the norm lock forms. More turn lowers the error at a step from
+  200 to ~2,400, more at entangled steps (doubling, 880: -.021 vs -.016): the lost turn lock was worth keeping, and the
+  loss pushes it back. Manipulating the state 2 steps after an entangled step = a random step: the after-step response is
+  not used at inference. All effects at the step are small in accuracy (<= 3 points). After ~2k the Trained RNN corrects
+  a perturbed step (24% of the effect left at T at the end; ESN never), so reading at T (the earlier clamp: KL_T .0152 ->
+  .0179 vs .0158, accuracy -.002) hid most of it.
   Every activity contender (td_tt_dose second pass, learn_dose_contenders.png: norm, turn, effective dimension and
   top-band share halved / doubled at one entangled, high-FR or random step): all effects at the step are small (a few %
   of the step's error before ~2k, accuracy <= 1.2 points); entangled-specific parts <= .01 nats except the turn; high-FR
@@ -78,14 +73,14 @@ inference?"). Lag-0 r with entanglement at 10 (the shared initial network) / 880
   .610 / .605 vs control .614, random .614 / .604), so whatever those updates' structure, they are not needed; blocking
   the high-FR half from scratch is the one strong lever found (.554 vs .653 random at 2,000 raw; replicate .580 vs
   .644). train_learn_causal (cut / boost / norm / turn / dim at entangled, high-FR or random steps) is ready, not run.
-Run: MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/fig_learn_maps.py"""
+Run: MPLBACKEND=Agg python main/REPLICATION/claude_plots/fig_learn_maps.py"""
 import os
 import sys
 import glob
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
@@ -174,12 +169,12 @@ def credit_xcorr(run):
     return np.array(xs)[o], np.array(R)[o]                                      # (C,), (C, 16)
 
 
-XNORM = Normalize(-.2, .2)          # every cross-correlation panel (John 11-09: "all cbars use the same range"; then
-                                    # "+/- .3", then "+/-.2" for the credit-by-lag structure; stronger values saturate)
+XNORM = Normalize(-.2, .2)          # every cross-correlation panel (one range, set by the credit-by-lag structure;
+                                    # stronger values saturate)
 
 
 def own_norm(v, log=False):
-    """a raw panel's own colour scale (John 11-09: "each panel's cbar normalized separately"): its 1st-99th percentile"""
+    """a raw panel's own colour scale: its 1st-99th percentile"""
     v = np.asarray(v, float)
     v = v[np.isfinite(v) & ((v > 0) if log else True)]
     lo, hi = np.percentile(v, [1, 99])

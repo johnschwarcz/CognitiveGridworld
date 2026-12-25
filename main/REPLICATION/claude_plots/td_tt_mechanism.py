@@ -1,7 +1,6 @@
 """How the network gets the answers before Bayes-like dynamics: the neural changes through training against the
-behavioural timeline (John 11-02: "link the neural properties to the clear behavioral developments through training").
-A synthesis of verified exports only; nothing is recomputed except the coherence-half-way event across runs (the same
-rule as td_tt_neural.cross_runs, reproduced: 767 / 2,527 / 5,975 / 11,608).
+behavioural timeline. A synthesis of verified exports only; nothing is recomputed except the coherence-half-way event
+across runs (the same rule as td_tt_neural.cross_runs, reproduced: 767 / 2,527 / 5,975 / 11,608).
 -> main/REPLICATION/figure_bin/td_tt_mechanism.png   figure()
    numbers()   every number below
 
@@ -16,14 +15,14 @@ Accuracy gap fraction f = (accuracy - naive) / (Bayes - naive).
 Results: see numbers().
 
 Run from the repository root (CPU, seconds):
-    MPLBACKEND=Agg PYTHONDONTWRITEBYTECODE=1 /home/johns/anaconda3/envs/eureka/bin/python \\
+    MPLBACKEND=Agg PYTHONDONTWRITEBYTECODE=1 python \\
         main/REPLICATION/claude_plots/td_tt_mechanism.py [numbers figure]"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402

@@ -1,5 +1,4 @@
-"""The Trained RNN's grid / particles coloured by the stream's evidence and the gradflow figure's measures (27 Oct 2026;
-John: a grid or particle movie of the network coloured by the dynamics_interference measures)
+"""The Trained RNN's grid / particles coloured by the stream's evidence and the gradflow figure's measures
 -> main/REPLICATION/figure_bin/fig1c_movie_measures{,_envs,_particles}.gif
 
 Measures (nine), all shown in the plane of the Trained RNN's posterior means (E[r_g], E[r_c]) at step t = 1 .. 30
@@ -7,48 +6,43 @@ Measures (nine), all shown in the plane of the Trained RNN's posterior means (E[
     the stream's evidence  entanglement (the step's house entanglement rev, the alignment variable of the gradflow
                            figure); the error delta, the Trained RNN's read-out against the target it was trained on
                            (the Optimal's exact marginals): [KL_sym(b_g^RNN, b_g^Opt) + KL_sym(b_c^RNN, b_c^Opt)] / 2
-                           (John 10-28: "the actual error, delta", replacing entanglement minus its mean so far);
-                           factorization regret, KL(b_v^Opt || b_v^Naive) of the Optimal's and the Naive's beliefs
-                           about variable v (the paper's forward KL, exact: main.utils.factorization_regret; until
-                           2026-11-10 the symmetric KL clipped at 1e-15: a median 1.05 times this at step 1, 1.28 at
-                           step 10, 1.38 at T; smaller than it at 17% of the stream-steps), averaged over BOTH
-                           variables v = g, c (John 10-28; the scan's stored FR is the goal variable's alone):
-                           fr_both()
+                           (the actual error, delta); factorization regret, KL(b_v^Opt || b_v^Naive) of the Optimal's
+                           and the Naive's beliefs about variable v (the paper's forward KL, exact:
+                           main.utils.factorization_regret; until 2026-11-10 the symmetric KL clipped at 1e-15: a median
+                           1.05 times this at step 1, 1.28 at step 10, 1.38 at T; smaller than it at 17% of the
+                           stream-steps), averaged over BOTH variables v = g, c (the scan's stored FR is the goal
+                           variable's alone): fr_both()
     state                  |u_t|; the effective dimension of the network's activity u_t (participation ratio
                            (sum E)^2 / sum E^2 of E_k = ((u_t - mu) . v_k)^2 on the network's fixed 1000-d PCA basis,
-                           gradflow_basis_<net>); the same for its beliefs (John 10-28, replacing the update's effective
-                           dimension): its 20 read-out probabilities b_t (two marginals) on the fixed PCA basis of the
-                           Trained RNN's scan beliefs (belief_pr())
+                           gradflow_basis_<net>); the same for its beliefs: its 20 read-out probabilities b_t (two
+                           marginals) on the fixed PCA basis of the Trained RNN's scan beliefs (belief_pr())
     update                 credit coherence; the update's energy |dW|^2; the cross-band share (10% bands)
-Colours (John 10-28: raw data, not stream percentiles): each measure's raw values on its own fixed scale, the 2nd -
-98th percentile of the values the movie draws (log10 for positive heavy-tailed measures, whose 98th percentile exceeds
-20x the 2nd), with a colour bar under each panel; viridis, bright = more. (data() still ranks by default, for the
-rings, jumps and settled figures.)
+Colours (raw data, not stream percentiles): each measure's raw values on its own fixed scale, the 2nd - 98th percentile
+of the values the movie draws (log10 for positive heavy-tailed measures, whose 98th percentile exceeds 20x the 2nd),
+with a colour bar under each panel; viridis, bright = more. (data() still ranks by default, for the rings, jumps and
+settled figures.)
 Modes:
     avg        3 x 3 panels, the environment-averaged grid: each cell at its mean over its 50 streams, averaged over the
                39 scan environments; colour: each cell's mean measure over its 50 streams, averaged over the
                environments; corners (0, 0), (9, 9): circles, (0, 9), (9, 0): squares
-    envs       3 x 3 panels, environments' own grids on top of each other (John 10-27: to see whether unfolding,
-               or a jump across the grid, goes with any measure): each environment's 100 cell means joined to their
-               lattice neighbours, every edge coloured by its two cells' mean value, 1-px lines drawn from the
-               shortest edge to the longest, so stretched edges (tears, jumps across the grid) lie on top. All 39
-               environments (John 10-28, later: "can we add all 39 envs?"; first 10 of them, every 4th), drawn at
-               165 dpi
+    envs       3 x 3 panels, environments' own grids on top of each other (to see whether unfolding, or a jump across
+               the grid, goes with any measure): each environment's 100 cell means joined to their lattice neighbours,
+               every edge coloured by its two cells' mean value, 1-px lines drawn from the shortest edge to the longest,
+               so stretched edges (tears, jumps across the grid) lie on top. All 39 environments, drawn at 165 dpi
     particles  3 x 3 panels, 15,600 streams (the first 4 of each cell, every environment) as 2-px squares, each at its
                own posterior mean; colour: its own value; one fixed random drawing order; 64 viridis levels
                (GIF < 100 MB)
-    envs_vs_typical, particles_vs_typical   copies with the shared pattern removed (John 10-28: "normalizes per
-               timestep, so we see dynamics on top of the typical changes through time"): colour = the raw (or log10)
-               value minus the mean of the same cell at that step over all 39 environments (particles: over their
-               cell's streams in all 39), red above the typical value, blue below, light grey at it (coolwarm,
+    envs_vs_typical, particles_vs_typical   copies with the shared pattern removed: colour = the raw (or log10) value
+               minus the mean of the same cell at that step over all 39 environments (particles: over their cell's
+               streams in all 39), red above the typical value, blue below, light grey at it (coolwarm,
                +- the 98th percentile of the departures). The avg movie has no such copy: its departure is 0.
-Every measure uses all 50 streams per cell (5,000 per environment; John 10-28 "more trajs per env": the update measures
-from scan_credit_trained_ns50.npz); each frame notes the environments and streams it shows.
+Every measure uses all 50 streams per cell (5,000 per environment; the update measures from
+scan_credit_trained_ns50.npz); each frame notes the environments and streams it shows.
 Data: the scan (scan_meta rev, FR; scan_Trained beliefs), round7_jumps/scan_hidden_trained.npz (|u|, effective
 dimension), round7_jumps/scan_credit_trained_ns50.npz (the update measures; before step 16 the credit is sent back
 over the t steps there are, not 15).
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_fig1c_measures_movie.py [avg|envs|particles|envs_vs_typical|
         particles_vs_typical]"""
 import os
@@ -56,7 +50,7 @@ import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402

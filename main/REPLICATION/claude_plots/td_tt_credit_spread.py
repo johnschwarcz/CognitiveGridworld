@@ -1,7 +1,4 @@
-"""Is the error's credit spread evenly over the past steps when the Trained RNN passes naive? (John 11-09, on
-td_tt_credit_reach's share-by-lag curves: "does this image imply (and can you verify) that at crossing naive the error
-is spread more uniformly across all steps? Maybe we could show the distribution of error spread across lags, through
-training and see this uniform spreading emerge?")
+"""Is the error's credit spread evenly over the past steps when the Trained RNN passes naive?
 Data: td_tt_credit_reach (read only): per probe (2,000 = 40 per test environment) and checkpoint (32), the credit share
 s_k of lags k = 0..15 = the share of the gate-pre-activation gradient energy ||delta_k||^2 that the errors at steps 17-30
 send k steps back (summed over those error steps, then normalised per probe).
@@ -10,19 +7,19 @@ send k steps back (summed over those error steps, then normalised per probe).
      statistic per probe, then the mean; band: 10-90% of probes; dotted: the Trained RNN passes naive (880)
   c  the share profile at five checkpoints (mean over probes), log y; dashed: uniform 1/16
 -> main/REPLICATION/figure_bin/td_tt_credit_spread.png
-RESULTS (11-09): PR 1.8 (initial) -> 7.0 (80) -> peak 8.2-8.6 at 560-800 -> 7.7 (880) -> 5.4 (2,400) -> 3.1 (end).
-  Not uniform at any stage: at the peak the credit is even over the last ~4 steps (lags 0-3: .16 / .17 / .16 / .13 at
-  640) and decays beyond (lags 9-15: .01-.02 each, against 1/16 = .06). Before the peak lag 0 dominates (.71 initial,
-  .37 at 80); after, lags 0-1 take it back (.39 / .38 at the end). The binned figure (lags 3-4, 5-8, 9-15 pooled) makes
-  the bands meet near 880 because pooled bins hold 2-7 lags each.
-Run: MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_credit_spread.py"""
+RESULTS: PR 1.8 (initial) -> 7.0 (80) -> peak 8.2-8.6 at 560-800 -> 7.7 (880) -> 5.4 (2,400) -> 3.1 (end). Not uniform at
+  any stage: at the peak the credit is even over the last ~4 steps (lags 0-3: .16 / .17 / .16 / .13 at 640) and decays
+  beyond (lags 9-15: .01-.02 each, against 1/16 = .06). Before the peak lag 0 dominates (.71 initial, .37 at 80); after,
+  lags 0-1 take it back (.39 / .38 at the end). The binned figure (lags 3-4, 5-8, 9-15 pooled) makes the bands meet near
+  880 because pooled bins hold 2-7 lags each.
+Run: MPLBACKEND=Agg python main/REPLICATION/claude_plots/td_tt_credit_spread.py"""
 import os
 import sys
 import glob
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import matplotlib.pyplot as plt                                                   # noqa: E402

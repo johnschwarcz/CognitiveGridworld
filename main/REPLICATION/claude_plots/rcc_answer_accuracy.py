@@ -1,4 +1,4 @@
-"""Does a trained RCC's Classifier resolve the variable it is NOT rewarded for? (11-10)
+"""Does a trained RCC's Classifier resolve the variable it is NOT rewarded for?
 
 The RCC's Generator is fed the Classifier's answers: each variable's answer is sampled from the Classifier's marginal
 belief at T (model_forward.default_pobs), the goal's confidence is the reward. The reward covers only the goal variable, and
@@ -21,7 +21,7 @@ Episodes are drawn as in training/testing (random variable pairs), seed 0 per ru
     local (11-10, saved RCCs of the paper, original Generator; ~1 min each on 8 threads):
         CUDA_VISIBLE_DEVICES= python rcc_answer_accuracy.py --out saved RL_2:500:0 RL_state_num_reps/400_2:400:0 \
             RL_state_num_reps/800_1:800:0 RL_state_num_reps/800_2:800:0
-    cluster (runs of train_cluster_runs.py): see ~/cgw/rcc_answers.sbatch
+    cluster (runs of train_cluster_runs.py): the same call there
 Results: main/DATA/experimental/rcc_answer_accuracy/<out>.json; `--show <out> ...` prints tables from stored files.
 """
 import os, sys, json, argparse

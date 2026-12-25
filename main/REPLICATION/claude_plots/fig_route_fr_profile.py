@@ -1,5 +1,4 @@
-"""Is the Classifier route's learning mediated by factorization regret? (John 11-14 04:00 FL: "With the classifier route, can
-you tell if the embedding learning is mediated by Factorization regret?")
+"""Is the Classifier route's learning mediated by factorization regret?
 
 Every test of the route runs (train_cluster_runs.py runner) splits its novel-environment episodes into fifths of the forward
 factorization regret at T (FR_EDGES .28 / .65 / 1.5 / 4.5 nats; ~1/5 of the episodes each) and logs the network's, Joint's
@@ -13,7 +12,7 @@ Columns: batch 10,000 (rcc60k_lr4 / rccclf60k_lr4 -> rccclf120k_lr4, 6 + 6 seeds
 1,000 (fig_batch_routes.PANELS[1]); batch 1,000 with shuffled channels (rccpermb1k1m_lr4 / rccclfpermb1k1m_lr4). All with the
 RCC's own feedback, lr 1e-4. Generator-route runs paused past Naive end their lines early (no level above their pause).
 
-NUMBERS (11-14 11:00 IST): at overall .45, network - Naive per fifth (low -> high FR), mean over seeds:
+NUMBERS (11-14): at overall .45, network - Naive per fifth (low -> high FR), mean over seeds:
     batch 10,000  Generator -.207 -.079 +.072 +.113 +.119   Classifier -.229 -.091 +.069 +.120 +.144   (6 + 6)
     batch 1,000   Generator -.198 -.079 +.076 +.115 +.107   Classifier -.231 -.087 +.066 +.124 +.131   (5 + 11)
     shuffled      Generator -.213 -.066 +.044 +.103 +.092   Classifier -.208 -.083 +.072 +.113 +.131   (3 + 4)

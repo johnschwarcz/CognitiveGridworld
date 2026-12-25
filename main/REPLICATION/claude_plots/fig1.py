@@ -1,7 +1,7 @@
 """Figure 1, at its final size (7.5 x 5.6 in). From the repository root, in the eureka
 environment (other pythons on this machine lack numpy or cannot parse the repo), on the CPU:
 
-    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \
+    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg python \
         main/REPLICATION/claude_plots/fig1.py
     -> main/REPLICATION/figure_bin/fig1_master.pdf (vector; scatters and heatmaps rasterized) and fig1_master.png
        (300 dpi); prints the numbers the caption quotes about the panels (fig1's return value)
@@ -401,9 +401,9 @@ def alias_trajectories():
     1326 / 1513 / 1981 / 1993, the naive for 1206 / 1130 / 1929 / 1839, and neither ever names one of the four cells;
     trained 1530 / 1582 / 1514 / 1451, optimal 1538 / 1530 / 1534 / 1504 get both latents right (alias_answers). (A
     10-19 search of all 2547 orientations for choices whose curves avoid every target found none better overall.) The
-    selection scan is not in the repository. A record of the session's scripts is in main/DATA/experimental/
+    selection scan is not in the repository. A record of its scripts is in main/DATA/experimental/
     fig1/scratch_code_2026-10-18_19/ (selectors/: esn_scan*.py, nocross_*.py; nocross2/: the 2547-orientation
-    search); they read intermediate files under the session's /tmp scratchpad, so they do not run as they are."""
+    search); they read intermediate files that are not kept, so they do not run as they are."""
     if os.path.exists(ALIAS):
         f_ = np.load(ALIAS)
         cells = [tuple(int(v) for v in c) for c in f_["cells"]]

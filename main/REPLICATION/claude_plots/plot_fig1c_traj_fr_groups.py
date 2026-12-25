@@ -1,6 +1,6 @@
 """Belief trajectories of 50 particles, each from a different environment, in the lowest and the highest 10% of
-factorization regret at T (the research figure of 25 Oct 2026, the t = 30 frames of the session's
-research7/traj_movie_random movies; ported 27 Oct) -> main/REPLICATION/figure_bin/fig1c_traj_FR_groups_T30.png
+factorization regret at T (the t = 30 frames of the trajectory movies) ->
+main/REPLICATION/figure_bin/fig1c_traj_FR_groups_T30.png
 
 Two frames side by side, left the lowest 10% of FR, right the highest; each in fig1_movie's layout (7.05 in at
 150 dpi: 1057 x 1132 px).
@@ -22,14 +22,14 @@ circles: the 16 cells' targets (fig1.targets: the Optimal's mean correct T = 30 
 each panel the latent R^2 of every step's PCs 1-3 (fig1_movie._strip; dots: the pair shown); the clock; the key
 column (the latent space with the 16 drawn cells lit, the marks, the draw).
 Run from the repository root:
-    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_fig1c_traj_fr_groups.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402
 from matplotlib.collections import LineCollection                                 # noqa: E402

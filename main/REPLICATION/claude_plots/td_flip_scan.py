@@ -1,6 +1,5 @@
-"""Scan for "flipping gradients" through training (John 11-01, on the memory-use fifths: "The flipping gradient in the
-trained around when it surpasses Naive is exactly the kind of thing we want to see, do you see these kinds of flipping
-gradients anywhere else (in other measures, other splits, other analyses, etc)").
+"""Scan for "flipping gradients" through training (in the memory-use fifths, the Trained RNN's gradient flips around
+where it surpasses Naive: does this happen in other measures and splits?).
 -> data main/DATA/experimental/training_dynamics/analysis/flip_scan_paired.npz; printed table of the flips found
 
 For every run (trained, echo), measure (per particle-step, steps 2-30, all 114 checkpoints) and split, the particle-
@@ -17,13 +16,13 @@ Measures: correctness, KL(Bayes || network) of the marginal beliefs, the network
 and the memory cost (td_entanglement_memcut.py var: per variable); |u|, |c|, turn of u and c (1 - cos with the
 previous step), u's per-particle effective dimension (td_analysis); and on the update-half probes (5,000, error steps
 17-30): credit coherence, |dW|^2, dW's effective dimension, cross-band share (per particle-step: whole network).
-Pairing (John 11-01, after the FR-correctness correlation: no averaging over the variables before pairing): a
-per-variable measure is split by the SAME variable's entanglement / FR / update size / confidence (both variables'
-values ranked together within each step: 4,000 of every step per fifth); a whole-network measure by the split
-variable averaged over the two variables (rev for entanglement; rule fr-average-both-variables), labelled so.
-Versions: flip_scan.npz (first, 11-01) averaged both sides over the variables (cross terms: one variable's FR with
-the other's correctness); flip_scan_own.npz paired FR / update size / confidence but still split correctness and the
-(variable-averaged) update error / memory cost by rev; this version pairs everything per variable.
+Pairing (no averaging over the variables before pairing): a per-variable measure is split by the SAME variable's
+entanglement / FR / update size / confidence (both variables' values ranked together within each step: 4,000 of every
+step per fifth); a whole-network measure by the split variable averaged over the two variables (rev for entanglement;
+rule fr-average-both-variables), labelled so. Versions: flip_scan.npz (first, 11-01) averaged both sides over the
+variables (cross terms: one variable's FR with the other's correctness); flip_scan_own.npz paired FR / update size /
+confidence but still split correctness and the (variable-averaged) update error / memory cost by rev; this version
+pairs everything per variable.
 A flip: G is reliably of one sign (|G| > 2 sigma, sigma = the median over checkpoints of |G_A - G_B| / 2) for at least
 RUN consecutive checkpoints and later reliably of the other sign for at least RUN consecutive checkpoints; reported
 with the checkpoints where each run ends / starts, the median G in each, and the share of those checkpoints where both
@@ -37,7 +36,7 @@ update error within 2,000-3,200 and credit coherence across 140-560). Accuracy b
 less accurate at every checkpoint of both networks under both definitions (Trained RNN -.019 to -.255, was -.022 to
 -.251).
 Run from the repository root (CPU, ~8 min at 3 threads):
-    /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_flip_scan.py"""
+    python main/REPLICATION/claude_plots/td_flip_scan.py"""
 import os
 import sys
 import glob
@@ -46,7 +45,7 @@ import numpy as np
 from scipy.special import logsumexp
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import fig_entanglement_driver as fd                                              # noqa: E402
 

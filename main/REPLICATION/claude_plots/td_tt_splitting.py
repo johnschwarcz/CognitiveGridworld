@@ -1,8 +1,5 @@
-"""Splitting and unfolding through training (John 11-01, while away: "further 'through training' analyses ... wormholes,
-jumps, couplings, splitting, unfolding ..."; fixed the same night after an independent verification, and again (11-02)
-after an independent re-verification: heat-map line, ESN statements, one ordering, labels; synthesis export; and after
-a second re-check: the heat-map line's precision, one ordering, two labels). The end-of-training findings followed
-through the 114 checkpoints of the seed-20261029 runs (trained, echo):
+"""Splitting and unfolding through training. The end-of-training findings followed through the 114 checkpoints of the
+seed-20261029 runs (trained, echo):
   (1) near pairs of particles from DIFFERENT cells split CORRECTLY after entangled steps for the joint agents
       (plot_fig1c_splitting.py: one-step correct split .12 -> .35 grid units from entanglement decile 1 -> 10; naive /
       ESN split apart without moving toward their own cells);
@@ -228,17 +225,17 @@ FAILED, NULL, RETRACTED
     the entangled one, so it passes its midpoint already at 219.
   Unexplained: T's six-step toward-own-cells contrast overshoots Bayes (.415 at 1,920 vs .241) before settling (.254).
 
-CHECKS: near_partners reproduces the verifier's all-tied-partners gradients exactly (Bayes +.2051, naive -.0229, T at
-800 / 880 +.0927 / +.1015, E end -.0116) and its tie shares; the k-d tree path (2,400 particles per environment) equals
-brute force in 40 of 40 tests (agents x environments x steps); the fold and cell-mean tables are bit-identical to the
-builder's (ties do not enter them); the per-environment accuracy averages reproduce the stored accuracy (2e-16); passes
-naive (880) and the flip (800-1,040) recomputed; ent_of reproduces the stored entanglement to 3e-15 (check); both runs
-give identical values at the shared initial network; every crossing interval contains its point estimate; the heat-map
-line IS the per-environment statistic averaged: with every resample count 1 the resampled line equals the drawn one
-exactly (0.0), and it equals the mean of the per-environment peaks exactly; the per-(environment, step) peak equals an
-independent running-mean argmax exactly, and both precise heat-map versions reproduce the second re-check's values; the
-grid landmark's two rules (first covered / stays past) give the same points; the end-of-training values reproduce the
-scan / harvest analyses (above).
+CHECKS: near_partners reproduces the independent check's all-tied-partners gradients exactly (Bayes +.2051, naive
+-.0229, T at 800 / 880 +.0927 / +.1015, E end -.0116) and its tie shares; the k-d tree path (2,400 particles per
+environment) equals brute force in 40 of 40 tests (agents x environments x steps); the fold and cell-mean tables are
+bit-identical to the builder's (ties do not enter them); the per-environment accuracy averages reproduce the stored
+accuracy (2e-16); passes naive (880) and the flip (800-1,040) recomputed; ent_of reproduces the stored entanglement to
+3e-15 (check); both runs give identical values at the shared initial network; every crossing interval contains its point
+estimate; the heat-map line IS the per-environment statistic averaged: with every resample count 1 the resampled line
+equals the drawn one exactly (0.0), and it equals the mean of the per-environment peaks exactly; the per-(environment,
+step) peak equals an independent running-mean argmax exactly, and both precise heat-map versions reproduce the second
+re-check's values; the grid landmark's two rules (first covered / stays past) give the same points; the end-of-training
+values reproduce the scan / harvest analyses (above).
 
 Synthesis export (command 'synthesis' -> through_training/splitting/synthesis.npz, td_tt_gap.export; numbers prints the
 same table): six measures x {Trained RNN 'trained', ESN 'echo'}, all from the probes (sample: 50 environments x 200
@@ -276,7 +273,7 @@ good, c50 = past the naive-Bayes midpoint for good; T then E):
 Run from the repository root (CPU; probes ~12 min, grids ~30 min, folds ~1 min, figures / timeline / synthesis / numbers
 ~10 s each; each build step skips existing caches unless 'force' is given):
     CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MPLBACKEND=Agg \\
-        /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_splitting.py \\
+        python main/REPLICATION/claude_plots/td_tt_splitting.py \\
         [force] [check] [probes] [grids] [folds] [figures] [timeline] [synthesis] [numbers]"""
 import os
 import sys
@@ -288,7 +285,7 @@ from scipy.special import logsumexp
 from scipy.spatial import cKDTree
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 

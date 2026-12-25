@@ -1,11 +1,8 @@
 """Does the through-training order replicate in the other trained runs of the same world, and do the neural
-candidates keep their place relative to each run's own behaviour? (John 11-02: "Can we identify the neural changes that
-precede [the behavioural developments]? How does the network get to the correct answer before learning optimal bayes
-dynamics? ... link the neural properties to the clear behavioral developments through training".) Topic: replication.
-Questions: (1) does each trained run show 'answers and splitting, then holding and coupling' on its own clock? (2) do
-the neural candidates keep their position relative to each run's behavioural crossings ("width sets the pace, not the
-order")? (3) natural experiment: N = 100 and N = 50 never form long-tau units or credit cancellation: do they hold
-splits or couple?
+candidates keep their place relative to each run's own behaviour? Topic: replication. Questions: (1) does each trained
+run show 'answers and splitting, then holding and coupling' on its own clock? (2) do the neural candidates keep their
+position relative to each run's behavioural crossings ("width sets the pace, not the order")? (3) natural experiment: N
+= 100 and N = 50 never form long-tau units or credit cancellation: do they hold splits or couple?
 -> main/REPLICATION/figure_bin/td_tt_replication.png   figure()
    numbers()  every number below;  check()  the verification lines;  synthesis()  the export
    caches main/DATA/experimental/training_dynamics/through_training/replication/: prims_<run>.npz (per-checkpoint
@@ -131,25 +128,21 @@ RESULTS ([5-95%]; training episodes; runs in the order N1000, p1, N200, N100, N5
       3,174 / 9,484 (x0.66 / 0.66 / 0.53 / 0.51 / 0.45). It peaks at .465 / .440 / .381 / .316 / .228 and ends at .303 /
       .314 / .345 / .306 / .222; at matched accuracy narrower nets lean slightly less on it (N200 -.04 to -.08, N100 -.08
       to -.10 at accuracy c25-c75, paired).
-    Start-state control (the verifier's check, 11-02, not printed by numbers(); completed here for p1): the w = 1 cut
+    Start-state control (the independent check, 11-02, not printed by numbers(); completed here for p1): the w = 1 cut
       restarts every step from the learned start state. CPU replays that restart each step instead from (a) another
       probe's state of the same environment and step or (b) the probe-average state of step t-1 (the replay equals the
       stored right / trunc_right in 100% of probes in (b)'s script; (a) runs the same forward pass and gives the same
       intact accuracy) score .13-.20 (a) and .15-.25 (b), against .17-.26 for the stored cut and .33-.48 intact, at two
       checkpoints per run near its memory event and its passing naive (N1000 560 / 800, p1 800 / 1,280, N200 1,120 /
-      2,000, N100 3,400 / 6,200, N50 9,600 / 20,800; the verifier's own runs, without p1's (b): .13-.22). Scripts
-      /tmp/claude-1002/-home-johns-Desktop-CognitiveGridworld/7af6b091-54ff-45a0-b4dd-ef0a3bc9c778/
-      scratchpad/tt_tmp/verify_replication/swapreset.py (a) and meanreset.py (b; logs log_meanreset_narrow.txt,
-      log_meanreset_wide.txt there; all (a) and p1's (b): log_swapreset_all.txt, log_meanreset_p1.txt in
-      tt_tmp/fix_replication/). So the low cut accuracy is not a start-state artefact: the probe's own state history
-      carries the early answers. The event's exact time depends on the cut, though: in both wide runs these cuts
-      bracket it only by the two replay checkpoints. N1000 with (b): .14 at 560, below Bayes's .163, and past it at
-      800, so (560, 800] = x0.67-0.96 of passing naive, whose upper end lies inside passing naive's [798-876]. p1: at
-      800 the stored cut (.157; its stored event is 826), (a) and (b) are all below .163, and all three are past it at
-      1,280, so (800, 1,280] = x0.64-1.02. By the interval rule 'before passing naive' is therefore not established with
-      these cuts in either wide run (log-interpolated between the two replay checkpoints, no interval: N1000 (b) about
-      603 = x0.72; p1 stored about 820, (a) about 850 = x0.68, (b) about 994 = x0.79). In the narrow nets the benefit at
-      the event checkpoint is .20-.26 with both.
+      2,000, N100 3,400 / 6,200, N50 9,600 / 20,800; the check's own runs, without p1's (b): .13-.22). So the low cut
+      accuracy is not a start-state artefact: the probe's own state history carries the early answers. The event's exact
+      time depends on the cut, though: in both wide runs these cuts bracket it only by the two replay checkpoints. N1000
+      with (b): .14 at 560, below Bayes's .163, and past it at 800, so (560, 800] = x0.67-0.96 of passing naive, whose
+      upper end lies inside passing naive's [798-876]. p1: at 800 the stored cut (.157; its stored event is 826), (a) and
+      (b) are all below .163, and all three are past it at 1,280, so (800, 1,280] = x0.64-1.02. By the interval rule
+      'before passing naive' is therefore not established with these cuts in either wide run (log-interpolated between the
+      two replay checkpoints, no interval: N1000 (b) about 603 = x0.72; p1 stored about 820, (a) about 850 = x0.68, (b)
+      about 994 = x0.79). In the narrow nets the benefit at the event checkpoint is .20-.26 with both.
     The transient long-memory reliance (cut to 5 steps; Bayes .031): peak .160 / .147 / .126 / .075 / .055 at 1,760 /
       2,240 / 5,000 / 13,600 / 5,000; half its peak at 841 [798-909] / 1,201 [1,159-1,394] / 1,293 [1,104-1,494] / 2,999
       [1,257-5,158] / 2,503 [633-2,839] (x1.01 / 0.96 / 0.62 / 0.48 / 0.12); relaxed half-way back at 5,988 [5,490-7,250]
@@ -275,10 +268,9 @@ CHECKS (check()): every primitive of trained / echo at all 114 checkpoints equal
   [3,618-4,927] (export 3,936) and the direction slope's 10,034 [8,646-11,979] (export 10,113); the locks equal td_tt_
   credit_lags r(0) and the plot_training_dynamics series (max |diff| 1e-16); the memory cut's intact column equals the
   stored correctness at T in 100% of probes; Bayes's own memory benefit .1634 (cut to 1) / .0306 (cut to 5).
-  11-02 fix round (verifier's issues): synthesis.npz re-exported with the tau row's own-change events; of the 5,317
-  arrays the previous export held, 5,314 are identical; the tau rows' label lists (N1000, p1, N200) gained the two
-  own-change labels, old labels unchanged at the same indices; the verifier's own code had reproduced every curve,
-  resample and event of that export.
+  11-02 fix round: synthesis.npz re-exported with the tau row's own-change events; of the 5,317 arrays the previous export
+  held, 5,314 are identical; the tau rows' label lists (N1000, p1, N200) gained the two own-change labels, old labels
+  unchanged at the same indices; the check's own code had reproduced every curve, resample and event of that export.
 CAVEATS: one seed per run and one world: intervals resample environments, not seeds (the 4 extra N = 100 worlds have no
   ck files). Ratios inherit passing naive's interval (N50: [14,871-30,271]). Pooled rows (tau, radius) have no
   environment interval, and tau is a statistic of probe-and-step-averaged forget gates (DEFINITIONS). Censored rows
@@ -289,7 +281,7 @@ CAVEATS: one seed per run and one world: intervals resample environments, not se
 Run from the repository root (CPU; data ~15 min per run, up to 4 runs in parallel; synthesis ~4 min; numbers, figure,
 check ~1 min each):
     CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MPLBACKEND=Agg \\
-        PYTHONDONTWRITEBYTECODE=1 /home/johns/anaconda3/envs/eureka/bin/python \\
+        PYTHONDONTWRITEBYTECODE=1 python \\
         main/REPLICATION/claude_plots/td_tt_replication.py data <run> [<run> ...]
     ... td_tt_replication.py [synthesis] [check] [numbers] [figure]"""
 import os
@@ -300,7 +292,7 @@ import textwrap
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402

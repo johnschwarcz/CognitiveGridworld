@@ -1,4 +1,4 @@
-"""Controls for "what the feedback must carry" (11-10): whose answers does the Generator need?
+"""Controls for "what the feedback must carry": whose answers does the Generator need?
 
 The Generator and the embeddings are trained on a Bayesian observer's answers in the RCC's feedback format
 (train_bayes_generator.py: no Classifier; each variable's answer is sampled from the observer's marginal belief at T; the
@@ -22,12 +22,12 @@ Grey: Joint and Naive Bayes with the TRUE likelihood (mean over the plotted runs
 last test, so unfinished runs show where they are.
 |S| = 500, d_E = 30, one run per source, batch 10,000, lr 1e-3.
 
-How often the answers are right (exact expectations from the beliefs, training environments; scratchpad label_stats.py of
-session f79b4ed6): goal .69 (Joint) / .40 (Naive, jointU); contextual answer in REWARDED episodes: joint .69, nj .64,
-jointU .40, jn .37, naive .31 (Naive's two answers are anti-correlated: .40 over all episodes).
+How often the answers are right (exact expectations from the beliefs, training environments): goal .69 (Joint) / .40 (Naive,
+jointU); contextual answer in REWARDED episodes: joint .69, nj .64, jointU .40, jn .37, naive .31 (Naive's two answers are
+anti-correlated: .40 over all episodes).
 
-Final 11-10 08:15 (every run finished; mean of the last 3 tests up to 6,000 episodes, where all four cells of the 2 x 2
-exist), novel, all states | high-FR states:
+Final 11-10 (every run finished; mean of the last 3 tests up to 6,000 episodes, where all four cells of the 2 x 2 exist),
+novel, all states | high-FR states:
   joint .701 | .652   nj .677 | .624   jn .577 | .477   naive .509 | .393   jointU .448 | .360   truth .711 | .660
   truth1 .379 | .159   (at 8,000: nj .681, jn .581, jointU .461, truth .714, truth1 .389: the 8,000-episode runs moved
   < .015 after 6,000)

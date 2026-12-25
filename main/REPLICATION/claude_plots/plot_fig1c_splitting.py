@@ -13,7 +13,7 @@ Measures, k = 0..6 steps after t0:
 Means over pairs and steps per environment, then over environments; bands: 95% bootstrap over environments.
 Null: e_ij shuffled within (environment, step). Data cached in figdata/round4b/splitting.npz (--rebuild; about 1 min).
 Run from the repository root:
-    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_fig1c_splitting.py [--rebuild]"""
 import os
 import sys

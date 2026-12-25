@@ -1,7 +1,6 @@
-"""Data for the theory session's questions about the training-dynamics runs (memory learning-dynamics-phases; John 11-01:
-"please go through everything you wanted to analyze"). Reads td_analysis.py's per-checkpoint files (10,000 probe
-episodes: 50 environments x 100 cells x 2 streams, seed-20261029 world) and the runs' own test logs, keeps only what the
-questions need, and caches it in main/DATA/experimental/training_dynamics/questions/:
+"""Data for td_questions.py: questions about the training-dynamics runs. Reads td_analysis.py's per-checkpoint files
+(10,000 probe episodes: 50 environments x 100 cells x 2 streams, seed-20261029 world) and the runs' own test logs, keeps
+only what the questions need, and caches it in main/DATA/experimental/training_dynamics/questions/:
   ck_<run>.npz   per analysed checkpoint: raw episode "ep", training episodes "x" (a test episode trains nothing:
                  ep - ep // 5), goal accuracy at T "acc", memory cut to w = 1 / 2 / 5 and intact "trunc" (4; the cell
                  rerun from its start state over the last w inputs at every step, its own read-out summed: td_analysis
@@ -19,13 +18,13 @@ questions need, and caches it in main/DATA/experimental/training_dynamics/questi
                  same episodes, raw episode "ep" (10,001 test episodes per full run, every 5th episode, each a
                  batch of 8,000 environments)
 Run from the repository root (CPU):
-    OMP_NUM_THREADS=4 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_questions_data.py"""
+    OMP_NUM_THREADS=4 python main/REPLICATION/claude_plots/td_questions_data.py"""
 import os
 import glob
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__)))))) + "/main/DATA/experimental/training_dynamics"   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__)))))) + "/main/DATA/experimental/training_dynamics"   # this checkout
 AN = os.path.join(ROOT, "analysis")
 OUT = os.path.join(ROOT, "questions")
 RUNS = {"trained": "trained_s20261029", "echo": "echo_s20261029", "joint_trained": "joint_trained_s20261029",

@@ -20,26 +20,25 @@ scale .05 - 30 nats. Until 2026-11-10 FR was the symmetric KL clipped at 1e-15 (
 T); the scale was set for those values and still holds the forward ones (100 environments: .26 - 10.7 nats per cell,
 median 1.03; symmetric .32 - 13.5, median 1.70), which sit a fifth of a decade paler.
 Cache: main/DATA/experimental/fig1c_compression/figdata/round6_hidden/hybrid.npz (build: about 9 min CPU).
-Time control of the sweep (28 Oct 2026; John: "Most entangled steps are happening later. Can we make sure that both
-columns are sampling timesteps equally?"): entanglement is ~0 at step 1 by construction (from the flat prior the
-joint's first marginal update is the Naive's) and flat from step 3 (median 0.16 - 0.20 nats), so over all stream-steps
-the least-entangled selection over-samples steps 1 - 5 (28% of its steps at 10% vs 9% for the most entangled; mean step
-13.3 vs 17.1). build_sweep100(timed=True) -> hybrid_sweep100_timed.npz picks, at EVERY step, the p% least / most
-entangled streams of that step (both columns sample every step equally). Unfolded at 10 / 26 / 50% of steps: least
+Time control of the sweep: entanglement is ~0 at step 1 by construction (from the flat prior the joint's first marginal
+update is the Naive's) and flat from step 3 (median 0.16 - 0.20 nats), so over all stream-steps the least-entangled
+selection over-samples steps 1 - 5 (28% of its steps at 10% vs 9% for the most entangled; mean step 13.3 vs 17.1).
+build_sweep100(timed=True) -> hybrid_sweep100_timed.npz picks, at EVERY step, the p% least / most entangled streams of
+that step (both columns sample every step equally). Unfolded at 10 / 26 / 50% of steps: least
 -1 / 4 / 22% -> -2 / 3 / 20%, most 50 / 81 / 94% -> 50 / 81 / 94% (100 environments): the effect is not timing (the
 final belief sums the selected steps' evidence, order-free; only the steps' labels changed). Movie:
 movie_sweep_combined(cache=CACHE_SWEEP100_TIMED, out="fig1c_movie_hybrid_sweep_combined_timed.gif", text=dict(clock=
 "joint evidence at {p:.0f}% of the streams at every step ({n_env} envs x 50 streams per cell)", head_left="least
 entangled, every step", head_right="most entangled, every step"); its thresholds are the median of the steps' cuts.
 Run from the repository root:
-    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_fig1c_hybrid_unfold.py [build]"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402
 from matplotlib.collections import LineCollection                                 # noqa: E402
@@ -226,8 +225,7 @@ CACHE_SWEEP100_TIMED = os.path.join(SCAN, "figdata", "round6_hidden", "hybrid_sw
 def _sweep_env(job):
     """one environment of build_sweep100: job = (EP, seed, timed) -> cm (2, levels, K, 20), thr (2, levels), fr (K,).
     timed False: the p% least / most entangled of all the environment's stream-steps; timed True: at EVERY step the p%
-    least / most entangled streams at that step (John 10-28: "Most entangled steps are happening later ... make sure
-    that both columns are sampling timesteps equally"), thr then the median over steps of each step's cut.
+    least / most entangled streams at that step, thr then the median over steps of each step's cut.
     fr: each cell's goal-variable factorization regret at T, the mean over its streams of KL(the Optimal's marginal ||
     the Naive's): the paper's forward KL, exact (main.utils.factorization_regret on the log beliefs, the arithmetic of
     plot_fig1c_all.fr_streams; until 2026-11-10 the symmetric KL clipped at 1e-15)"""

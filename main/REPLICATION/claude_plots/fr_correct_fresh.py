@@ -1,6 +1,4 @@
-"""r(FR_T, correct_T) through training on FRESH test episodes drawn like the runs' own tests (John 11-13: "just for
-comparison, can you please send the with and without of the learning figure using the same amount of data?", then,
-on the probe set's replays looking worse than the logged figure, "yes please run it").
+"""r(FR_T, correct_T) through training on FRESH test episodes drawn like the runs' own tests.
 
 Why: fr_definition_check's fr_correct replays the 114 checkpoints on the fixed probe set, 50 test-variable pairs, on
 which even Joint Bayes has r = -.03 (symmetric clipped FR) / -.06 (forward exact); over all test environments, which the
@@ -31,7 +29,7 @@ import time
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import torch                                                                       # noqa: E402
 import td_analysis as td                                                           # noqa: E402

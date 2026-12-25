@@ -1,5 +1,4 @@
-"""Fair version of the imagination test (John 11-13: "for the dreaming with the classifier, we'd need to make it fair, maybe
-training the classifier route with a shuffled channels, or whatever makes it most likely to learn the right representation").
+"""Fair version of the imagination test.
 
 Sources = the nets trained with the channel order shuffled in every episode (readin_perm; ORACLE feedback, the only
 shuffled-channel nets that exist: train_cluster_runs.py tasks 185-192). With shuffled channels the Classifier route's seed 1

@@ -1,6 +1,5 @@
 """Variance of the network state by factor - time, environment, joint realization, episode - per particle-step, for
-splitting by entanglement (John 11-01: "Maybe I need to see curves for neural variance across time, environment,
-episode and joint realization, split by entanglement.").
+splitting by entanglement.
 -> data main/DATA/experimental/training_dynamics/analysis/ent_factors_<run>.npz (every EVERY-th checkpoint and the last;
    GPU 0, ~6 s per checkpoint)
 
@@ -18,14 +17,14 @@ Stored per probe particle-step (float16, steps 1-30): "e_tot" |u_it - mu|^2, "e_
 cross terms vanish up to the reference noise). The reference means' sampling noise adds the same expected amount to
 e_real and e_ep: "noise" (K, 5000, T) = the unbiased within-(e, c, t) variance of the reference states / S_REF, stored
 per (environment * 100 + pair, step) for subtraction.
-Second split, "time_last" (John 11-01: "take the variance across timesteps, and then average over episodes"): time
-nested within the episode, u_it - m = (m_e - m) + (m_ec - m_e) + (ubar_i - m_ec) + (u_it - ubar_i), every bar and m an
-average over steps 2-30: environment, joint realization, episode (the trajectory's own average state, ubar_i) and time
-(the step's deviation from its own episode's average: averaged over a whole episode, its variance across its steps)
+Second split, "time_last": time nested within the episode, u_it - m = (m_e - m) + (m_ec - m_e) + (ubar_i - m_ec) + (u_it -
+ubar_i), every bar and m an average over steps 2-30: environment, joint realization, episode (the trajectory's own average state,
+ubar_i) and time (the step's deviation from its own episode's average: averaged over a whole episode, its variance across its
+steps)
 -> ent_factors_tl_<run>.npz: e_tot, e_time (K, n, T); e_env, e_real, e_ep (K, n) (constant over an episode's steps);
 noise (K, 5000) for e_real and e_ep, as above.
 Run from the repository root (GPU 0; mode time_first (default) or time_last):
-    CUDA_VISIBLE_DEVICES=0 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_entanglement_factors.py \\
+    CUDA_VISIBLE_DEVICES=0 python main/REPLICATION/claude_plots/td_entanglement_factors.py \\
         time_last trained echo"""
 import os
 import sys
@@ -34,7 +33,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_entanglement_driver as dr                                               # noqa: E402
@@ -106,10 +105,10 @@ def checkpoint(p, P, ref, dev):
 
 @torch.no_grad()
 def checkpoint_time_last(p, P, ref, dev):
-    """John 11-01 ("take the variance across timesteps, and then average over episodes"): time nested within the
-    episode, u_it - m = (m_e - m) + (m_ec - m_e) + (ubar_i - m_ec) + (u_it - ubar_i): environment, joint realization,
-    episode (the trajectory's own average state) and time (this step's deviation from its episode's average); bars and
-    m: averages over steps 2-30 (m_ec over the S_REF reference trajectories of environment e and pair c)"""
+    """Time nested within the episode, u_it - m = (m_e - m) + (m_ec - m_e) + (ubar_i - m_ec) + (u_it - ubar_i):
+    environment, joint realization, episode (the trajectory's own average state) and time (this step's deviation from
+    its episode's average); bars and m: averages over steps 2-30 (m_ec over the S_REF reference trajectories of
+    environment e and pair c)"""
     env_r, cell_r, obs_r = ref
     G, T, H = P["L"].shape[0] * td.R * td.R, td.T, p["STM"].shape[-1]
     A1 = torch.zeros(G, H, dtype=torch.float64, device=dev)

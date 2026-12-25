@@ -1,7 +1,6 @@
-"""The learning signal on entangled steps through training, cumulated over lags (John 11-02: "do you think you can show
-the cumulative (through lag) cross-corr?"). Same statistic as fig_td_summary j / fig_minimal_set e (gradflow_analysis's
-locked convention, plot_training_dynamics.summarize "xc_upd"), now summed over lags so that the early lagged signal and
-the late lag-0 signal are on one scale.
+"""The learning signal on entangled steps through training, cumulated over lags. Same statistic as fig_td_summary j /
+fig_minimal_set e (gradflow_analysis's locked convention, plot_training_dynamics.summarize "xc_upd"), now summed over lags
+so that the early lagged signal and the late lag-0 signal are on one scale.
 -> main/REPLICATION/figure_bin/td_tt_credit_lags.png   figure()
    numbers()   every number below
    cache main/DATA/experimental/training_dynamics/through_training/credit_lags/credit_lags.npz
@@ -13,7 +12,7 @@ Definitions:
     variables' entanglement at step t, probes.npz "ent").
   r(tau): within each episode, coherence and entanglement z-scored over steps 17-30; the product coh_(t+tau) e_t averaged
     over the episode's steps, then over episodes (tau > 0: the coherence of errors made tau steps after the entangled
-    step). Figure a-c (John: "start from -8 lag"): K(L) = Sigma_{tau=-8..L} r(tau), the cumulative from lag -8 through L;
+    step). Figure a-c: K(L) = Sigma_{tau=-8..L} r(tau), the cumulative from lag -8 through L;
     in c, the first curve averages r(tau) over the checkpoints up to 100 training episodes (the initial network
     included) before cumulating; the white line in a, b is the lag L >= 0 where K peaks (3-checkpoint running mean), drawn where the largest sum over
     lags 0..L is above 0 in >= 95% of the resamples. Timing (d): C(L) = Sigma_{tau=0..L} r(tau) (lags 0..L summed);
@@ -42,7 +41,7 @@ Results (Trained RNN; [5-95%]; every number printed by numbers()):
   reverse shape (highest just before the entangled step, a dip at lags 3-4), no established positive run.
 
 Run from the repository root (CPU, about a minute; the cache once ~2 min):
-    MPLBACKEND=Agg PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 /home/johns/anaconda3/envs/eureka/bin/python \\
+    MPLBACKEND=Agg PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 python \\
         main/REPLICATION/claude_plots/td_tt_credit_lags.py [numbers figure]"""
 import os
 import sys
@@ -50,7 +49,7 @@ import glob
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402

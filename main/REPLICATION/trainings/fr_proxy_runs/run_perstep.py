@@ -1,15 +1,13 @@
-"""John 11-18 ("if we update the weights on each inference step, instead of the BPTT, does that speed up learning from a
-single batch? ... an ESN can carry evidence forward, so maybe we dont need recurrent gradients ... much cheaper gradient
-and maybe even overfit less?"): the training-dynamics pair (seed 20261029, lr 1e-3, the model's own Adam) on ONE batch of
-20,000 with an update at EVERY step and no BPTT: at step t the network runs from the detached state (h, c) and the
-detached running sum of read-out logits, its goal belief at t = softmax(sum of read-outs to t), the loss = the model's
-SANITY loss restricted to step t ((sym-KL - its detached minimum + 1e-8) ** .5, mean), then one optimizer step (float32,
-no AMP). 30 updates per pass over the batch; N_UPD updates in all. Checked first: the step-by-step forward reproduces the
-model's own forward. Weights saved after cumulative updates 1, 2, 4, ..., 64 and every 100 -> <out>/ckpt_u<U>_net.pth.
-Usage: run_perstep.py <trained|echo> <gpu> <subfolder> [n_updates=2010]"""
+"""The training-dynamics pair (seed 20261029, lr 1e-3, the model's own Adam) on ONE batch of 20,000 with an update at
+EVERY step and no BPTT: at step t the network runs from the detached state (h, c) and the detached running sum of
+read-out logits, its goal belief at t = softmax(sum of read-outs to t), the loss = the model's SANITY loss restricted to
+step t ((sym-KL - its detached minimum + 1e-8) ** .5, mean), then one optimizer step (float32, no AMP). 30 updates per
+pass over the batch; N_UPD updates in all. Checked first: the step-by-step forward reproduces the model's own forward.
+Weights saved after cumulative updates 1, 2, 4, ..., 64 and every 100 -> <out>/ckpt_u<U>_net.pth. Usage: run_perstep.py
+<trained|echo> <gpu> <subfolder> [n_updates=2010]"""
 import os, sys
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__)))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__)))))))   # this checkout
 os.chdir(ROOT)
 net, gpu, sub = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 N_UPD = int(sys.argv[4]) if len(sys.argv) > 4 else 2010

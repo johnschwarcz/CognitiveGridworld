@@ -1,5 +1,4 @@
-"""Variance of the network state explained by entanglement and by factorization regret (FR), through training (John
-11-01: "a figure that puts them on the same panel, along with var explained by Factorization Regret and entanglement").
+"""Variance of the network state explained by entanglement and by factorization regret (FR), through training.
 -> data main/DATA/experimental/training_dynamics/analysis/ent_explained_<run>.npz (every checkpoint; GPU 0, ~1 s each)
 
 u_it = the LSTM output (1,000 neurons) of probe episode i at step t (td_analysis's 10,000 probes), steps 2-30.
@@ -20,7 +19,7 @@ ent_explained_<run>_sym_superseded.npz.
 Stored per checkpoint: "tot" V, "ve" (variable, K) for K = 5 and 20 bins, "ve_raw" (uncorrected), "within" the
 average within-step variance (V minus the variance of the step means).
 Run from the repository root (GPU 0):
-    CUDA_VISIBLE_DEVICES=0 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_entanglement_explained.py \\
+    CUDA_VISIBLE_DEVICES=0 python main/REPLICATION/claude_plots/td_entanglement_explained.py \\
         trained echo"""
 import os
 import sys
@@ -29,7 +28,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_entanglement_factors as tf                                              # noqa: E402

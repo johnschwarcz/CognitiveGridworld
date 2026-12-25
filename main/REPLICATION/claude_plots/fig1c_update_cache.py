@@ -17,7 +17,7 @@ fr_t until 2026-11-10: the symmetric Jeffreys/2 of the float32 beliefs, clipped 
 fr_t was replaced by the forward one without the replays (every other member unchanged); the file with the symmetric
 fr_t is kept beside it as updates_50k_sym_superseded.npz.
 Run from the repository root (about 10 min on CPU, the replays):
-    CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=6 /home/johns/anaconda3/envs/eureka/bin/python \\
+    CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=6 python \\
         main/REPLICATION/claude_plots/fig1c_update_cache.py"""
 import os
 import sys
@@ -25,7 +25,7 @@ import time
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 OUT = os.path.join(ROOT, "main", "DATA", "experimental", "fig1c_compression", "figdata", "round4b", "updates_50k.npz")
 AG = ("Joint", "Trained", "Naive", "Echo")

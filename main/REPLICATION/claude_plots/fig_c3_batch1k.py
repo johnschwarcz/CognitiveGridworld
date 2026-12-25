@@ -1,35 +1,32 @@
 """C = 3 RCC at batch 1,000 (train_cluster_runs.py tasks 572-573, cluster job 66761476): progress against batch 10,000.
-(John 11-17 09:15 ET: "so everything is fixed and the C = 3 run is in progress? (can i get a figure?)")
 
-Data: main/DATA/experimental/cluster_runs/jsonl/ (copied from the cluster's ~/cgw/runs/cluster_runs; --fetch copies again).
+Data: main/DATA/experimental/cluster_runs/jsonl/ (copied from the cluster; --fetch copies again).
     orange  rccC3b1k_lr4_s0-1: own answers, gen_zflow, lr 1e-4, entropy .01, dense read-in, |S| 500, batch 1,000; one test
             of 1,000 novel episodes every 1,000 iterations, drawn as means of 10 tests (10,000 novel episodes per point)
     blue    rccC3_120k_lr4_s0 / rccC3_60k_lr4_s1: the same config at batch 10,000 (fig_c3_ceiling.py); one test of 10,000
             novel episodes per point; seed 0 resumed from its 60k net at 0.6 B episodes (Adam restarted)
 Solid = the Classifier; dashed = exact Bayes with the Generator's learned likelihood (the plug-in). Light = seed 1.
-Bottom: the batch-1,000 seeds on the ET clock (both started Mon 11-16 23:51 ET; the 44 h budget saves the nets Wed ~19:50 ET).
-Bands = a - b exp(-(E - 0.6 B) / tau) fitted to each seed's tests from 0.6 B and from 0.7 B episodes (min to max of the
-four fits; fits from 0.8 B do not converge); dash-dot = the last 0.2 B episodes' slope held constant (both seeds pooled).
+Bottom: the batch-1,000 seeds by clock time (both started 11-16; 44 h budget). Bands = a - b exp(-(E - 0.6 B) / tau) fitted
+to each seed's tests from 0.6 B and from 0.7 B episodes (min to max of the four fits; fits from 0.8 B do not converge);
+dash-dot = the last 0.2 B episodes' slope held constant (both seeds pooled).
 
-RESULT 11-17 09:20 ET (0.95 B episodes, 9.5 h, ~100 M episodes per hour on each A100):
+RESULT 11-17 (0.95 B episodes, 9.5 h, ~100 M episodes per hour on each A100):
     Naive (.27) passed at 0.47 / 0.51 B episodes (batch 10,000: 0.52 / 0.51 B): the escape is not faster.
     .46 (batch 10,000's end) at 0.84 / 0.82 B (batch 10,000: 1.08 B): ~25% fewer episodes after the escape.
     Last 50 tests: Classifier .471 / .475, plug-in .528 / .534 (Joint .646, Naive .269); slope over the last 0.2 B
-    +.021 per 0.1 B (pooled), which would reach Joint at 17:06 ET if it held. Fits at the end of the budget: Classifier
-    .49-.54, plug-in .54-.59 (batch 10,000's own fits: .49-.54): the same place, ~25% sooner in episodes.
+    +.021 per 0.1 B (pooled). Fits at the end of the budget: Classifier .49-.54, plug-in .54-.59 (batch 10,000's own fits:
+    .49-.54): the same place, ~25% sooner in episodes.
 
---plain (John 11-17 09:40 ET: "there is way too much going on here"): one panel, the two seeds' Classifier accuracy per
-training episode with Joint and Naive only -> fig_c3_rcc.png.
+--plain: one panel, the two seeds' Classifier accuracy per training episode with Joint and Naive only -> fig_c3_rcc.png.
 
 11-18: seed 1 stopped at 3.98 B episodes (STOP file, net saved); seed 0 ran to its 44 h budget (4.45 B) and task 574
 rccC3b1k5B_lr4_s0 resumed it to 5.0 B (cluster job 66787324; Adam restarted). That log starts with seed 0's records, so
---plain draws seed 0 from it (EXT). RESULT 11-19 (5.0 B, finished Thu 01:04 ET): last 100 tests Classifier .564 / .554
-(seed 0 at 5.0 B / seed 1 at 3.98 B), plug-in .582 / .578 (Joint .647, Naive .269) = 78% of the Naive -> Joint gap.
-Plateau: slope per 0.1 B +.0011 (3.0-3.5 B), +.0002 (3.5-4.0 B), +.0002 (4.0-4.45 B), +.0011 (4.45-5.0 B, after the
-resume); 50 tests before the resume .562, after .556 / .558. The two-panel default view was the live view during the
-44 h budget: once the runs ended its clock panel has nothing to project (the PNG in figure_bin is the 11-17 16:24 ET render).
-11-19 (John: "can we keep training it for another day?"): task 575 rccC3b1k5Bmore_lr4_s0 resumes the 5 B net for 24 h
-(cluster job 66796632); add it to EXT when its log is in.
+--plain draws seed 0 from it (EXT). RESULT 11-19 (5.0 B): last 100 tests Classifier .564 / .554 (seed 0 at 5.0 B / seed 1
+at 3.98 B), plug-in .582 / .578 (Joint .647, Naive .269) = 78% of the Naive -> Joint gap. Plateau: slope per 0.1 B +.0011
+(3.0-3.5 B), +.0002 (3.5-4.0 B), +.0002 (4.0-4.45 B), +.0011 (4.45-5.0 B, after the resume); 50 tests before the resume
+.562, after .556 / .558. The two-panel default view was the live view during the
+44 h budget: once the runs ended its clock panel has nothing to project (the PNG in figure_bin is the 11-17 render). 11-19:
+task 575 rccC3b1k5Bmore_lr4_s0 resumes the 5 B net for 24 h (cluster job 66796632); add it to EXT when its log is in.
 
     python fig_c3_batch1k.py [--fetch] [--plain]
 """
@@ -46,7 +43,7 @@ NEW, OLD = ("rccC3b1k_lr4_s0", "rccC3b1k_lr4_s1"), ("rccC3_120k_lr4_s0", "rccC3_
 EXT = {"rccC3b1k_lr4_s0": "rccC3b1k5B_lr4_s0"}  # continuation (task 574) whose log starts with the source's records
 C_NEW, C_OLD = "#d94801", "#08519c"
 BLOCK, BUDGET_H, LEVEL = 10, 44, .46          # tests per drawn point at batch 1,000; run budget (h); batch 10,000's end level
-CLOCK0 = 23 + 51 / 60                         # launch, Mon 23:51 ET = hour 0
+CLOCK0 = 23 + 51 / 60                         # clock time of the launch = hour 0
 
 
 def jl(n):

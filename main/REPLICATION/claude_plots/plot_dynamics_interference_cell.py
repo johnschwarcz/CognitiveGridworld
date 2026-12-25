@@ -14,7 +14,7 @@ the first 20,000 episodes of the trained network's gradflow harvest, the ESN on 
 used each network's own episodes) and the harvest's entanglement rev. PCA bases: 200,000 random (episode, step)
 samples of each array. Check: the trained network's u curves against the locked figure's cache.
 Run from the repository root:
-    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg OMP_NUM_THREADS=6 /home/johns/anaconda3/envs/eureka/bin/python \\
+    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg OMP_NUM_THREADS=6 python \\
         main/REPLICATION/claude_plots/plot_dynamics_interference_cell.py [--rebuild]"""
 import os
 import sys
@@ -22,7 +22,7 @@ import pickle
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402
 from matplotlib.lines import Line2D                                               # noqa: E402

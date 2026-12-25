@@ -1,9 +1,5 @@
-"""One figure of the training-dynamics panels John selected (11-01: "create 1 figure with all of them please (using the
-same scaling for the x-axis across all)"; "fewer rows and more columns ... the x-axes line up along the entire
-columns ... each panel the same width"; then: no share panels, no learning-signal r panel, ridge R^2 from u at step
-30 only, update-measure heatmaps for the Trained RNN only; then: the SII score replaced by the correlation between
-factorization regret and accuracy, no update-error panel, the network's PCA spectrum and PR next to the read-out's).
--> main/REPLICATION/figure_bin/td_summary.png
+"""One figure of the training-dynamics panels, on one shared training axis. ->
+main/REPLICATION/figure_bin/td_summary.png
 Layout: 4 rows x 7 equal columns, every x-axis the same (except k: lag): training episodes (episodes with an update -
 a test episode trains nothing), log scale 8 to 70,000, the initial network at 10 (labelled 0); dotted line: where the
 Trained RNN passes naive. Row 1: both networks (Trained RNN blue, ESN orange; seed 20261029: one world, identical
@@ -43,9 +39,9 @@ initial weights). Rows 2-3: Trained RNN above ESN. Row 4: Trained RNN.
     folded and elsewhere; % folded after every observation t (white: 10%; dashed: Bayes reaches 10% at step 7)
   j credit coherence (of both variables' step errors, the locked convention) and its within-episode r with
     entanglement (rev: the mean of the two variables) at every lag tau
-  k (John 11-02: "add panel g into the summary figure next to the cross-corr heatmap"): j's columns at training stages,
-    r against tau at 40, 200, 1,040 and 39,996 training episodes (John: "40, 200, 1K, end"; the nearest checkpoints on
-    the log axis), each curve labelled with its training episodes; the ESN at the end. The positive r moves from lags
+  k: j's columns at training stages, r against tau at 40, 200, 1,040 and 39,996 training episodes (the nearest
+    checkpoints on the log axis), each curve labelled with its training episodes; the ESN at the end. The positive r
+    moves from lags
     3-4 (~300-500) onto the entangled step (lag 0, from ~2k); td_tt_credit_lags has the bootstrap intervals and the
     cumulated version
   l-p the update measures' distributions over (probe, error step) at every checkpoint (white: median; dashed: 10% /
@@ -54,13 +50,13 @@ initial weights). Rows 2-3: Trained RNN above ESN. Row 4: Trained RNN.
 Data: plot_training_dynamics (a, b, d, j, k), fig_entanglement_driver (e), td_summary_data (c, f-i, l-p; cached in
 main/DATA/experimental/training_dynamics/summary_data).
 Run from the repository root (CPU, ~1 min once td_summary_data's caches exist):
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/fig_td_summary.py"""
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/fig_td_summary.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import matplotlib.pyplot as plt                                                   # noqa: E402
@@ -245,7 +241,7 @@ def j_lags(ax, S):
     title(ax, "j   Coherence (both variables' errors):\nr with mean entanglement, every lag")
 
 
-K_STAGES = (40, 200, 1000, 39996)        # k (John 11-02): training episodes, the nearest checkpoint on the log axis
+K_STAGES = (40, 200, 1000, 39996)        # k: training episodes, the nearest checkpoint on the log axis
 
 
 def k_profiles(ax, S):

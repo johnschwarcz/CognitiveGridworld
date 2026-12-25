@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """fr_theory_horizon.py -- how P(an average of N episodes dips within T steps) scales with the horizon T (fig_fr_theory_all p).
 
-John 11-11: "Is this apparent step at t = 1000 because of the ratio of t/N? ... does P(dip within t) -> 0 as t/N -> 0? Is there a
-phase transition here?"  Theory only (tables alone): 1 - E_rho[(1 - p_rho)^T] (fr_theory.monotone_theory, 1,500 draws of rho per N) on
+Is the apparent step at T = 1,000 a matter of the ratio T / N, and does P(dip within T) go to 0 as T / N does? Theory only (tables
+alone): 1 - E_rho[(1 - p_rho)^T] (fr_theory.monotone_theory, 1,500 draws of rho per N) on
 the population of panel p (2,000 interaction sets, lambda = 2, q = .474); ~1 min on 10 cores.
 
-RESULTS (11-11)
+RESULTS
   T        N at P = .9 / .5 / .1    width (.9 -> .1)
   10            15 /  67 /  173         159
   100           99 / 182 /  303         204
@@ -24,7 +24,7 @@ RESULTS (11-11)
 
 import os, sys, pickle, time, numpy as np
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, ROOT + "/main/REPLICATION/claude_plots"]
 os.environ["MPLBACKEND"] = "Agg"
 import fr_theory as F
@@ -40,7 +40,7 @@ for name, f in (("quenched", fq), ("annealed", fa)):
     r = minimize_scalar(f, bounds=(0, 20), method="bounded"); print(f"  {name} Chernoff rate I = {-r.fun:.5f} at s = {r.x:.3f}")
 Iq = -minimize_scalar(fq, bounds=(0, 20), method="bounded").fun; Ia = -minimize_scalar(fa, bounds=(0, 20), method="bounded").fun
 x, w, qq = F.step_atoms(pool); mu, sd = F.step_moments(x, w); print(f"  mean step {mu:.4f}, s.d. {sd:.4f}, SNR {mu/sd:.4f}, SNR^2/2 = {(mu/sd)**2/2:.5f}")
-Ts = [1, 2, 3, 5, 10, 20, 30, 50, 100, 200, 300, 500, 1000, 2000, 3000, 5000, 10**4, 10**5, 10**6, 10**7, 10**8]   # 11-11 night: the T of the
+Ts = [1, 2, 3, 5, 10, 20, 30, 50, 100, 200, 300, 500, 1000, 2000, 3000, 5000, 10**4, 10**5, 10**6, 10**7, 10**8]   # 11-11: the T of the
                                                                   # simulated markers of w (fr_theory_dipsim.py) too; the rest unchanged
 Ns = np.unique(np.round(np.logspace(np.log10(5), np.log10(8000), 70)).astype(int))
 t0 = time.time(); m, se = F.monotone_theory(pool, Ns, Ts, 1500, 9191, workers=int(os.environ.get("FR_WORKERS", 10)))

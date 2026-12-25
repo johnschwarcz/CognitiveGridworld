@@ -1,19 +1,17 @@
-"""The same Classifier, two sources of codes (John 11-12 04:20: "If the classifier cant learn the proper shared readin channel
-structure while the generator can ... that could be a way to argue"). The shared read-in (main/model/shared_readin.py: each
-step, one layer reads every channel's (bit, Z) and the results are averaged over channels, then the LSTM) is the same in
-both arms; only the route of the embedding gradient differs: the Generator route (genshared*: the codes are learned by the
-Generator, the Classifier reads them) or the Classifier route (clfshared*: the Classifier must learn the codes itself). Dashed:
-the same two routes with the default dense read-in (Fig 13's arms). train_cluster_runs.py, oracle feedback, |S| 500, batch
-10,000; novel goal accuracy of the LSTM Classifier, 10,000 novel episodes per test; thin = seeds, thick = mean at the tests
-every seed has.
+"""The same Classifier, two sources of codes. The shared read-in (main/model/shared_readin.py: each step, one layer reads every
+channel's (bit, Z) and the results are averaged over channels, then the LSTM) is the same in both arms; only the route of the
+embedding gradient differs: the Generator route (genshared*: the codes are learned by the Generator, the Classifier reads them)
+or the Classifier route (clfshared*: the Classifier must learn the codes itself). Dashed: the same two routes with the default
+dense read-in (Fig 13's arms). train_cluster_runs.py, oracle feedback, |S| 500, batch 10,000; novel goal accuracy of the LSTM
+Classifier, 10,000 novel episodes per test; thin = seeds, thick = mean at the tests every seed has.
 
 a  lr 1e-4 (Fig 13's): genshared20k_lr4 (2 seeds), clfshared60k_lr4 (4 seeds); gen60k_lr4 / clf60k_lr4 (6 seeds each).
 b  lr 1e-3: genshared10k_lr1e3 (2 seeds), clfshared10k_lr1e3 (2 seeds); gen30k / clf30k (4 seeds each).
 
-RESULT 11-12 04:40 (a): with the Generator's codes the shared read-in Classifier is at .38-.39 by 1,750 iterations (the
-dense one at .26-.27), while learning its own codes it is at chance (.11-.12) through 17,750 iterations in 4 of 4 seeds.
-At lr 1e-3 the Classifier route with the shared read-in is at chance through 3,750 iterations (seed 0; the dense one .35).
-So the shared read-in is a working reader: it fails only when classification has to learn the codes through it.
+RESULT 11-12 (a): with the Generator's codes the shared read-in Classifier is at .38-.39 by 1,750 iterations (the dense one at
+.26-.27), while learning its own codes it is at chance (.11-.12) through 17,750 iterations in 4 of 4 seeds. At lr 1e-3 the
+Classifier route with the shared read-in is at chance through 3,750 iterations (seed 0; the dense one .35). So the shared
+read-in is a working reader: it fails only when classification has to learn the codes through it.
 
     python fig_shared_control.py [--pull]
 """

@@ -1,6 +1,4 @@
-"""Variance and dimension (PR) of the four nested parts of the network state, split by entanglement, through training
-(John 11-01: "split between episode into all 3, so we can see PR due to time, trajectory stochasticity, latent pair,
-environmental interaction ... be very careful, explicit and simple about how we are calculating things").
+"""Variance and dimension (PR) of the four nested parts of the network state, split by entanglement, through training.
 -> data main/DATA/experimental/training_dynamics/analysis/ent_parts_<run>.npz (every 3rd checkpoint and the last; GPU 0)
 
 Notation: environment e (50), latent pair c = (r0, r1) (100), episode i (a trajectory: its own observations), step t.
@@ -25,7 +23,7 @@ latent-pair M (W_g: the within-group covariance of the 20 reference trajectory a
 fifth's share of particle-steps from g); it is subtracted (the environment's is 100x smaller and left). Stored per
 checkpoint: "tr", "pr" (K, part, fifth), parts order PARTS; "noise_tr" (K, fifth) = tr N; "count" (fifth,).
 Run from the repository root (GPU 0):
-    CUDA_VISIBLE_DEVICES=0 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_entanglement_parts.py \\
+    CUDA_VISIBLE_DEVICES=0 python main/REPLICATION/claude_plots/td_entanglement_parts.py \\
         trained echo"""
 import os
 import sys
@@ -34,7 +32,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_entanglement_factors as tf                                              # noqa: E402

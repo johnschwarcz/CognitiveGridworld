@@ -1,7 +1,7 @@
 """Does a fresh random start state per episode help? Accuracy through training, per-episode random start against the
 same network's other start states, in four settings (2026-10-27 learnability batch). Four panels.
 
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/plot_episode_start_curves.py
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/plot_episode_start_curves.py
 
 CPU only, a few seconds. Writes figure_bin/episode_start_curves.png.
 
@@ -23,8 +23,8 @@ Panels:
   (d) no reservoir: one ReLU layer (the ESN read-in) + linear joint read-out per step, logits summed over steps, own
       loss, batch 2,000 fresh environments, Adam 1e-3; held-out 8,000 episodes. Seed 0 solid, seed 1 thin.
 Dashed lines: optimal (joint) Bayes and naive Bayes on each panel's test episodes.
-Data: main/DATA/experimental/esn_learnability/ (copied from the session scratchpad; README.txt there) and the original
-networks in main/DATA/sanity and main/DATA/experimental/interaction_bounds/analyses/joint_esn_extension.
+Data: main/DATA/experimental/esn_learnability/ (README.txt there) and the original networks in main/DATA/sanity and
+main/DATA/experimental/interaction_bounds/analyses/joint_esn_extension.
 """
 import os, sys, json, inspect
 import numpy as np

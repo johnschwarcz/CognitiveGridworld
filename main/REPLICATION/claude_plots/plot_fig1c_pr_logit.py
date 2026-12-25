@@ -12,10 +12,9 @@ removed), 10 per variable, 20 in all (at most 18 independent dimensions).
   X_t the logits after step t; U_t = X_t - X_{t-1}, X_0 = 0 (the uniform prior). PR = (tr C)^2 / tr(C^2), C over all
   pooled particles (per step; and pooled over the 30 steps for the bars); tr C in nats^2. Bands: 95% bootstrap over
   environments (clusters, 1000 resamples). Also computed (printed, not drawn): the same with log b floored at -10 nats.
-Data: figdata/round4b/pr_logit.npz (the logits themselves cached in the session scratchpad; rebuilt with --rebuild,
-about 3 min on the CPU).
+Data: figdata/round4b/pr_logit.npz (rebuilt with --rebuild, about 3 min on the CPU).
 Run from the repository root:
-    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_fig1c_pr_logit.py [--rebuild]"""
 import os
 import sys

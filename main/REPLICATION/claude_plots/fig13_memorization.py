@@ -1,5 +1,4 @@
-"""Does the Classifier route memorize more? (John 11-11: "How do you see the classifier memorizes more? Showing the ratio of
-memorization to generalization could be good.")
+"""Does the Classifier route memorize more?
 
 Training-environment accuracy against novel-environment accuracy through training, one line per seed (Fig 13's 60k
 batch, lr 1e-4; logs of fig13_rcc_arm.py). On the diagonal a network does as well on environments it never saw as on
@@ -9,13 +8,13 @@ near chance, so it would be dominated by the start of training.
 training accuracy = the Classifier on the last training batch before each test (before its update), novel = the test
 (10,000 episodes of novel environments).
 
-RESULT 11-11 12:40 (end of training, training - novel):
+RESULT 11-11 (end of training, training - novel):
     oracle feedback     Generator route +.001 to +.004 (4 seeds); Classifier route +.004 to +.045 (6 seeds, mean +.016)
     original feedback   Generator route (the RCC) +.004 to +.011 (6); Classifier route +.019 to +.051 (4)
 A small effect at the end (one to five points); larger DURING learning: at novel accuracy .15-.45 the Classifier route
 runs .03-.06 above the diagonal in every seed, the Generator route within ~.01 of it.
 
-11-11 13:50 binned at equal competence (novel accuracy bins of .05, mean over seeds):
+11-11 binned at equal competence (novel accuracy bins of .05, mean over seeds):
     training - novel   oracle: Generator route -.003 to +.009, Classifier route +.042 (at .10-.20) falling to +.003 (.70-.75)
                        original: the RCC +.003 to +.025, Classifier route +.06 (.15-.20) falling to +.026 (.55-.60)
     2 novel / (novel + training)   Generator route .98-1.00 (oracle), .93-1.00 (RCC); Classifier route .86 -> 1.00
@@ -55,17 +54,16 @@ def binned(nov, y, edges):
 
 
 def main():
-    """John 11-11 13:30: "This generalization gap is nice but seems very small. Maybe plotting 2 * test / (test + train)
-    would show it better or something?" -> 2 x 2: rows = training - novel (accuracy points) and 2 novel / (novel +
-    training) (1 = all generalization), columns = oracle / original feedback; x = novel accuracy in bins of .05 (the
-    stage of learning, so the routes are compared at equal competence despite their different speeds); thin = seeds
-    (bin means of their tests), thick = mean over the seeds that have the bin, band = SEM where >= 2 do;
-    bins of .01 (John 11-11 14:30), lines join populated bins"""
+    """2 x 2: rows = training - novel (accuracy points) and 2 novel / (novel + training) (1 = all generalization),
+    columns = oracle / original feedback; x = novel accuracy in bins of .05 (the stage of learning, so the routes are
+    compared at equal competence despite their different speeds); thin = seeds (bin means of their tests), thick = mean
+    over the seeds that have the bin, band = SEM where >= 2 do;
+    bins of .01, lines join populated bins"""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     fs = apply_fig_style()
-    edges = np.arange(.10, .7501, .01)                                   # John 11-11: bins of .01
+    edges = np.arange(.10, .7501, .01)                                   # bins of .01
     mid = (edges[:-1] + edges[1:]) / 2
     rows = (("training $-$ novel accuracy", lambda nov, tr: tr - nov, 0),
             (r"$2\,$novel / (novel + training)", lambda nov, tr: 2 * nov / (nov + tr), 1))

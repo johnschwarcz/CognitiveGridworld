@@ -16,7 +16,7 @@ sizes |u_g(t)| and |u_c(t)| (u_v(t) = E_t[r_v] - E_{t-1}[r_v]): do both beliefs 
 Null: |u_c(t)| taken from another trajectory of the same environment (keeps environment-wide size differences).
 Bands: 95% bootstrap over environments. Data cached in figdata/round4b/split_time.npz (--rebuild: about 2 min).
 Run from the repository root:
-    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_fig1c_split_time.py [--rebuild]"""
 import os
 import sys

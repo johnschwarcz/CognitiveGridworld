@@ -710,7 +710,7 @@ def pert_table(L, e):
 
 
 def fr_sym(bj, bn, eps=FR_EPS):
-    """SUPERSEDED for factorization regret (2026-11-10): FR is KL(Joint || Naive), forward and exact
+    """SUPERSEDED for factorization regret: FR is KL(Joint || Naive), forward and exact
     (main.utils.factorization_regret; here fr_streams, episodes_fr). This is the symmetric KL
     [KL(bj || bn) + KL(bn || bj)] / 2 over the last axis, both clipped to [eps, 1 - eps], nats: what the scan stored
     as "FR" until then (the run's SII of that time) and now keeps as "FR_sym". Still the symmetric KL of

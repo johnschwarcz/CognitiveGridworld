@@ -1,5 +1,4 @@
-"""Summary figure: why routing the embedding gradient through the Generator matters (John 11-12 01:00: one figure with
-our best argument). Print size (5.5 in, 7-8 pt).
+"""Summary figure: why routing the embedding gradient through the Generator matters. Print size (5.5 in, 7-8 pt).
 
 a, b  Fig 13's networks (train_cluster_runs.py: |S| 500, batch 10,000, lr 1e-4, 60,000 iterations, 6 seeds; 10,000 novel
       episodes per test), oracle feedback (a) and the RCC's own feedback (b): novel goal accuracy of the Generator route's
@@ -12,8 +11,8 @@ d     The same embeddings, start, batch, lr and labels, learned from scratch (fi
       novel episodes per test): by generation or by classification, with one function for every channel or one per
       channel (mean over seeds: 4 each, LSTM 2; each seed interpolated in log batches, mean where >= 2 seeds).
 
-Caption numbers (11-12 01:10): a, the generative model reaches .65 at 1,250-1,750 iterations, its Classifier at
-9,750-11,000, the Classifier route at 19,250-29,250 (5 of 6 seeds); b, the generative model 13,250-15,750, its Classifier
+Caption numbers (11-12): a, the generative model reaches .65 at 1,250-1,750 iterations, its Classifier at 9,750-11,000,
+the Classifier route at 19,250-29,250 (5 of 6 seeds); b, the generative model 13,250-15,750, its Classifier
 25,500-28,750, the Classifier route never in 60k; c, every stalled net ignores 1-2 whole channels, every net that learned
 uses all 5; d, Generator .65 at 750-1,000 batches, Bayes-form classifier .21 at 3,000-3,750 (all channels at R^2 ~.5),
 per-channel versions of either stall with channels missing.

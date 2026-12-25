@@ -1,5 +1,5 @@
-"""Order dependence of the agents' beliefs (27 Oct 2026; John: a flat state space (plane, torus) and a curved one
-(sphere) differ in whether the order of the moves matters) -> main/DATA/experimental/fig1c_compression/figdata/
+"""Order dependence of the agents' beliefs (a flat state space (plane, torus) and a curved one (sphere) differ in
+whether the order of the moves matters) -> main/DATA/experimental/fig1c_compression/figdata/
 round7_jumps/order_<net>.npz
 
 The Bayes observers are order-invariant by construction: both multiply per-step likelihoods (the Naive's table is L
@@ -13,7 +13,7 @@ Saved per environment: the posterior means x = (E[r_g], E[r_c]) of every agent a
 cells. Measures (cells of the grid): the order spread |x^perm - x^orig| beside the distance |x^orig - x^Optimal| and
 |x^orig - true cell|.
 Run from the repository root (about 3 min per network on 6 CPU threads):
-    CUDA_VISIBLE_DEVICES="" /home/johns/anaconda3/envs/eureka/bin/python \\
+    CUDA_VISIBLE_DEVICES="" python \\
         main/REPLICATION/claude_plots/fig1c_order_check.py trained echo"""
 import os
 import sys
@@ -22,7 +22,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.chdir(ROOT)
 torch.set_num_threads(6)

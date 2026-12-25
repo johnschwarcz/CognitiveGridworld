@@ -1,13 +1,12 @@
-"""Naive Bayes and the linear rule as geometry (John, 2026-10-22): naive_vs_linear_mechanism.png.
+"""Naive Bayes and the linear rule as geometry: naive_vs_linear_mechanism.png.
 
 One typical test pair (closest to the median pair on the linear rule's gap over naive Bayes, naive's and joint Bayes's
 accuracy), T = 30, decoding r0, on plain count axes of the pair's bits with the largest r0 main effect. Naive Bayes and the
 linear rule both score linearly in the counts, so both draw straight borders here (flat in 3 bits); joint Bayes does not.
-(An earlier version spaced the axes as naive Bayes measures distance, asin(sqrt(n/T)); John asked for straight borders.)
 Lines (colour = r0): where an episode's counts land for each of the 10 values of the other context r1, T p(r0, r1). The
-other context is drawn once per episode, so an episode lands near one point of its line. Shading: the value a rule
-answers from these bits alone. Dot: a line point answered correctly; cross: answered wrongly, in the colour of the value
-the rule picks. Plus: a value's average point pbar(r0), naive Bayes's centre.
+other context is drawn once per episode, so an episode lands near one point of its line. Shading: the value a rule answers
+from these bits alone. Dot: a line point answered correctly; cross: answered wrongly, in the colour of the value the rule
+picks. Plus: a value's average point pbar(r0), naive Bayes's centre.
   top (a-c), 2 bits: naive Bayes, the linear rule and joint Bayes; shading = the value each answers
   bottom (d-f), 3 bits: the two values whose line points naive Bayes confuses most while the linear rule gets them right;
       a flat cut through the plane their lines lie close to (in counts),
@@ -19,8 +18,8 @@ count combination (exact enumeration; no sampling).
 
     python main/REPLICATION/claude_plots/plot_naive_vs_linear.py
 
-Earlier versions (2026-10-21/22) also plotted the analyses in main/DATA/experimental/ff_deep/extrapolation/naive_vs_linear/
-(episode-length sweep, logit-ANOVA scalings, A + B + I); John kept only the geometry.
+Only the geometry; the other analyses are in main/DATA/experimental/ff_deep/extrapolation/naive_vs_linear/ (episode-length
+sweep, logit-ANOVA scalings, A + B + I).
 """
 import os, sys, inspect, itertools
 import numpy as np

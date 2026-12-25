@@ -1,6 +1,5 @@
 """Is the Generator route's code (one sign / swap for every channel, each channel's code in its own slot) made by the
-Generator's weight sharing over channels, or by learning to generate? (John 11-11 19:00: "If there is a real meaningful
-difference there it should not depend on the specific architecture"; "please run the cheap controls quickly")
+Generator's weight sharing over channels, or by learning to generate?
 
 Embeddings learned FROM SCRATCH (random at the start) in the |S| 500 world of Fig 13's networks:
     Generator, shared        trainings/fresh_generator.py scratch_shared: the fixed Generator as built (one Z input
@@ -13,18 +12,18 @@ For each, on a novel batch: which learned slot carries which observation channel
 numbers from the channel's true 2 numbers, R^2), the frame of that copy (nearest sign / swap), and whether all channels
 share one frame and sit in their own slots.
 
-11-11 20:15 RESULT: all 8 runs stayed at chance (novel accuracy .09-.13, chance .10; best-slot code R^2 <= .02): no code
-was learned from scratch by these trainers, so they do NOT test weight sharing. The from-scratch trainer that works is
+11-11 RESULT: all 8 runs stayed at chance (novel accuracy .09-.13, chance .10; best-slot code R^2 <= .02): no code was
+learned from scratch by these trainers, so they do NOT test weight sharing. The from-scratch trainer that works is
 trainings/train_bayes_generator.py (batch 10,000, with reg_loss).
 
-11-11 21:50 rerun with that trainer (cluster 66670828; John: "go ahead"): the Generator alone on the true values, from
-scratch, |S| 500, 3,000 episodes, seeds 0-1, its Z input layer
+11-11 rerun with that trainer: the Generator alone on the true values, from scratch, |S| 500, 3,000 episodes, seeds 0-1,
+its Z input layer
     shared                      as built (one layer for every channel)
     per channel, copied start   one layer per channel, each starting as the shared layer's start (Z-flow alignment)
     per channel, random start   one layer per channel, independent default starts
     shared, random start        (cluster 66670946, 2,000 episodes) the shared layer with a default start: a common start
                                 without the Z-flow alignment
-EARLY READ 11-11 22:30 (episode 1,000; final at 3,000 pending):
+EARLY READ 11-11 (episode 1,000; final at 3,000 pending):
     shared                 one frame in place in both seeds (s0 -swap, s1 -id; R^2 .99), novel .65 / .66
     per channel, copied    the SAME frame as shared in each seed (s0 -swap, s1 -id), in place, R^2 .99, novel .65 / .69:
                            sharing during training is not needed; a common start is enough
@@ -32,11 +31,11 @@ EARLY READ 11-11 22:30 (episode 1,000; final at 3,000 pending):
                            ~350, then stuck near .24); learned channels' frames differ (s1: -swap vs +swap; s0: +id, +id)
     -> one frame across channels comes from reading every channel with one function (shared, or identical at the
        start), not from generating; the frame itself differs between seeds (symmetry broken per seed).
-UPDATE 11-11 23:20 (2,250-2,750 iterations): shared and copied-start runs .69-.71, one frame, R^2 .99; per channel,
-random start STUCK at .23-.24 from 750 to 2,250 with the same 2 of 5 channels learned (R^2 .99) and 3 unlearned
-(R^2 < .03): a trap, not slowness. Shared layer, default (unaligned) start (66670946, 1,000): seed 1 as fast as the aligned
-start (.67, one frame -swap), seed 0 at chance throughout (.10, no code). -> the aligned common start makes every channel
-learn, together and in one frame; without it a channel's code can be left out for good.
+UPDATE 11-11 (2,250-2,750 iterations): shared and copied-start runs .69-.71, one frame, R^2 .99; per channel, random start
+STUCK at .23-.24 from 750 to 2,250 with the same 2 of 5 channels learned (R^2 .99) and 3 unlearned (R^2 < .03): a trap, not
+slowness. Shared layer, default (unaligned) start (66670946, 1,000): seed 1 as fast as the aligned start (.67, one frame
+-swap), seed 0 at chance throughout (.10, no code). -> the aligned common start makes every channel learn, together and in
+one frame; without it a channel's code can be left out for good.
 
     python fig13_controls.py [--pull]
 """
@@ -50,7 +49,7 @@ RUNS = (("Generator, shared", "bayes_gen", "truth_S500_d30_s{k}_shared"),
         ("Generator, per channel, copied start", "bayes_gen", "truth_S500_d30_s{k}_per_channel"),
         ("Generator, per channel, random start", "bayes_gen", "truth_S500_d30_s{k}_per_channel_random"),
         ("Generator, shared, random start", "bayes_gen", "truth_S500_d30_s{k}_shared_random"),
-        # the first controls (11-11 19:00; inconclusive: nothing learned)
+        # the first controls (11-11; inconclusive: nothing learned)
         ("old trainer: Generator, shared", "fresh_generator", "scratch_shared_s{k}"),
         ("old trainer: Generator, per channel", "fresh_generator", "scratch_unshared_s{k}"),
         ("old trainer: classifier, shared", "transfer_reader", "shared_random_updated_s{k}_xl"),

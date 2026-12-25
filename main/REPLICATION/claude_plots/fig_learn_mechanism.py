@@ -17,7 +17,7 @@ initialization, read-in and read-out trained). Figure 1: fig_learn_fr.py.
 -> main/REPLICATION/figure_bin/fig_learn_mechanism.png (5.5 in wide = the paper's text width, 300 dpi; type 10-11 pt)
    figure();  numbers() / numbers_d() / numbers_e() print every number of RESULTS below
 Run from the repository root (CPU, 4 threads; ~10 s for the figure once the caches exist):
-    MPLBACKEND=Agg OMP_NUM_THREADS=4 CUDA_VISIBLE_DEVICES="" /home/johns/anaconda3/envs/eureka/bin/python \\
+    MPLBACKEND=Agg OMP_NUM_THREADS=4 CUDA_VISIBLE_DEVICES="" python \\
         main/REPLICATION/claude_plots/fig_learn_mechanism.py [numbers [abc | d | e]]
 
 Networks and axes. Seed-20261029 runs, one training run per network (LSTM, N = 1,000; one world, identical initial
@@ -40,8 +40,8 @@ Definitions
     17-30; r(tau) = the mean over the episode's steps of z(measure)_{t+tau} z(entanglement)_t, then over episodes
     (tau > 0: the measure tau steps after the entangled step). Drawn: the entanglement series with surprise regressed out
     within each episode (one slope per episode, re-z-scored), i.e. r with the part of entanglement that surprise does
-    not explain. Raw and surprise-only versions are in RESULTS (the raw map is John's att06 map: supplement,
-    fig_td_summary j / td_xcorr_lags). No other normalisation.
+    not explain. Raw and surprise-only versions are in RESULTS (the raw map: fig_td_summary j / td_xcorr_lags). No other
+    normalisation.
     a  Credit coherence (td_analysis credit pass, 'cr_coh'): both variables' errors at step s sent back k = 0..15 steps
        through the recurrence; ||Sigma_k delta_k||^2 / Sigma_k ||delta_k||^2 (high: they add up to one consistent
        recurrent-weight change). 5,000 of the probes (100 per environment), error steps 17-30. This is the structure of
@@ -54,12 +54,12 @@ Definitions
      ent_memcut_var_<run>.npz): err = 1/2 J(B_{t-1} + Delta^net_t, B_t), the network's step-t logit increment applied to
      Bayes's log belief at t-1, against Bayes's belief at t. Cut: the network's cell is rerun from its start state over
      input t alone (memory cut to the last step). Bayes under this identical cut is exactly memory-free Bayes, so the
-     right-edge diamonds are Bayes's own memory use. Under the random-cell donor cut John prefers, Bayes's loss is flat
-     in FR, so the start-state cut is the one with a Bayes reference per fifth; the donor version is supplementary
-     (td_tt_memcuts, total entanglement only). Lines: fifths of the history part (left) and of the within-step part
-     (right), each variable's value ranked among the 10,000 probes at the same step (2-30) and variable (2,000 per
-     fifth, step and variable), pooled over steps and both variables (ratio of sums); light -> dark purple = least ->
-     most. One y-range for all four axes. Bands: 5-95% over 1,000 resamples of the 50 test environments. Caches:
+     right-edge diamonds are Bayes's own memory use. Under the random-cell donor cut, Bayes's loss is flat in FR, so the
+     start-state cut is the one with a Bayes reference per fifth; the donor version is supplementary (td_tt_memcuts,
+     total entanglement only). Lines: fifths of the history part (left) and of the within-step part (right), each
+     variable's value ranked among the 10,000 probes at the same step (2-30) and variable (2,000 per fifth, step and
+     variable), pooled over steps and both variables (ratio of sums); light -> dark purple = least -> most. One y-range
+     for all four axes. Bands: 5-95% over 1,000 resamples of the 50 test environments. Caches:
      analysis/learn_main_mem{hist,within}_<run>.npz.
   d  Mixed second difference of the step-t read-out increment inc_t = W_ro u_t + b_ro (Bayes: the step-t change of
      its exact log marginal), each variable's 10 values centred, mean |MD| per value (nats, linear axis from 0):
@@ -164,7 +164,7 @@ SUPPLEMENT (moved out of the figure): entanglement-ranked gradient blocks, branc
   the block is a diluted FR selection and its dissociation is no larger than that dilution predicts. The FR-ranked,
   from-episode-0 version is Fig. 1d.
 
-Corrections to the plan's claims (wf1 verdict.final_plan[1]):
+Corrections to earlier claims:
   - "locks onto entangled observations as it passes naive": only the activity starts to (held out, r ~.05 at tau
     +1..+2 at 880). The credit lock up to 2,400 is surprise (held out <= .039), and the on-step locks form late.
   - "half-built at 467 before passing naive" (raw lags 1-4) is a surprise response; dropped. "The tau +2 lock at each
@@ -190,7 +190,7 @@ import glob
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")

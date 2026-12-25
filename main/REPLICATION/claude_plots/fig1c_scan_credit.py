@@ -1,5 +1,5 @@
-"""The gradflow figure's update measures for the alias scan's streams, at every step (27 Oct 2026; John: relate the
-dynamics_interference xcorr measures to the jumps / splits, and colour the network's particles or grid by them)
+"""The gradflow figure's update measures for the alias scan's streams, at every step (to relate the
+dynamics_interference xcorr measures to the jumps / splits, and to colour the network's particles or grid by them)
 -> main/DATA/experimental/fig1c_compression/figdata/round7_jumps/scan_credit_<net>.npz
 
 Definitions (gradflow_analysis, used here through its own functions: lstm_input, forward_states, backward, StepLoss,
@@ -17,13 +17,13 @@ Also novelty -sum_i log p(o_ti | o_<t) (p = (ones before t + 1) / (t + 2)) and c
 KMAX (env, default 15): the credit window; KMAX=4 (28 Oct, the fixed-window control for fig1c_two_processes: every step
 from 5 on sends the error back the same 5 steps) -> scan_credit_<net>_k4.npz.
 Streams: the first NS = 10 of each cell's 50 in every scan environment (1000 per environment; env NS=50: all 5000 ->
-scan_credit_<net>_ns50.npz, John 10-28 "more trajs per env", about 50 min on a shared GPU 0); targets: the
-stream's own exact joint marginals (float64, from its observations and the table; not the episode's).
+scan_credit_<net>_ns50.npz, about 50 min on a shared GPU); targets: the stream's own exact joint marginals (float64, from its
+observations and the table; not the episode's).
 Validation (mode check): the harvest's first 100 episodes against the per-(episode, step) values read from the caches
 (steps 17-30; the mapping agent's series_trained.npz).
 Run from the repository root:
-    CUDA_VISIBLE_DEVICES=0 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/fig1c_scan_credit.py check
-    CUDA_VISIBLE_DEVICES=0 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/fig1c_scan_credit.py scan trained
+    CUDA_VISIBLE_DEVICES=0 python main/REPLICATION/claude_plots/fig1c_scan_credit.py check
+    CUDA_VISIBLE_DEVICES=0 python main/REPLICATION/claude_plots/fig1c_scan_credit.py scan trained
     (pairs trained: the split pairs' streams -> scan_credit_<net>_pairs.npz)"""
 import os
 import sys
@@ -33,7 +33,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.chdir(ROOT)
 import gradflow_analysis as ga                                                    # noqa: E402

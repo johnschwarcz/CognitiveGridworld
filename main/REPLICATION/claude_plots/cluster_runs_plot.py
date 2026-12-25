@@ -7,7 +7,7 @@
       tested on all cells of novel environments, split by the test cell's type.
 
 Each point is one test of 20,000 episodes on novel environments (both variables among the 50 held-out variables),
-T = 30, taken every 500 episodes; test episodes train nothing. 2026-11-09 morning (mean of the last 3 tests, 30k ep):
+T = 30, taken every 500 episodes; test episodes train nothing. 2026-11-09 (mean of the last 3 tests, 30k ep):
                  low-FR cells   high-FR cells
   every cell     .74 / .74        .62 / .62     (zflow_s0 / s1)
   low only           .75              .41
@@ -25,8 +25,7 @@ sys.path.insert(0, ROOT)
 from main.utils import fig_path, apply_fig_style
 
 LOGS = os.path.join(ROOT, "main", "DATA", "experimental", "cluster_runs", "jsonl")
-# cancelled 11-09 16:10 at chance (John: replace the default seeds with something more valuable once the comparison
-# is clear): x marks where they stopped
+# cancelled 11-09 at chance: x marks where they stopped
 STOPPED = ("default_s0", "default_s2")
 
 

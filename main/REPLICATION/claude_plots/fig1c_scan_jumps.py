@@ -28,13 +28,13 @@ FR, cells, cell_of; scan_<Agent>.npz beliefs), figdata/round4b/split_pairs.npz (
    aligned on the split step t_s of each split pair (scan_credit_<net>_pairs.npz): the stream that moves more over
    t_s .. t_s + 2 ('mover') and its partner ('stayer'), each minus the environment's mean of the 1000 streams at that step
 Run from the repository root (a few minutes):
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/fig1c_scan_jumps.py"""
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/fig1c_scan_jumps.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 SCAN = os.path.join(ROOT, "main", "DATA", "experimental", "fig1c_compression")
 OUT = os.path.join(SCAN, "figdata", "round7_jumps")
 ENVS = [e for e in range(40) if e != 2]

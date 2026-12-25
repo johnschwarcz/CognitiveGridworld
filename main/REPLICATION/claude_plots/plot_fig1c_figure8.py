@@ -1,6 +1,4 @@
-"""The figure 8 with the particles on it: the Optimal's belief states placed in the evidence geometry (28 Oct 2026;
-John: "i expected the wormholes to have gaps, like our figure 8 discussion ... the data is a shape in 3 dimensional
-space that we can visualize as a manifold. We expect to see our figure 8.")
+"""The figure 8 with the particles on it: the Optimal's belief states placed in the evidence geometry
 -> main/REPLICATION/figure_bin/fig1c_figure8.png
 
 Why not (E[r_g], E[r_c], a third axis): on those two axes opposite corners stay 9 sqrt 2 = 12.7 cells apart, so no third
@@ -19,13 +17,13 @@ numbers() (all 39 environments, each in its own embedding): the split states (|C
 distance from their own gap's midpoint and from the other gap's, in units of the environment's median distance between
 cells.
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/plot_fig1c_figure8.py"""
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/plot_fig1c_figure8.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402

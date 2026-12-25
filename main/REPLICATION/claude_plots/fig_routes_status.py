@@ -1,7 +1,6 @@
-"""Generator route vs Classifier route, where it stands (John 11-13 00:50: "where do we stand on the actual generator route
-vs classifier route?" ... "can you please show me these updates"). One panel per comparison; the source plotters keep the
-details and numbers in their docstrings. Blue = Generator route, red = Classifier route (the route of the embedding
-gradient); Fig 13's protocol: |S| 500, d_E 30, batch 10,000, lr 1e-4, default dense read-in unless a panel says otherwise.
+"""Generator route vs Classifier route, where it stands. One panel per comparison; the source plotters keep the details and
+numbers in their docstrings. Blue = Generator route, red = Classifier route (the route of the embedding gradient); Fig 13's
+protocol: |S| 500, d_E 30, batch 10,000, lr 1e-4, default dense read-in unless a panel says otherwise.
     a, b  learning (fig_route_control.py): Classifier's goal accuracy on novel environments, 10,000 episodes per test; thin
           = seeds, thick = mean where every seed has a test; Classifier-route seeds continued from 60k to 120k (RESUME)
     c     C = 3 (fig_c3_routes.py): the same with three latent variables, the RCC's own answers as labels

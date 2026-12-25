@@ -1,7 +1,5 @@
 """Wormholes through training: when the Trained RNN learns to hold a corner split, what it does before, and how it
-leaves one (John 11-01, before heading home: "go over our existing plots ... see if you want to do further 'through
-training' analyses ... wormholes, jumps, couplings, splitting, unfolding ..."; this script: wormholes / holding a
-split). Built 11-01 evening, corrected the same night after an independent verification (see CORRECTIONS).
+leaves one (wormholes / holding a split). Built 11-01, corrected after an independent check (see CORRECTIONS).
 -> main/REPLICATION/figure_bin/td_tt_wormholes.png       (a-g, the forward set below)
 -> main/REPLICATION/figure_bin/td_tt_wormholes_maps.png  (a, b, the probes, no thresholds on the events)
 -> main/DATA/experimental/training_dynamics/through_training/wormholes/synthesis.npz (cross-topic synthesis,
@@ -212,7 +210,7 @@ FAILED HYPOTHESES AND NULLS
   - Retracted from the first version: the pooled-slope "early tracking" of the untrained network (.146 at
     initialization, above naive's .119) and its "trough" (.073 at 200), a step-drift artefact.
 
-CORRECTIONS (11-01, after an independent verification of the first version)
+CORRECTIONS (11-01, after an independent check of the first version)
   - The maps' summary slopes were one least-squares fit pooled over steps 2-30, which counts the drift of the step
     means: every observer's beliefs sharpen with the step (the untrained network's too, as its read-out is summed over
     steps: its mean e_v falls from .092 at step 2 to .024 at step 30, Bayes's from .020 to .001), so e_net and e_B fall
@@ -272,8 +270,7 @@ CORRECTIONS (11-02, after a second re-check; no earlier number changed)
     angle; distance against one-variable holding) and says that committing's c0 / c50 bracket its half-way back by
     construction.
 
-CORRECTIONS (11-10: factorization regret is the paper's forward KL everywhere; John: "calculate factorization regret
-consistently everywhere")
+CORRECTIONS (factorization regret is the paper's forward KL everywhere)
   - Control 2's matching variable FR was [KL(Bayes || naive) + KL(naive || Bayes)] / 2 with probabilities clipped at
     1e-15 (this module's own fr_sym on the forward set, td_analysis.fr_sym on the probes). It is now KL(Bayes ||
     naive), exact, from the float64 log beliefs (main.utils.factorization_regret). Rebuilt: grid_bayes.npz (only its
@@ -295,24 +292,26 @@ consistently everywhere")
 CHECKS
   Original thresholds recovered from the 10-27 scratch script geom/wormhole_marginals.py; its end-of-training numbers
     reproduced on the new run (joint held .825 vs the paper's 82%, ESN .001 vs .7%, median TV .071 vs .06, ESN .565 vs
-    .54). An independent verification (11-01) rebuilt the forward set (the same 5,028 episodes, counts and masks),
-    replayed it with torch.nn.LSTM and reproduced the numbers of findings 1-6 to the third decimal.
+    .54). An independent verification rebuilt the forward set (the same 5,028 episodes, counts and masks), replayed it
+    with torch.nn.LSTM and reproduced the numbers of findings 1-6 to the third decimal.
   CPU replay vs td_grids_fwd's GPU replay at the 19 shared checkpoints, both networks: posterior means within .0039
     (the reference's fp16 storage), answers at T identical in 100%. The float32 re-replay (116 files) reproduced every
     other stored key of the first version byte for byte (lq_tgt, tv8, lqT, grid checks); its means differ from the old
-    fp16 ones by <= .0039 and from the verifier's independent replay by <= 5e-4 cells (angle equal to 3 decimals).
+    fp16 ones by <= .0039 and from the check's independent replay by <= 5e-4 cells (angle equal to 3 decimals).
   tv8 quantisation (uint8 TV x 255): max error .0021 against the exact TV at the target stream-steps.
   Within-step slopes from the per-(environment, step) sums equal a direct fit on the raw probe beliefs at every
-    checkpoint (e.g. e: .007 / .126 / .931 at 10 / 880 / the end; phi: -.003 / .029 / .862), and the verifier's.
+    checkpoint (e.g. e: .007 / .126 / .931 at 10 / 880 / the end; phi: -.003 / .029 / .862), and the independent
+    check's.
   Every statistic shared with the first version's caches is unchanged except the move statistics that use the
     posterior means (angle, same diagonal; distance and size to the fp16 rounding).
-  Step x Bayes-e_v matched control: coverage 99.8% (forward) / 92.2% (probes); end value .891 = the verifier's.
-  Unfolding landmark reproduced exactly with either crossing definition (551 / 770 / 1,262); passes naive 880.
-  Synthesis export: the forward set's environment e is the probes' (identical Z and environment-major indices; each
+  Step x Bayes-e_v matched control: coverage 99.8% (forward) / 92.2% (probes); end value .891 = the independent
+  check's. Unfolding landmark reproduced exactly with either crossing definition (551 / 770 / 1,262); passes naive
+  880. Synthesis export: the forward set's environment e is the probes' (identical Z and environment-major indices;
+  each
     episode's observations most likely under its own environment's table for 96.8% of the grid episodes vs 97.1% of
     the probes); with all counts 1 every resampled curve equals the full-sample curve (1.4e-14); this module's
     cross_level, strictly past, reproduces every c0 / c50 of td_tt_gap on the same resamples (4.7e-11 episodes). A
-    scratch recomputation (11-02; explicit loops over environments, and the slopes from the re-verifier's own
+    scratch recomputation (11-02; explicit loops over environments, and the slopes from the check's own
     per-(environment, step) sums of the raw probe beliefs) matched the export's curves, bands and per-resample
     crossings to floating-point precision.
   Orders re-checked over 21 bootstrap seeds (the module's 20261101 and 1-20; order_check, printed by numbers; the
@@ -390,7 +389,7 @@ by construction (one curve, staying below .554 / .444 / .277 in turn).
 
 Run from the repository root (CPU only):
     export CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MPLBACKEND=Agg
-    PY=/home/johns/anaconda3/envs/eureka/bin/python; S=main/REPLICATION/claude_plots/td_tt_wormholes.py
+    PY=python; S=main/REPLICATION/claude_plots/td_tt_wormholes.py
     $PY $S grid                               # forward set and its Bayes side (~30 s)
     $PY $S forward trained; $PY $S forward echo
                                               # the replay, 58 checkpoints per network, ~10-20 s each (~16 min per
@@ -419,7 +418,7 @@ import numpy as np
 from scipy.special import logsumexp
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")

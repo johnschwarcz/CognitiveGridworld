@@ -1,7 +1,4 @@
-"""The figure 8 painted by the trained network's learning signal and activity (29 Oct 2026; John: "We have a bunch of
-new gifs that visualize the grid folding and analysis of wormholes and such. Can you connect these to our attempt to
-understand the learning dynamics, dimensionality and entanglement? Or are these unrelated. ... I want to see
-meaningful striking and clear effects, with interesting visualizations. Avoid being generic.")
+"""The figure 8 painted by the trained network's learning signal and activity
 -> main/REPLICATION/figure_bin/fig1c_figure8_learning.png
 
 The surface is plot_fig1c_figure8_wrap's rule-free wrap: every belief of the Optimal from step 8 on (39 environments x
@@ -51,8 +48,7 @@ Measured 29 Oct (voxels of 0.05 visited by >= 30 beliefs from step 8; a bridge v
 - Across environments, uncertainty over cells the evidence aliases cancels the update in 39 / 39 environments: grid
   spread 1 - 3 cells, evidence spread < 0.5 lattice steps, median -0.44 vs settled beliefs; with the fixed window,
   87%.
-Independent checks (29 Oct, 2 agents with their own code and exact posteriors recomputed from the observations;
-scratchpad verify_fig8/):
+Independent checks (29 Oct; separate code, exact posteriors recomputed from the observations):
 - The cancellation is confirmed and specific, but the voxel numbers overstate it.
   - Per belief (|Cov| > 8, steps 8 - 30): -0.83 (median -0.49; red -0.63, blue -0.98), -0.56 per stream. < 0 in 38 / 39
     environments, and below the other beliefs in 38 / 39. The -1.1 / -1.9 come from the densest bridge voxels (19%
@@ -75,7 +71,7 @@ scratchpad verify_fig8/):
     4 - 5 the wormhole beliefs give +1.4 vs +13.2 for one-axis splits.
   - By NE (the number of cells in play, 1 / sum p^2) the wormhole beliefs are not unusually unresolved (64th
     percentile), and their dimension sits near what NE predicts (+0.29).
-Links that did NOT hold (29 Oct, scratchpad bridge/):
+Links that did NOT hold (29 Oct):
 - Both networks keep the two wormholes apart in their output-null activity. The class-mean distance is 4.6x (Trained)
   vs 3.0x (ESN) the settled spread along it, so holding the information does not separate them.
 - The Trained RNN's widening is not larger where the factorized agents fold. With one variable unresolved, it is
@@ -83,7 +79,7 @@ Links that did NOT hold (29 Oct, scratchpad bridge/):
 - The joint-ESN trap's dead output cells are not set by the evidence geometry. Dead sets of different runs overlap at
   chance, and one run's 9 / 10 dead diagonal did not replicate: another run kept exactly the two diagonals alive.
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/fig1c_figure8_learning.py"""
 import os
 import sys
@@ -91,7 +87,7 @@ import warnings
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402

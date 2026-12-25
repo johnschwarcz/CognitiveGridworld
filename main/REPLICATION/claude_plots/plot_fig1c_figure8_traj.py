@@ -1,9 +1,5 @@
 """The Optimal crossing a wormhole: its joint and its two marginals on single streams, and what the marginals show of a
-crossing (28 Oct 2026; John: "let's stick to trajectories of just the optimal joint and its marginals. Maybe
-trajectories where we see splitting occur ... right now the plot is much too busy ... So far it looks like marginal
-beliefs cannot cross through the wormhole. I wonder if we can identify a property of the marginals that help us identify
-that the joint is crossing the wormhole?"; a first, five-agent version answered "what is this 3 dimensional space ...
-are we able to visualize individual marginal belief trajectories on this wrapped manifold?")
+crossing
 -> main/REPLICATION/figure_bin/fig1c_figure8_traj.png        figure(): one crossing of each bridge
    main/REPLICATION/figure_bin/fig1c_wormhole_marginals.png  signature(): the marginals' signature, all beliefs
    main/REPLICATION/figure_bin/fig1c_marginal_cycles.png     cycles(): coupled vs independent marginal cycles, 4 agents
@@ -30,7 +26,7 @@ marginals recombined; the two marginals over the steps (bright = more), and the 
 marginals set, +-sqrt(Var_g Var_c) (|Cov| can never exceed it). Stars: the steps with |Cov| > 15. Triangles: both
 marginals cycle (each moves >= CYCLE = 0.25 of its mass between its two ends, values 0 - 1 and 8 - 9, from one step to
 the next; flow()): they also mark the blue example's weaker crossing at step 6 (flows -0.70 / +0.32, Cov -10.8), which
-|Cov| > 15 misses (John: "an undetected wormhole crossing ... very clear in the marginals").
+|Cov| > 15 misses.
 signature(): all 5,850,000 beliefs of the Optimal in the scan (39 environments x 5,000 streams x 30 steps). A crossing
 shows in the marginals: (1) both spread to their two ends at once: the bound sqrt(Var_g Var_c) reaches its maximum
 20.25 only for two 50 / 50 splits between 0 and 9; it separates the 9,379 wormhole states (|Cov| > 15) from all other
@@ -39,23 +35,22 @@ step 8), their |Cov| a median 0.985 of the bound; (2) which bridge: the marginal
 red bridge and on the other diagonal for the blue (median 0.15 cells off), so the sign of (E[r_g] - 4.5)(E[r_c] - 4.5)
 names the bridge in 88% of wormhole states: 100% when the means are >= 1 cell from the centre, 82% at 0.5 - 1, 67% at
 0.25 - 0.5, 49% (chance) within 0.25 cells, where the two bridges' marginals coincide.
-cycles() (John: "can we identify crossings by locating where the marginal belief cycles? Do the ESN / naive marginal
-not cycle like this? Or does the cycling only happen independentally?"): per step, the mass each marginal moves between
-its ends, r_g against r_c, every stream-step of the scan. Cycles (>= 0.25) per 1,000 stream-steps, r_g / r_c, and the
-share with the other variable cycling at the same step: Optimal 2.1 / 2.1, 46%; Trained RNN 2.3 / 2.3, 40%; Naive
+cycles(): per step, the mass each marginal moves between its ends, r_g against r_c, every stream-step of the scan.
+Cycles (>= 0.25) per 1,000 stream-steps, r_g / r_c, and the share with the other variable cycling at the same step:
+Optimal 2.1 / 2.1, 46%; Trained RNN 2.3 / 2.3, 40%; Naive
 3.6 / 3.1, 1%; ESN 1.6 / 1.0, 1% (at >= 0.5: 35%, 28%, 0%, 0%). The Naive's and the ESN's marginals cycle, the Naive's
 more often than the Optimal's, but one variable at a time. The Optimal's 5,528 coupled cycles are crossings: its joint
 |Cov| at that step exceeds 8 in 92% (15: 54%), and their directions name the bridge (same: Cov > 0, opposite: Cov < 0)
 in 100.0%.
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_fig1c_figure8_traj.py [figure|signature|cycles]"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402

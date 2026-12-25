@@ -1,20 +1,19 @@
-"""Why one d_E 20 grid cell took off and its twin did not (John 11-13 03:30: "why did the naive cell take off while the
-joint didn't? ... are they running the same seeds?"). train_bayes_generator.py d_E 20 runs (Generator + embeddings
+"""Why one d_E 20 grid cell took off and its twin did not. train_bayes_generator.py d_E 20 runs (Generator + embeddings
 trained on an observer's answers, batch 10,000, lr 1e-3, 8,000 episodes), |S| 250 and 1000, Joint's and Naive's answers.
 The twins share seed 0: identical network, world and test episodes (their first tests agree to every digit); only the
 answers differ (right 70% / 40% of the time).
     a  Bayes with the learned likelihood on TRAINING environments (10,000 episodes per test)
     b  KL from the true likelihood on NOVEL environments, novel_kl_env (nats; down = learning the shared code)
-RESULT 11-13 03:35: all four sit on the same plateau (KL 1.15-1.16) for the first ~500-1,000 episodes. Two leave it by
-the shared code (KL falls to .1-.3 within ~500 episodes, accuracy jumps to .45-.64); the other two keep lowering their
+RESULT 11-13: all four sit on the same plateau (KL 1.15-1.16) for the first ~500-1,000 episodes. Two leave it by the
+shared code (KL falls to .1-.3 within ~500 episodes, accuracy jumps to .45-.64); the other two keep lowering their
 training loss while the novel KL RISES (1.16 -> 1.40-1.54) and training accuracy creeps to .19-.24: they fit the training
 variables one by one (memorization). Which road a run takes is set by its label stream, not by the label source: Joint
 memorizes at |S| 1000, Naive at |S| 250. Seed 1 and the 20k continuations test how often each happens.
-RESULT 11-13 12:45 (seed 1, train_bayes_generator.py TASKS 147-154; the two stuck runs continued to 20,000 episodes,
-*_e20k): all four seed-1 runs learn the shared code (novel accuracy .50-.73, KL .02-.24), and so do all four at |S| 500
-(seeds 0-1): 10 of 12 runs at |S| 250-1000 take off, the two failures are both seed 0, one per label source. Continued
-2.5x longer, both stay stuck and keep memorizing (novel accuracy .10-.11, novel KL 1.44-1.69, training accuracy
-.22-.25): memorization is a trap, not a delay. |S| 125: 0 of 4 (seeds 0-1) learn the shared code.
+RESULT 11-13 (seed 1, train_bayes_generator.py TASKS 147-154; the two stuck runs continued to 20,000 episodes, *_e20k):
+all four seed-1 runs learn the shared code (novel accuracy .50-.73, KL .02-.24), and so do all four at |S| 500 (seeds
+0-1): 10 of 12 runs at |S| 250-1000 take off, the two failures are both seed 0, one per label source. Continued 2.5x
+longer, both stay stuck and keep memorizing (novel accuracy .10-.11, novel KL 1.44-1.69, training accuracy .22-.25):
+memorization is a trap, not a delay. |S| 125: 0 of 4 (seeds 0-1) learn the shared code.
 Thick = seed 0, thin = seed 1; x log-scaled (tests at 25, 50, 100, 150, 250, ... episodes).
 
     python fig_grid_d20_paths.py

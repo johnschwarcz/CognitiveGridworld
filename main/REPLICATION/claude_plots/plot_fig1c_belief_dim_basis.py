@@ -1,6 +1,4 @@
 """Why the belief effective-dimension maps keep a pattern, and is the X on the Optimal's directions the figure 8?
-(28 Oct 2026; John on the harvest movie: "we still get structure in the belief_dim_harvest. do you know why we still see
-this structure? Is the optimal direction structure reflecting the figure 8 in marginals' basis?")
 -> main/REPLICATION/figure_bin/fig1c_belief_dim_basis.png
 
 Data: the harvest (plot_fig1c_belief_dim_movie.harvest_beliefs: 19,607 episodes, one stream each, 1,225 environments);
@@ -32,14 +30,14 @@ Why any pattern stays with more environments: a belief's effective dimension is 
 basis (measured vs settled-belief maps r = 0.75 / 0.74 / 0.52 / 0.67 here, row 2; 0.93 in half-cell bins, where the
 settled templates also carry the lattice motif: 50 / 50 two-cell beliefs at edges, one cell at nodes).
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_fig1c_belief_dim_basis.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"),
                 os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402

@@ -1,14 +1,14 @@
-"""Extension of a replicate of the training-dynamics pair from 2,005 to 3,005 episodes (John 11-18: "how long would it
-take to train the 9 replicates until episode 3K?" -> "yes please go ahead"): the replicate's weights after its last
-episode (final_net.pth) and its Adam + AMP-scaler state (adam_ep02005.pth) are loaded before the first episode, the
-episode stream is reseeded (20261029 + 2000 r + 1: new episodes), and N = 1,005 more episodes run (a test every 5th;
-loop episode e = true episode - 2,005, so the test pattern is the original's). The checkpoints at the true episodes
-2,100-3,000 (every 100; loop e = 95, 195, ..., 995) are renamed to their true episodes. One update fewer than the
-original run at the same episode (the replicate's forced last test at 2,004). Output: training_dynamics/replicate<r>/
-<net>_s20261029_ep<N>/. Usage: run_extend.py <trained|echo> <replicate> [gpu] [N=1005]"""
+"""Extension of a replicate of the training-dynamics pair from 2,005 to 3,005 episodes: the replicate's weights after
+its last episode (final_net.pth) and its Adam + AMP-scaler state (adam_ep02005.pth) are loaded before the first
+episode, the episode stream is reseeded (20261029 + 2000 r + 1: new episodes), and N = 1,005 more episodes run (a test
+every 5th; loop episode e = true episode - 2,005, so the test pattern is the original's). The checkpoints at the true
+episodes 2,100-3,000 (every 100; loop e = 95, 195, ..., 995) are renamed to their true episodes. One update fewer than
+the original run at the same episode (the replicate's forced last test at 2,004). Output:
+training_dynamics/replicate<r>/ <net>_s20261029_ep<N>/. Usage: run_extend.py <trained|echo> <replicate> [gpu]
+[N=1005]"""
 import os, sys
 _home = os.path.expanduser("~/cgw")
-ROOT = os.environ.get("CGW_ROOT") or (_home if os.path.isdir(_home) else   # ~/cgw on the cluster, else this checkout (12-17: was the desktop's)
+ROOT = os.environ.get("CGW_ROOT") or (_home if os.path.isdir(_home) else   # cgw on the cluster, else this checkout
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))))
 os.chdir(ROOT)
 net, rep = sys.argv[1], int(sys.argv[2])

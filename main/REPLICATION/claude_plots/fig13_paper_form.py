@@ -1,6 +1,6 @@
-"""Every Generator-route vs Classifier-route run set in the paper's Fig 13 form (John 11-13: "show the plots in the same form
-that is done in the paper"): Joint minus network accuracy at the final inference step, mean +- SEM over seeds, against the
-testing episode on log-log axes (plot_ablation.py; the same cached Joint / Naive bounds, bayes_bounds_ctx2_T30.npy,
+"""Every Generator-route vs Classifier-route run set in the paper's Fig 13 form: Joint minus network accuracy at the final
+inference step, mean +- SEM over seeds, against the testing episode on log-log axes (plot_ablation.py; the same cached Joint
+/ Naive bounds, bayes_bounds_ctx2_T30.npy,
 Joint .7685, Naive .4469). Every run tests once per 250 training episodes on 10,000 testing environments, so testing
 episode k = 250 k training episodes; all axes shared. The mean +- SEM is drawn only where every seed of the set has a test.
 

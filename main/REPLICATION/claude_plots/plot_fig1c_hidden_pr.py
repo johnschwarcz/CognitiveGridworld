@@ -13,7 +13,7 @@ covariances summed (each step centred on its own mean, so the time course of the
 Split halves: the same on two random halves of the environments (stability).
 Per-step values are stored in figdata/round4b/hidden_pr.npz (rebuilt if missing or with --rebuild, about 2 min).
 Run from the repository root:
-    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg OMP_NUM_THREADS=6 /home/johns/anaconda3/envs/eureka/bin/python \\
+    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg OMP_NUM_THREADS=6 python \\
         main/REPLICATION/claude_plots/plot_fig1c_hidden_pr.py [--rebuild]"""
 import os
 import sys

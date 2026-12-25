@@ -14,13 +14,13 @@ Factorization regret (b: the cells' FR bins; c: FR_t): FR_g + FR_c, each KL(the 
 the paper's forward KL, exact (main.utils.factorization_regret), since the two caches were rebuilt / patched on
 2026-11-10; before, the symmetric Jeffreys/2 clipped at 1e-15 (those caches: ..._sym_superseded.npz beside them).
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/plot_fig1c_fold_summary.py"""
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/plot_fig1c_fold_summary.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402
 import plot_fig1c_distances as pd                                                 # noqa: E402

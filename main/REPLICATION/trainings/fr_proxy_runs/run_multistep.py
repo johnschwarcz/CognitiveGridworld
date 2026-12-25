@@ -1,14 +1,13 @@
-"""John 11-18: "What about running the normal lr update multiple times per batch? ... Perhaps we could do 100 updates per
-episode and only 10 episodes?" The training-dynamics pair (seed 20261029, batch 8,000, lr 1e-3) with K optimizer
-updates on each training episode's batch (forward_backward repeated: the same batch and Bayes targets, the gradient
-recomputed after every step); 13 episodes = 10 training episodes (tests at 0, 5, 10) = 10 K updates. Weights saved after
-cumulative updates in SAVE_U and after every episode: <out>/ckpt_u<UUUUU>_net.pth ({"weights", "episode", "updates"}).
-Usage: run_multistep.py <trained|echo> <gpu> <K> <subfolder> [episodes=13] [batch] [micro]
-(John 11-18: "Lets do 100 updates with the 100K batch" -> episodes 3 = one training episode, batch 100,000, slices of
-20,000: the extra updates then go through forward_pass_micro(train=True, outputs=False), the same slices and step.)"""
+"""The training-dynamics pair (seed 20261029, batch 8,000, lr 1e-3) with K optimizer updates on each training episode's
+batch (forward_backward repeated: the same batch and Bayes targets, the gradient recomputed after every step); 13
+episodes = 10 training episodes (tests at 0, 5, 10) = 10 K updates. Weights saved after cumulative updates in SAVE_U and
+after every episode: <out>/ckpt_u<UUUUU>_net.pth ({"weights", "episode", "updates"}). Usage: run_multistep.py
+<trained|echo> <gpu> <K> <subfolder> [episodes=13] [batch] [micro]
+(100 updates with a batch of 100,000: episodes 3 = one training episode, slices of 20,000; the extra updates then go
+through forward_pass_micro(train=True, outputs=False), the same slices and step.)"""
 import os, sys
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__)))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__)))))))   # this checkout
 os.chdir(ROOT)
 net, gpu, K, sub = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
 EPISODES = int(sys.argv[5]) if len(sys.argv) > 5 else 13
@@ -19,7 +18,7 @@ import torch
 import train_training_dynamics as T
 T.OUT = os.path.join(T.OUT, sub)
 SAVE_U = {1, 2, 4, 8, 16, 32, 64}
-SAVE_EVERY = int(os.environ.get("MS_SAVE_EVERY", 0))   # also every N updates (John 11-18: one 20K batch, 2K updates)
+SAVE_EVERY = int(os.environ.get("MS_SAVE_EVERY", 0))   # also every N updates (one 20K batch, 2K updates)
 state = {"u": 0}
 Env = T.CognitiveGridworld
 _fb = Env.forward_backward

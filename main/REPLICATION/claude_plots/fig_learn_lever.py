@@ -1,5 +1,4 @@
-"""The one strong lever on learning, and where the learning signal sits relative to FR (John 11-09: "if you found a strong
-lever can you show me the effect of it, and how the learning signal cross-correlates with FR through training?").
+"""The one strong lever on learning, and where the learning signal sits relative to FR.
 -> main/REPLICATION/figure_bin/fig_learn_lever.png
 Top row, the lever (train_learn_masks from-scratch runs, seed 20261029, batch 8,000, half of each step's episodes
 selected per training batch and their read-out increments detached before the cumulative sum, so no loss term's
@@ -16,7 +15,7 @@ steps 17-30; FR changes slowly within an episode, 67% of its variance is between
      w steps (both variables averaged), per step t = 17-30, then the mean over t
   f, g  credit by lag: r between the share of an error's credit (step t) sent k steps back and FR at the landing step
      t - k (td_tt_credit_reach, 2,000 probes, errors at steps 17-30, 32 checkpoints), Trained RNN and ESN
-RESULTS (11-09).
+RESULTS.
   The lever: blocking the highest-FR half slows learning from the start; accuracy at 2,000 raw episodes (1,600 training
   episodes) .554 vs .653 for a random half (replicate .580 vs .644), lowest-FR half .603 (.612), most / least
   entangled half .622 / .628, control .665. On the probes at 2,400 training episodes (b-d; control / random half /
@@ -42,13 +41,13 @@ RESULTS (11-09).
   2 at the end) and lag 0 turns negative (-.22). The ESN has the opposite pattern from ~300 on: lag 0 +.24, lags 2-15
   -.17 to -.25 at the end (its credit stays on the step in high-FR episodes).
 Run from the repository root (CPU, ~1 min):
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/fig_learn_lever.py"""
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/fig_learn_lever.py"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")

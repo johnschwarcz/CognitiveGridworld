@@ -2,7 +2,7 @@
 (every 5) to 100: train_training_dynamics.main with schedule(dense_until=100); output <net>_s20261029_ep105/."""
 import os, sys
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__)))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__)))))))   # this checkout
 os.chdir(ROOT)
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION", "trainings")]
 import train_training_dynamics as T

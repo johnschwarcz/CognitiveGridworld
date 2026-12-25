@@ -1,6 +1,4 @@
 """How the Trained-vs-ESN divergence comes to track Factorization Regret during the first 1,000 training episodes.
-(John 11-18: "can we also look at how the correlation between the Network's divergence and Bayes FR grows
-throughout the first 1K training episodes (measuring once every 50 or 100 episodes)? Is it feasable to compute this?")
 
 Data, all stored already (no replay): the training-dynamics pair trained_s20261029 / echo_s20261029 (the standard e5
 Trained RNN and ESN, the same seed, environments and episode sequence; train_training_dynamics.py), their log beliefs
@@ -23,13 +21,13 @@ RESULT 11-18 (probes; the two networks are identical at E = 0, so the curves sta
     these probes; ESN .18 / .21 / .27 / .43. So within the first 1,000 episodes the correlation is still small (rising
     ~.2 per 1,000); it grows mostly between 1,000 and 10,000, while the Trained RNN passes Naive and the ESN learns.
 
-build_big() (John 11-18, more data for fig_fr_proxy_big.png (a)): the same 50 environments x 5,000 trajectories
-(25x the probes), both networks replayed on a GPU (matches the stored float16 logq to .016), ~9 min ->
-fr_proxy_training_big.npz. RESULT, within environment x step x variable, averaged (Pearson raw / Pearson of logs /
-Spearman): 25 .108 .061 .054; 50 .098 .057 .045; 75 .001 .006 -.010; 100 .015 -.005 -.004; 250 .131 .056 .061;
+build_big() (more data for fig_fr_proxy_big.png (a)): the same 50 environments x 5,000 trajectories (25x the probes),
+both networks replayed on a GPU (matches the stored float16 logq to .016), ~9 min -> fr_proxy_training_big.npz.
+RESULT, within environment x step x variable, averaged (Pearson raw / Pearson of logs / Spearman): 25 .108 .061 .054;
+50 .098 .057 .045; 75 .001 .006 -.010; 100 .015 -.005 -.004; 250 .131 .056 .061;
 500 .193 .144 .140; 1,000 .284 .242 .231; end (49,995) .830 .698 .688. The dip at 75-100 episodes is real (all three
 measures, 25x the data); SEM over the 50 environments <= .025.
-Why r is not 0 after 25 episodes (John 11-18; fr_proxy_early_diag.py, 20 environments x 5,000, Pearson):
+Why r is not 0 after 25 episodes (fr_proxy_early_diag.py, 20 environments x 5,000, Pearson):
 at E = 0 the networks are identical (no correlation); at 25 / 50 episodes their divergence tracks the number of
 observations that were on so far (r -.65 / -.62), which FR also tracks weakly (r -.15): with that count partialled
 out r falls .115 -> .017 and .123 -> .030. The dip at 75-100 is where that count dependence disappears (r(D, count)
@@ -109,11 +107,11 @@ def _pearson(x, y):
 
 
 def build_big(eps=BIG_EPS, suffix="", cache=BIG_CACHE, dev=None, runs_dir=RUNS, e_chk=None, fmt="ckpt_ep{:05d}_net.pth"):
-    """More data for the early-learning curve (John 11-18: "is there a way to get more data to smoothen these
-    correlations?"): the probes' 50 environments (their tables L and context inputs Z, the run's own world) x 100 states
-    x 50 trajectories (seed BIG_SEED0 + environment) = 250,000 trajectories, both networks replayed on a GPU at every
-    checkpoint in BIG_EPS (checked first against the stored float16 logq on the probe trajectories). Per checkpoint,
-    environment, step and variable: Pearson r of the raw values, Pearson r of the log values, Spearman r (~5 min)."""
+    """More data for the early-learning curve: the probes' 50 environments (their tables L and context inputs Z, the
+    run's own world) x 100 states x 50 trajectories (seed BIG_SEED0 + environment) = 250,000 trajectories, both networks
+    replayed on a GPU at every checkpoint in BIG_EPS (checked first against the stored float16 logq on the probe
+    trajectories). Per checkpoint, environment, step and variable: Pearson r of the raw values, Pearson r of the log
+    values, Spearman r (~5 min)."""
     import time, torch
     sys.path.insert(0, os.path.join(ROOT, "main", "REPLICATION"))
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -170,7 +168,7 @@ def build_big(eps=BIG_EPS, suffix="", cache=BIG_CACHE, dev=None, runs_dir=RUNS, 
 
 
 EXT_CACHE = os.path.join(ROOT, "main", "DATA", "experimental", "fr_proxy", "fr_proxy_training_ext.npz")
-EXT_EPS = list(range(1100, 2001, 100))                                 # John 11-18: panel (a) to 2,000
+EXT_EPS = list(range(1100, 2001, 100))                                 # panel (a) to 2,000
 
 
 def build_ext(dev=None):
@@ -183,9 +181,9 @@ FULL_EPS = list(range(2100, 3001, 100)) + list(range(3250, 10001, 250)) + list(r
 
 
 def build_full(eps=FULL_EPS, dev=None, cache=FULL_CACHE):
-    """John 11-18 ("a version of the R^2 with the full training if we have it for any"): every stored checkpoint of the
-    original run after 2,000 episodes (every 100 to 3,000, every 250 to 10,000, every 1,000 to 49,000; 49,995 is in
-    BIG_CACHE), same streams and measures as build_big; the replicates stop at 2,005 episodes"""
+    """Every stored checkpoint of the original run after 2,000 episodes (every 100 to 3,000, every 250 to 10,000, every
+    1,000 to 49,000; 49,995 is in BIG_CACHE), same streams and measures as build_big; the replicates stop at 2,005
+    episodes"""
     build_big(list(eps), "", cache, dev)
 
 
@@ -194,10 +192,10 @@ B80K_EPS = list(range(1, 11)) + list(range(15, 101, 5))
 
 
 def build_b80k(eps=B80K_EPS, dev=None, cache=B80K_CACHE):
-    """John 11-18 ("run the 100 episode at batch 80K, though also save all of the first 10 episodes"): the pair
-    retrained from the same seed at batch 80,000 (fr_proxy_runs/run_b80k.py: TD_BATCH=80000, TD_MICRO=16000 slices with
-    accumulated gradients, TD_GPU_BAYES; checkpoints at episodes 0-10 and every 5 to 100) -> training_dynamics/batch80k/;
-    the same streams and measures as build_big; checked at E = 0 (the same initial weights as the batch-8,000 run)"""
+    """The pair retrained from the same seed at batch 80,000 (fr_proxy_runs/run_b80k.py: TD_BATCH=80000, TD_MICRO=16000
+    slices with accumulated gradients, TD_GPU_BAYES; checkpoints at episodes 0-10 and every 5 to 100) ->
+    training_dynamics/batch80k/; the same streams and measures as build_big; checked at E = 0 (the same initial weights
+    as the batch-8,000 run)"""
     build_big(eps, "_ep105", cache, dev, os.path.join(RUNS, "batch80k"), 0)
 
 
@@ -206,8 +204,8 @@ B100K_CACHE = os.path.join(ROOT, "main", "DATA", "experimental", "fr_proxy", "fr
 
 def build_variant(sub, cache, eps=B80K_EPS, dev=None):
     """a retrained pair in training_dynamics/<sub>/<net>_s20261029_ep105 (fr_proxy_runs/run_bigbatch.py: batch, slices and
-    learning rate as named; John 11-18 "can we try lr .1 at batch 100K for 100 episodes?" -> batch100k_lr1e-1), the same
-    streams and measures as build_big, checked at E = 0 against the original run's stored beliefs"""
+    learning rate as named), the same streams and measures as build_big, checked at E = 0 against the original run's
+    stored beliefs"""
     build_big(eps, "_ep105", cache, dev, os.path.join(RUNS, sub), 0)
 
 
@@ -216,8 +214,7 @@ K100_U = [1, 2, 4, 8, 16, 32, 64] + list(range(100, 1001, 100))
 
 
 def build_k100(us=K100_U, dev=None, cache=K100_CACHE):
-    """John 11-18 ("running the normal lr update multiple times per batch ... 100 updates per episode and only 10
-    episodes"): the pair at batch 8,000 and lr 1e-3 with 100 updates on each training episode's batch
+    """The pair at batch 8,000 and lr 1e-3 with 100 updates on each training episode's batch
     (fr_proxy_runs/run_multistep.py -> training_dynamics/k100_b8k/<net>_s20261029_ep13/ckpt_u<U>_net.pth);
     "E" in this cache = updates"""
     build_big(us, "_ep13", cache, dev, os.path.join(RUNS, "k100_b8k"), 0, "ckpt_u{:05d}_net.pth")
@@ -227,8 +224,8 @@ S100K_CACHE = os.path.join(ROOT, "main", "DATA", "experimental", "fr_proxy", "fr
 
 
 def build_single100k(us=(1, 2, 4, 8, 16, 32, 64, 100), dev=None, cache=S100K_CACHE):
-    """John 11-18 ("Lets do 100 updates with the 100K batch"): ONE training batch of 100,000 (slices of 20,000), 100
-    updates at lr 1e-3 (fr_proxy_runs/run_multistep.py ... single100k_k100 3 100000 20000); "E" in this cache = updates"""
+    """ONE training batch of 100,000 (slices of 20,000), 100 updates at lr 1e-3 (fr_proxy_runs/run_multistep.py ...
+    single100k_k100 3 100000 20000); "E" in this cache = updates"""
     build_big(list(us), "_ep3", cache, dev, os.path.join(RUNS, "single100k_k100"), 0, "ckpt_u{:05d}_net.pth")
 
 
@@ -237,9 +234,8 @@ S20K_U = [1, 2, 4, 8, 16, 32, 64] + list(range(100, 2001, 100))
 
 
 def build_single20k(us=S20K_U, dev=None, cache=S20K_CACHE):
-    """John 11-18 ("can we take this 1 batch and scale the updates up to 2K with 20K batch size"): ONE training batch of
-    20,000, 2,000 updates at lr 1e-3 (fr_proxy_runs/run_multistep.py ... single20k_k2000 3 20000 20000, MS_SAVE_EVERY=100);
-    "E" in this cache = updates"""
+    """ONE training batch of 20,000, 2,000 updates at lr 1e-3 (fr_proxy_runs/run_multistep.py ... single20k_k2000 3 20000
+    20000, MS_SAVE_EVERY=100); "E" in this cache = updates"""
     build_big(list(us), "_ep3", cache, dev, os.path.join(RUNS, "single20k_k2000"), 0, "ckpt_u{:05d}_net.pth")
 
 
@@ -248,10 +244,10 @@ S20K_ACC = os.path.join(ROOT, "main", "DATA", "experimental", "fr_proxy", "fr_pr
 
 
 def eval_single20k_acc(dev="cuda:1", sub="single20k_k2000", cache=None, fresh=True):
-    """John 11-18 ("only update on 1 batch, but evaluate both"): goal accuracy at T of both networks on the single-batch
-    run's training batch and on a second batch it never trained on (fr_proxy_runs/capture_batches.py recreated both: the
-    same seed and setup, stopped before the first update), at every saved update; and the fresh-data run (one batch of
-    8,000 per update) on the same second batch at its checkpoints to 2,000 episodes, for reference"""
+    """Goal accuracy at T of both networks on the single-batch run's training batch and on a second batch it never
+    trained on (fr_proxy_runs/capture_batches.py recreated both: the same seed and setup, stopped before the first
+    update), at every saved update; and the fresh-data run (one batch of 8,000 per update) on the same second batch at
+    its checkpoints to 2,000 episodes, for reference"""
     import torch
     from fig_fr_proxy import logits_gpu
     Bt = np.load(S20K_BATCHES)
@@ -297,19 +293,18 @@ SHUF_ACC = os.path.join(ROOT, "main", "DATA", "experimental", "fr_proxy", "fr_pr
 
 
 def build_shuffle(us=S20K_U, dev=None, cache=SHUF_CACHE):
-    """John 11-18 ("What if we shuffle the channels?"): the one 20,000 batch, 2,000 updates, each trajectory's channel
-    order redrawn before every update (fr_proxy_runs/run_shuffle.py -> single20k_k2000_shuffle/); "E" = updates"""
+    """The one 20,000 batch, 2,000 updates, each trajectory's channel order redrawn before every update
+    (fr_proxy_runs/run_shuffle.py -> single20k_k2000_shuffle/); "E" = updates"""
     build_big(list(us), "_ep3", cache, dev, os.path.join(RUNS, "single20k_k2000_shuffle"), 0, "ckpt_u{:05d}_net.pth")
 
 
 D500_CACHE = os.path.join(ROOT, "main", "DATA", "experimental", "fr_proxy", "fr_proxy_training_dense500.npz")
 _have = set(DENSE_EPS) | set(range(25, 501, 25))                     # checkpoints the other caches already hold
-D500_EPS = sorted((set(range(1, 11)) | set(range(2, 501, 2))) - _have)   # John 11-18: every 2 episodes to 500
+D500_EPS = sorted((set(range(1, 11)) | set(range(2, 501, 2))) - _have)   # every 2 episodes to 500
 
 
 def build_dense500(eps=D500_EPS, dev=None, cache=D500_CACHE):
-    """John 11-18 ("checkpointing every episode up to 10, every 2 up to 100, then every 5 up to 500", then "every 2
-    episodes to 500"): the exact re-run
+    """The exact re-run
     training_dynamics/dense500/<net>_s20261029_ep505 (fr_proxy_runs/rerun_dense500.py), replayed at the checkpoints the
     other caches do not already hold (their weights are bit-identical to the original run's)"""
     build_big(list(eps), "_ep505", cache, dev, os.path.join(RUNS, "dense500"), 25)
@@ -320,8 +315,8 @@ PERSTEP_ACC = os.path.join(ROOT, "main", "DATA", "experimental", "fr_proxy", "fr
 
 
 def build_perstep(us=S20K_U, dev=None, cache=PERSTEP_CACHE):
-    """John 11-18 ("update the weights on each inference step, instead of the BPTT"): the one 20,000 batch, an update at
-    every step from a detached state (fr_proxy_runs/run_perstep.py -> single20k_perstep/); "E" = updates"""
+    """The one 20,000 batch, an update at every step from a detached state (fr_proxy_runs/run_perstep.py ->
+    single20k_perstep/); "E" = updates"""
     build_big(list(us), "_ep3", cache, dev, os.path.join(RUNS, "single20k_perstep"), 0, "ckpt_u{:05d}_net.pth")
 
 
@@ -330,10 +325,10 @@ rep_cache = lambda r: os.path.join(ROOT, "main", "DATA", "experimental", "fr_pro
 
 
 def build_replicate(r, eps=REP_EPS, dev=None):
-    """John 11-18 ("please start the replicates on the cluster"): replicate r of the pair (fr_proxy_runs/run_replicate.py: the
-    same world, new initial weights and episode stream, checkpoints every 25 to 500 and every 100 to 2,000), copied back
-    to training_dynamics/replicate<r>/, replayed on the same 50 environments x 5,000 trajectories (no start check: its
-    initial weights differ from the original run's by design; its world K, Q equal the original's, checked 11-18)"""
+    """Replicate r of the pair (fr_proxy_runs/run_replicate.py: the same world, new initial weights and episode stream,
+    checkpoints every 25 to 500 and every 100 to 2,000), copied back to training_dynamics/replicate<r>/, replayed on the same
+    50 environments x 5,000 trajectories (no start check: its initial weights differ from the original run's by design; its
+    world K, Q equal the original's, checked 11-18)"""
     build_big(list(eps), "_ep2005", rep_cache(r), dev, os.path.join(RUNS, f"replicate{r}"), -1)
 
 
@@ -342,9 +337,9 @@ REP_EXT_EPS = list(range(2100, 3001, 100))
 
 
 def build_replicate_ext(r, eps=REP_EXT_EPS, dev=None):
-    """John 11-18 ("train the 9 replicates until episode 3K"): replicate r continued from its weights and Adam state at
-    2,005 episodes to 3,005 (fr_proxy_runs/run_extend.py; new episode stream; checkpoints renamed to their true episodes, in
-    replicate<r>/<net>_s20261029_ep1005/), replayed like build_replicate"""
+    """Replicate r continued from its weights and Adam state at 2,005 episodes to 3,005 (fr_proxy_runs/run_extend.py; new
+    episode stream; checkpoints renamed to their true episodes, in replicate<r>/<net>_s20261029_ep1005/), replayed like
+    build_replicate"""
     build_big(list(eps), "_ep1005", rep_ext_cache(r), dev, os.path.join(RUNS, f"replicate{r}"), -1)
 
 
@@ -355,8 +350,7 @@ def updates(E):
 
 
 def build_dense(dev=None):
-    """John 11-18 ("are we able to show more points between 0 and 100 to see this early correlation growing and
-    decaying?"): the pair's first 105 episodes re-run from the same seed with a checkpoint at every test episode
+    """The pair's first 105 episodes re-run from the same seed with a checkpoint at every test episode
     (fr_proxy_runs/rerun_dense.py = train_training_dynamics.main with schedule(dense_until=100) -> <net>_s20261029_ep105;
     its checkpoints at 25-100 equal the original run's, checked in main's printout), then build_big on them"""
     build_big(DENSE_EPS, "_ep105", DENSE_CACHE, dev)

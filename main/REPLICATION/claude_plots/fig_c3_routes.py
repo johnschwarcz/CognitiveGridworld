@@ -1,6 +1,4 @@
-"""Three latent variables per environment (C = 3): the RCC's Generator route vs Classifier route (John 11-12 12:00: "Id be
-very curious about channel collapse being a much bigger issue for C = 3 so if we can compare the 2 routes with typical RCC
-feedback and see the generator route succeed that would be great").
+"""Three latent variables per environment (C = 3): the RCC's Generator route vs Classifier route.
 
 train_cluster_runs.py TASKS 193-200: Fig 13's protocol (|S| 500, batch 10,000, lr 1e-4, 60k iterations, default dense
 read-in) with ctx_num = 3 (10 realizations each: 1,000 joint values; likelihood built on the GPU, bayes_likelihood.py
@@ -11,18 +9,17 @@ Solid = the Classifier's goal accuracy on novel environments; thin dashed = Baye
 (the plug-in) on the same episodes. Every point = 10,000 novel episodes. Joint / Naive Bayes = the mean over the tests
 drawn (each test scores both on its own episodes).
 
-11-13 05:40: oracle runs stopped (John: "I'm focusing on the default feedback stuff"): clfC3 s0 at 24.8k (.34; the
-Generator route s0 had .33-.34 at 25k), genC3 s1 at 31.8k (.42). b: seed 0 continued to 120k (rccC3_120k_lr4_s0 /
-rccclfC3_120k_lr4_s0), seed 1 (cluster), seed 2 (local GPUs, tasks 234-235).
-RESULT 11-13 12:40 (b): seed 0 at 120k: Generator route .461 (plug-in .509; Naive's .27 at 51.75k, .40 at 75k, slowing:
-+.017 per 20k at the end), Classifier route .377 (Naive's level at 83.25k; still rising ~.03 per 10k; its Generator's
-plug-in stays at chance, .13). The Generator route reaches the Classifier route's 120k level at ~70k (1.7x sooner).
-Generator seed 1 tracks seed 0 (.322 at 60k vs .317). Seed 2 (Generator) and seed 1 (Classifier) run on the local GPUs.
-11-13 17:32 IST C = 3 DROPPED (John: "okay yea let's cancel the C = 3 seed"): Classifier-route seed 1 killed at 38.75k (.152,
-plug-in .111; seed 0 .133 there, left chance ~40k), seed 2 stopped at its start, the Generator route's seed 2 at 20.5k; no
-120k continuations for seeds 1-2. Final data: seed 0 to 120k (both routes), seed 1 Generator route to 60k.
-RESULT 11-12 22:50 (seed 0): a oracle, Generator route: the plug-in reaches .51 by 2k and .60 by 60k, the Classifier
-climbs slowly (.24 at 10k, .38 at 30k, .49 at 60k, still rising); the oracle Classifier route had just started (2.6k).
+11-13: oracle runs stopped: clfC3 s0 at 24.8k (.34; the Generator route s0 had .33-.34 at 25k), genC3 s1 at 31.8k (.42). b:
+seed 0 continued to 120k (rccC3_120k_lr4_s0 / rccclfC3_120k_lr4_s0), seed 1 (cluster), seed 2 (local GPUs, tasks 234-235).
+RESULT 11-13 (b): seed 0 at 120k: Generator route .461 (plug-in .509; Naive's .27 at 51.75k, .40 at 75k, slowing: +.017 per
+20k at the end), Classifier route .377 (Naive's level at 83.25k; still rising ~.03 per 10k; its Generator's plug-in stays
+at chance, .13). The Generator route reaches the Classifier route's 120k level at ~70k (1.7x sooner). Generator seed 1
+tracks seed 0 (.322 at 60k vs .317). Seed 2 (Generator) and seed 1 (Classifier) run on the local GPUs.
+11-13 C = 3 DROPPED: Classifier-route seed 1 killed at 38.75k (.152, plug-in .111; seed 0 .133 there, left chance ~40k),
+seed 2 stopped at its start, the Generator route's seed 2 at 20.5k; no 120k continuations for seeds 1-2. Final data: seed 0
+to 120k (both routes), seed 1 Generator route to 60k.
+RESULT 11-12 (seed 0): a oracle, Generator route: the plug-in reaches .51 by 2k and .60 by 60k, the Classifier climbs
+slowly (.24 at 10k, .38 at 30k, .49 at 60k, still rising); the oracle Classifier route had just started (2.6k).
 b RCC feedback: Generator route at chance to ~24k, then .19 at 30k, .27 at 51k (Naive .27; plug-in .33), still rising;
 Classifier route at chance to 40k, .16 at 49k, plug-in at chance (.12).
 

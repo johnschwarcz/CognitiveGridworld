@@ -1,12 +1,12 @@
 """Exploration of the latent grid through training: how many of the 100 latent pairs (r0, r1) the networks' answers use,
 whether the answers are folded (distant latent pairs given one answer), and how the beliefs move, from the initial
 network to the end of training, against Bayes, memory-free Bayes, naive and chance (random answers) on the same
-episodes. Revised 11-01 after an independent verification (chance levels drawn; every crossing has an environment-
-bootstrap interval; single-checkpoint coincidences and the "global coverage" claim retracted) and 11-02 after a second
-and a third one: every crossing is marked by whether noise alone could produce it; the unfolding rests on far errors
-(truth-referenced: every noise tested raises them). Distant pairs merged falling below chance (1/100) is out of reach
-of uniform noise but not of local answer jitter, so it counts only together with the falling far errors; its
-naive-level crossing can come from noise (FAILED OR NULL); synthesis export added.
+episodes. Revised 11-01 after an independent check (chance levels drawn; every crossing has an environment- bootstrap
+interval; single-checkpoint coincidences and the "global coverage" claim retracted) and 11-02 after a second and a third
+one: every crossing is marked by whether noise alone could produce it; the unfolding rests on far errors
+(truth-referenced: every noise tested raises them). Distant pairs merged falling below chance (1/100) is out of reach of
+uniform noise but not of local answer jitter, so it counts only together with the falling far errors; its naive-level
+crossing can come from noise (FAILED OR NULL); synthesis export added.
 -> main/REPLICATION/figure_bin/td_tt_latent.png       (a-e: answers at T; f-h: within the episode; i, j: movement)
 -> main/REPLICATION/figure_bin/td_tt_latent_fold.png  (a: one environment's map from true pair to answer at 5
    checkpoints; b-g: where the answers land, all environments)
@@ -93,7 +93,7 @@ DEFINITIONS (answer of variable v at step t: a_v = argmax of the observer's marg
      Chance profile [.010 .068 .403 .518] (exact for uniform answers and uniform truth).
   f  distinct modal answers per environment (of the 100 pairs; 24 trajectories per pair), averaged over the 50.
      Chance: a random map (each pair's answer uniform) gives 63.4 = 100 (1 - .99^100). Random answers through this
-     pipeline give 57.4 distinct modal answers and 64.0 far-apart merges (100 x 50 maps; the re-verifier's 300 maps:
+     pipeline give 57.4 distinct modal answers and 64.0 far-apart merges (100 x 50 maps; the second check's 300 maps:
      57.8 / 62.7), because ties (67% of pairs for random answers, at most 7.6% for the observers) go to the lowest
      cell; with ties broken at random they give 63.4 / 46.0: the random map is the tie-free level. Open dot: naive's
      level (44.3), which random answers lie past; filled: the random map's (no noise tested carries distinct modal
@@ -276,7 +276,7 @@ NUMBERS (python td_tt_latent.py numbers; training episodes; crossings as 'episod
     .001 (60), .258 / .015 / -.002 (100), .364 / .027 / -.003 (200), .520 / .097 / .008 (400), .615 / .135 / .024
     (560), .726 / .226 / .062 (880), .760 / .682 / .423 (end); half the final value for good (stays-past,
     log-interpolated) at 215 / 1,895 / 3,762 (first checkpoint at it: 180 / 1,920 / 3,800). Over steps 3-30 only (the
-    re-verifier's set): end .754 / .674 / .406, 208 / 1,757 / 3,594 (first: 180 / 1,760 / 3,600). Pooled over steps
+    second check's set): end .754 / .674 / .406, 208 / 1,757 / 3,594 (first: 180 / 1,760 / 3,600). Pooled over steps
     (one regression on the summed normal equations, the 11-01 version; marked pooled): end .768 / .686 / .410, 225 /
     2,054 / 3,690 (first: 180 / 2,080 / 3,800). No intervals: nothing is ordered against the rungs.
 
@@ -329,8 +329,8 @@ CHECKS (python td_tt_latent.py checks)
   back_forth) reproduce the cached reference values exactly (max |diff| 0); the passing-naive landmark re-timed
   (stays-past rule on td_tt_gap.boot_counts(); goal accuracy recomputed from the stored correctness = the stored
   accuracy within 1e-16): 835 [798-876], first checkpoint above naive's 800 (5%) - 880 (95%) over resamples (the
-  re-verifier's own resamples: 835 [791-876]); the exact chance level of cells lost later (5.5501, E[D] 86.6020 = 100
-  (1 - .99^200)) against simulation (5.54 +- .07; numbers); synthesis: see its paragraph.
+  check's own resamples: 835 [791-876]); the exact chance level of cells lost later (5.5501, E[D] 86.6020 = 100 (1 -
+  .99^200)) against simulation (5.54 +- .07; numbers); synthesis: see its paragraph.
 
 FAILED OR NULL
   - "One variable far" is not a fold signature: its chance level (.403) is naive's (.418). The builder's unfolding
@@ -352,10 +352,10 @@ FAILED OR NULL
     93.0 -> 65.0 (naive 57.3 -> 25.4, memory-free 77.1 -> 41.5).
   - The Trained RNN's intermediate folds are not naive's folds: same wrong answer at most .109 (control .044), and,
     given it is wrong, 2.0-2.7x its control at every stage, while the ESN's ratio grows to 5.5x.
-  - 11-02: "noise cannot move distant pairs merged past naive's level" (11-01) is retracted. Uniform noise moves it
-    toward 1/100 from either side, and naive with 10% / 30% of its answers random gives .0167 / .0141, below its .0184
-    (far errors .500 / .590). Its naive-level crossing (620 [579-666]) and timeline.npz's half-way (447, level .0325)
-    are not noise-proof; the ~600 unfolding now rests on far errors (582 [531-620]), and the fall below 1/100 (866
+  - 11-02: "noise cannot move distant pairs merged past naive's level" is retracted. Uniform noise moves it toward
+    1/100 from either side, and naive with 10% / 30% of its answers random gives .0167 / .0141, below its .0184 (far
+    errors .500 / .590). Its naive-level crossing (620 [579-666]) and timeline.npz's half-way (447, level .0325) are
+    not noise-proof; the ~600 unfolding now rests on far errors (582 [531-620]), and the fall below 1/100 (866
     [807-931]) counts only together with them (next entry). Far errors were called fold-specific; they are
     truth-referenced.
   - 11-02, third check: "falling below 1/100 cannot come from noise" (the second check's fix: "the noise-proof fold
@@ -397,7 +397,7 @@ CAVEATS
 Run from the repository root (CPU only; data ~5 min; with the caches built numbers ~0.5-2 min, checks, figures and
 synthesis each under ~15 s):
     CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MPLBACKEND=Agg \\
-        /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_latent.py data
+        python main/REPLICATION/claude_plots/td_tt_latent.py data
     (then the same with 'figure', 'numbers', 'checks', 'timeline' or 'synthesis')"""
 import os
 import sys
@@ -407,7 +407,7 @@ import numpy as np
 from scipy.special import logsumexp
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 HERE = os.path.join(ROOT, "main", "REPLICATION", "claude_plots")
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION")]
 os.environ.setdefault("MPLBACKEND", "Agg")

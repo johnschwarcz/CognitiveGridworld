@@ -1,9 +1,4 @@
-"""Flattening toward uniform vs divergence, in the pairs of the combined chaos figure (John 11-03).
-
-John 11-03 (verbatim): "For the ratios, im wondering if we can seperate out flattening to uniform belief from divergence
-to meaningful differences. Maybe we can do this by making a heatmap where the y-axis is the ratio of divergence with a
-uniform marginal. So we can see the new ratios with the previous and uniform, as a function of the previous distance
-from each."
+"""Flattening toward uniform vs divergence, in the pairs of the combined chaos figure.
 
 -> main/REPLICATION/figure_bin/td_tt_chaos_flatten.png (figure()); numbers() prints every number below. CPU, ~1 min.
 
@@ -43,7 +38,7 @@ import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_chaos_combined as cc                                                             # noqa: E402

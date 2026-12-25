@@ -1,8 +1,7 @@
 """Shared intervention engine for the inference-time causal experiments on the stored training-dynamics checkpoints
-(John 11-02: link the neural changes to the behavioural developments through training, ideally causally - "How does
-the network get to the correct answer before learning optimal bayes dynamics?"; approved: (1) memory cuts with donor
-states, (2) weight swaps along training, (3) lesions through training; inference only, no new trainings). This module
-builds and validates the engine that the three experiments share. It draws no conclusion about the network: the
+(to link the neural changes to the behavioural developments through training, ideally causally: (1) memory cuts with
+donor states, (2) weight swaps along training, (3) lesions through training; inference only, no new trainings). This
+module builds and validates the engine that the three experiments share. It draws no conclusion about the network: the
 smoke-test numbers below are not experiments.
 
 DATA
@@ -26,8 +25,7 @@ API (import td_tt_intervene as ti)
     budget=30000) -> dict(rows, logq (n, 30, 2, 10) float32, right (n, 30, 2) bool, [logq_cut, right_cut: {name: ...}],
     [u, c, gates, logits], info). rows: any subset of the probes (or of episodes, e.g. forward_set()), returned in the
     caller's order; device None = cuda:0 when CUDA_VISIBLE_DEVICES is 0 or 1 (one visible GPU, cuda:0 inside the
-    process; 1 only when John has freed GPU 1), else the CPU; budget = GPU rows per chunk x (1 + live memory-cut
-    windows) (30,000: <= 3 GB).
+    process), else the CPU; budget = GPU rows per chunk x (1 + live memory-cut windows) (30,000: <= 3 GB).
   reference(w, device, cov=False) -> the clean-run constants of the hooks (below); orth_readout(V, w) (the basis a u
     clamp acts on), random_subspace(k, w, seed), pcs_off_readout(k, w, ref), captured_variance(V, ref, w) (the clean
     variance in that basis): for clamps and their variance-matched controls.
@@ -110,9 +108,9 @@ SCORE (behaviour rows of beliefs on the 10,000 probes, with per-environment prim
     td_tt_latent.answer_stats at T only (far errors, merged pairs, both right).
 
 VALIDATION (checks -> through_training/intervene/checks.json; numbers reprints it; GPU 0 shared with another job.
-  First run 11-02 11:17, 244 s; rerun after the 11-02 fixes ('checks keep_timing', finished 15:59, 164 s): every number
-  of the first run reproduced bit for bit except the wall-clock seconds and the random clamp's variance share (7e-16
-  relative: a new summation order); TIMING is the first run's block, kept)
+  First run 11-02, 244 s; rerun after the 11-02 fixes ('checks keep_timing', 164 s): every number of the first run
+  reproduced bit for bit except the wall-clock seconds and the random clamp's variance share (7e-16 relative: a new
+  summation order); TIMING is the first run's block, kept)
   Checkpoints: raw 0 / 1,100 / 2,100 / 5,250 / 49,995 = training 10 / 880 / 1,680 / 4,200 / 39,996 (in both the 114
   probe checkpoints and the wormholes' 58); memory cuts at raw 1,100 / 2,100 / 49,995.
   Weights. The 15 fine groups cover each of the 8,046,020 weights exactly once. hybrid(alpha 0) = wa and hybrid(alpha 1)
@@ -162,13 +160,13 @@ VALIDATION (checks -> through_training/intervene/checks.json; numbers reprints i
     1.6e-5; the f and c clamp values are exact (0). Donors: same_cell = row ^ 1 for every probe; every random / gate
     donor in the probe's environment with another cell (6,311 distinct random donors; 45 probes share their cut and
     gate donor).
-  Fixes 11-02 (the engine verifier's issues; checks 'fixes'). (1) _parse_cuts called np.ndim on the first element
-    before testing for a tuple, so a list of exactly two cuts whose first held a donor array raised ValueError (np.ndim
-    of the ragged (w, array)). Of 12 cut specs, 4 raised before the fix ([(5, d1), (2, d2)], [(5, d), (5, 'start')],
-    ((5, d1), (2, d2)), [[5, d], [2, 'random']]); all 12 parse as specified now, and the other 8 get the same single /
-    list decision as before, so no earlier result changes. Through forward at training 1,680, [(5, same-cell donors),
-    (2, random donors)] and [(5, random donors), (5, 'start')] equal the same cuts named by source exactly (max |d logq|
-    0 in the main run and the cuts, no answer differs), against cut effects of up to 138 / 107 in log q.
+  Fixes 11-02 (the engine check's issues; checks 'fixes'). (1) _parse_cuts called np.ndim on the first element before
+    testing for a tuple, so a list of exactly two cuts whose first held a donor array raised ValueError (np.ndim of the
+    ragged (w, array)). Of 12 cut specs, 4 raised before the fix ([(5, d1), (2, d2)], [(5, d), (5, 'start')], ((5, d1),
+    (2, d2)), [[5, d], [2, 'random']]); all 12 parse as specified now, and the other 8 get the same single / list
+    decision as before, so no earlier result changes. Through forward at training 1,680, [(5, same-cell donors), (2,
+    random donors)] and [(5, random donors), (5, 'start')] equal the same cuts named by source exactly (max |d logq| 0
+    in the main run and the cuts, no answer differs), against cut effects of up to 138 / 107 in log q.
     (2) The u clamp acts on V' = orth_readout(V) (hook (c)); captured_variance now reports the variance in V' (that in
     span(V) as span_*). Top 10 / 30 principal components of u (td_analysis basis_V100: the stored PCA basis of u on
     the basis set, covariance about the mean over all its steps), pooled clean variance share of u in span(V) / in V':
@@ -189,8 +187,8 @@ SMOKE TEST (not an experiment; goal accuracy at T, memory cut to w = 5, at train
   second trajectory's evidence about the same cell); the random donor carries wrong evidence; the start state carries
   none but puts the cell in its first-steps regime. The three sources bracket the use of memory older than w; none
   isolates it.
-TIMING (the first run's, 11-02 11:17, kept in the rerun; best of 2, GPU 0 shared with another job at ~99% utilisation;
-  peak GPU memory of this process <= 3.0 GB)
+TIMING (the first run's, 11-02, kept in the rerun; best of 2, GPU 0 shared with another job at ~99% utilisation; peak
+  GPU memory of this process <= 3.0 GB)
   GPU seconds per forward of the 10,000 probes: intact .59; memory cut w 5 from the start state 2.45, w 10 3.97, w 1 +
   2 + 5 together 4.07, w 5 from all three sources together 7.09; clamp of u (50 dims) .65; f mean-ablation .60; f
   resample-ablation 1.09 (all four 1.38); f clamp of 100 units .62; cut w 5 random + f resample + clamp 5.23; forward
@@ -210,7 +208,7 @@ CAVEATS
 
 Run from the repository root (GPU 0 beside another job; 2 CPU threads):
     CUDA_VISIBLE_DEVICES=0 PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 \\
-        /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_intervene.py checks
+        python main/REPLICATION/claude_plots/td_tt_intervene.py checks
     (then 'numbers' prints the saved checks; 'timing' reruns the timing alone; 'checks keep_timing' reruns every check
     but keeps the saved timing block)"""
 import os
@@ -224,7 +222,7 @@ import torch.nn.functional as Fn
 from scipy.special import logsumexp
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402
@@ -388,14 +386,14 @@ def _donors_cached(kind, seed=None):
 # ═══════════════════════════════════════════════════════════════════
 
 def _device(dev=None):
-    # one visible GPU: GPU 0 by default; GPU 1 only when John has freed it (11-02: "you can utilize GPU 1, there is
-    # nothing on it") - run with CUDA_VISIBLE_DEVICES=1 then; it appears as cuda:0 inside the process
+    # one visible GPU: GPU 0 by default; for GPU 1 run with CUDA_VISIBLE_DEVICES=1; it appears as cuda:0 inside the
+    # process
     vis = os.environ.get("CUDA_VISIBLE_DEVICES")
     if dev is None:
         dev = "cuda:0" if (vis in ("0", "1") and torch.cuda.is_available()) else "cpu"
     dev = torch.device(dev)
     if dev.type == "cuda":
-        assert vis in ("0", "1"), "one GPU only: run with CUDA_VISIBLE_DEVICES=0 (or =1 when John has freed GPU 1)"
+        assert vis in ("0", "1"), "one GPU only: run with CUDA_VISIBLE_DEVICES=0 (or =1)"
         return torch.device("cuda:0")
     torch.set_num_threads(int(os.environ.get("OMP_NUM_THREADS", "2")))
     return dev
@@ -1151,11 +1149,11 @@ def _logq_vs_stored(lq, right, z):
 
 
 def _fix_checks(dev, wa, wb, ref_a):
-    """the 11-02 fixes (verifier issues; wa / wb = raw 2,100 / 49,995, ref_a = reference(wa, cov=True)): _parse_cuts on
-    single cuts and on lists that start with a donor array (and the pre-fix test on the same specs); two such lists
-    through forward against the same cuts named by source; captured_variance in the clamp's actual basis vs span(V) for
-    the top 10 / 30 principal components of u (td_analysis basis_V100: the stored PCA basis of u, pooled over the basis
-    set's steps) and for pcs_off_readout; a clamp of the raw top 10 PCs: residual in V' and deviation left in span(V)"""
+    """the 11-02 fixes (wa / wb = raw 2,100 / 49,995, ref_a = reference(wa, cov=True)): _parse_cuts on single cuts and
+    on lists that start with a donor array (and the pre-fix test on the same specs); two such lists through forward
+    against the same cuts named by source; captured_variance in the clamp's actual basis vs span(V) for the top 10 / 30
+    principal components of u (td_analysis basis_V100: the stored PCA basis of u, pooled over the basis set's steps) and
+    for pcs_off_readout; a clamp of the raw top 10 PCs: residual in V' and deviation left in span(V)"""
     P = probes()
     n = len(P["env"])
     ds_, dr_ = _donors_cached("same_cell"), _donors_cached("random")
@@ -1540,7 +1538,7 @@ def checks(dev=None, keep_timing=False):
     res["identities"] = idn
     print("\nidentities: " + "; ".join(f"{k} {v:.2e}" if isinstance(v, float) else f"{k} {v}" for k, v in idn.items()),
           flush=True)
-    # 5. the 11-02 fixes (verifier issues): cut parsing, the clamp's actual basis
+    # 5. the 11-02 fixes: cut parsing, the clamp's actual basis
     res["fixes"] = _fix_checks(dev, wa, wb, ref_a)
     if keep_timing:                                    # the saved run's timing, not re-measured (the GPU is shared)
         fn = os.path.join(OUT, "checks.json")

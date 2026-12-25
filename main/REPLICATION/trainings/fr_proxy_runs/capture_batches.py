@@ -1,12 +1,12 @@
-"""Recreate the single-batch run's two batches (John 11-18: "only update on 1 batch, but evaluate both"): the same setup as
-run_multistep.py ... single20k_k2000 3 20000 10000 (seed 20261029, the same Recorder and schedule, so numpy's global
-draws are identical; the network's updates draw nothing from it), stopped at the start of the training episode. Saves the
-episode-0 test batch (never trained on: the "second batch") and the episode-1 training batch: obs (B, T, 5), the
-network's context input active_Z (B, 5, 2), goal_ind, goal_value, and Bayes's goal accuracy at T on each.
+"""Recreate the single-batch run's two batches: the same setup as run_multistep.py ... single20k_k2000 3 20000 10000 (seed
+20261029, the same Recorder and schedule, so numpy's global draws are identical; the network's updates draw nothing from
+it), stopped at the start of the training episode. Saves the episode-0 test batch (never trained on: the "second batch")
+and the episode-1 training batch: obs (B, T, 5), the network's context input active_Z (B, 5, 2), goal_ind, goal_value, and
+Bayes's goal accuracy at T on each.
 Usage: capture_batches.py <gpu> <out.npz>"""
 import os, sys
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__)))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__)))))))   # this checkout
 os.chdir(ROOT)
 gpu, OUTF = int(sys.argv[1]), sys.argv[2]
 os.environ.update(TD_BATCH="20000", TD_MICRO="10000", TD_GPU_BAYES="1")

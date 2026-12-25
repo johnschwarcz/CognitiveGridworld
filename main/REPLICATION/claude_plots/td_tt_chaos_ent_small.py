@@ -1,5 +1,4 @@
-"""Entanglement and the expansion of small differences (John 11-03: "Can you please try to show what you are saying
-about the entanglement dependent amplification of small divergences.")
+"""Entanglement and the expansion of small differences
 
 -> main/REPLICATION/figure_bin/td_tt_chaos_ent_small.png; CPU, ~1 min.
 
@@ -23,7 +22,7 @@ import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_chaos_combined as cc                                                             # noqa: E402

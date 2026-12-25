@@ -1,19 +1,19 @@
-"""Can a fresh Generator use the Classifier route's embeddings? (John 11-11) Plots trainings/fresh_generator.py: a freshly
-initialized Generator trained alone (lr 1e-3, batch 2,000, true values) on FROZEN embeddings of a Fig 13 60k network:
-the network's own Generator-route embeddings (positive control), the Classifier route's as learned, the same with the
-model's channels relabeled to the observation channel each code carries (fig13_embeddings.py), and random embeddings
-(negative control). Rows: accuracy of exact Bayes with the learned likelihood (goal, T = 30) and kl_env (summed over
-channels, at the episode's state), novel environments, 2,000 episodes per test; columns: oracle / original feedback.
+"""Can a fresh Generator use the Classifier route's embeddings? Plots trainings/fresh_generator.py: a freshly initialized
+Generator trained alone (lr 1e-3, batch 2,000, true values) on FROZEN embeddings of a Fig 13 60k network: the network's
+own Generator-route embeddings (positive control), the Classifier route's as learned, the same with the model's channels
+relabeled to the observation channel each code carries (fig13_embeddings.py), and random embeddings (negative control).
+Rows: accuracy of exact Bayes with the learned likelihood (goal, T = 30) and kl_env (summed over channels, at the
+episode's state), novel environments, 2,000 episodes per test; columns: oracle / original feedback.
 
 RESULT 11-11 (cluster 66665893, 3,000 steps each, novel environments):
     own Generator-route embeddings   .726 (oracle) / .693 (RCC), kl .015 / .026: reached by 250 steps
     Classifier route, relabeled      .210 / .291 (oracle s0 / s1), .260 (original s1), kl .55-.64: reached by 250 steps
                                      and flat to 3,000 (12x what the own embeddings needed)
     Classifier route, as learned     .140 / .140 / .153, kl 1.05-1.10 = random embeddings .132, kl 1.10
-11-11 15:00, tasks 9-12 (Z-level frames): Classifier route with slots AND per-channel frames restored .70 / .72 by 250
-steps (oracle s0 / s1; = own), .58-.61 (original s1, a less finished network); Generator-route code with its channels'
-frames scrambled (the 4 frames the Classifier route uses) .21-.23 = the Classifier route relabeled only. The per-channel
-frame (sign / swap) is the whole difference.
+11-11, tasks 9-12 (Z-level frames): Classifier route with slots AND per-channel frames restored .70 / .72 by 250 steps (oracle s0
+/ s1; = own), .58-.61 (original s1, a less finished network); Generator-route code with its channels' frames scrambled (the 4
+frames the Classifier route uses) .21-.23 = the Classifier route relabeled only. The per-channel frame (sign / swap) is the whole
+difference.
 (earlier reading) So the Classifier route's embeddings are unusable for generation as learned (= random) and only partly usable after the
 channels are put back: the per-channel code carries the likelihood (k-NN R^2 .98, fig13_embeddings.py) but in a
 nonlinear re-encoding the Generator's architecture (Z enters linearly, added to the answer stream before a ReLU) does not

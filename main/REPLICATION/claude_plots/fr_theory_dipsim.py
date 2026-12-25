@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
 """fr_theory_dipsim.py -- simulated dips of N-episode averages over long horizons (fig_fr_theory_all u and w markers).
 
-John 11-11: "add more numerical data to u and w", then "we still need a lot more numerical points in u and w.  If an analytical line
-does not have enough numerical points across it, then we need to drop the line."  fr_theory.build_population's simulation (exact
+fr_theory.build_population's simulation (exact
 observers from step 10,000) stops at 1,000 steps on 7 values of N.  This one follows groups of N episodes of the SAME population (the
 2,000 interaction sets of build_population, seed 5151; checked) for 10^4 steps, on an even log grid of N (24 N from 10 to 825, 12 per
-decade: John 11-12, "ideally equidistant" markers), and keeps each group's first dip, so P(dip within T) comes out for every T <= 10^4
-at once.
+decade), and keeps each group's first dip, so P(dip within T) comes out for every T <= 10^4 at once.
 
 THE SHORTCUT.  At step 10,000 most episodes have SETTLED: the Joint goal belief and the Naive belief each favour one value by more
 than GAP nats over every other.  Then FR_t = -ln Btilde_t(r_g) up to ~e^-GAP, and its change at a step is the Naive log-likelihood
@@ -20,15 +18,15 @@ average decreases at a step (by any amount).
     output: main/DATA/experimental/fr_theory/additions/dip_sim.npz: Ns, first[N, group] (step of the first dip, TMAX + 1 = none), and
       Ts, P[N, T], se (fraction of groups whose average decreases within T steps, binomial SEM)
 
-RESULTS, run 1 (11-11 night: 18 N, 400 groups; 100,000 groups over 10 steps).  Classes at step 10,000: 45% settled trapped, 53%
-settled untrapped, 6% Naive undecided, 0.2% Joint undecided.  Check against the full update: <= 1.6e-7 nats a step (settled trapped),
-<= 3.4e-9 (others).  Against the theory (fr_theory_horizon.py): 2 of 90 (N, T) beyond 2 SEM; against build_population's full-update
-simulation at the common N and T: |z| < 1.5.  Rare dips over T = 1 step match the EXACT law of the mean step (fr_theory.dip_law, no
-sampling of group compositions) within noise; over 10 steps the simulation exceeds the theory, by 6% at P = 3e-2 up to ~8x at N = 650
-(3e-4 vs 4e-5).  Cause, verified: with every episode put on its asymptotic step law (GAP = -2: all "settled") the same simulation gives
-2.2e-4 / 6e-5 / 1e-5 at N = 550 / 600 / 650 against the theory's 2.0e-4 / 8.5e-5 / 3.8e-5: the excess is the ~6% of episodes not yet
-settled at step 10,000, whose FR still drifts -- a finite-time effect the asymptotic theory leaves out, visible only in rare dips of
-large groups.  (So the 99.9 and 99.99% levels of w, which only 100,000-group runs over a few steps can reach, were dropped.)
+RESULTS, run 1 (11-11: 18 N, 400 groups; 100,000 groups over 10 steps).  Classes at step 10,000: 45% settled trapped, 53% settled
+untrapped, 6% Naive undecided, 0.2% Joint undecided.  Check against the full update: <= 1.6e-7 nats a step (settled trapped), <= 3.4e-9
+(others).  Against the theory (fr_theory_horizon.py): 2 of 90 (N, T) beyond 2 SEM; against build_population's full-update simulation at
+the common N and T: |z| < 1.5.  Rare dips over T = 1 step match the EXACT law of the mean step (fr_theory.dip_law, no sampling of group
+compositions) within noise; over 10 steps the simulation exceeds the theory, by 6% at P = 3e-2 up to ~8x at N = 650 (3e-4 vs 4e-5).
+Cause, verified: with every episode put on its asymptotic step law (GAP = -2: all "settled") the same simulation gives 2.2e-4 / 6e-5 /
+1e-5 at N = 550 / 600 / 650 against the theory's 2.0e-4 / 8.5e-5 / 3.8e-5: the excess is the ~6% of episodes not yet settled at step
+10,000, whose FR still drifts -- a finite-time effect the asymptotic theory leaves out, visible only in rare dips of large groups.  (So
+the 99.9 and 99.99% levels of w, which only 100,000-group runs over a few steps can reach, were dropped.)
 
 RESULTS, run 3 (11-12, this configuration; run 2 = 2,000 groups x 41 N from 10 to 850, kept as additions/dip_sim_run2.npz): 562 s on
 15 workers.  Classes at step 10,000: 43.2% settled trapped, 50.7% settled untrapped, 6.0% Naive undecided, 0.19% Joint undecided.
@@ -41,7 +39,7 @@ import os, sys, time
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import fr_theory as F                                                             # noqa: E402

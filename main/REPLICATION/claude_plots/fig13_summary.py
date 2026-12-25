@@ -1,6 +1,4 @@
-"""Generator- vs Classifier-routed embeddings: one summary figure (John 11-11: "reduce everything to 1 figure summarizing
-all meaningful comparisons between the generator and classifier routed embeddings, with as many panels as we need (but
-try to avoid showing the same thing in multiple ways)"). Supersedes fig13_rcc_arm (new arms), fig13_memorization,
+"""Generator- vs Classifier-routed embeddings: one summary figure. Supersedes fig13_rcc_arm (new arms), fig13_memorization,
 fig13_embeddings / fig13_z_vs_truth, fig13_fresh_generator, fig13_transfer, fig13_transfer_ch4, fig13_plasticity,
 fig13_correction (their plotters keep the numbers in their docstrings).
 
@@ -22,10 +20,10 @@ Corrections of the Classifier-route code (d, f, g): by hand (each channel's code
 undone, from fig13_embeddings' decoding), or LEARNED by a map of the 10 code numbers placed before the reader and trained
 with it: linear (10 x 10) or MLP (identity + 10 -> 128 -> 128 -> 10), both the identity at the start.
 
-RESULT 11-11 18:30 (end values; the plotters of the superseded figures hold the details):
+RESULT 11-11 (end values; the plotters of the superseded figures hold the details):
     a  Joint - network at 60k: oracle Generator route .044 (4 seeds there), oracle Classifier route .092 (6), the RCC .071
        (6), original Classifier route .19 (4); Generator route faster at every stage (2-4x to each accuracy level)
-       (11-12 01:30, all 24 runs done: oracle Generator route .043; original Classifier route .225 with 6 seeds, ends .38-.63)
+       (11-12, all 24 runs done: oracle Generator route .043; original Classifier route .225 with 6 seeds, ends .38-.63)
     b  2 novel / (novel + training) below .5 accuracy: Generator route .99 / .98 (oracle / original), Classifier route .94 /
        .92
     c  both routes copy the true Z per channel (R^2 .99); Generator route: -swap in every channel, in place; Classifier route
@@ -39,7 +37,7 @@ RESULT 11-11 18:30 (end values; the plotters of the superseded figures hold the 
     h  plastic embeddings (lr 1e-3) under an LSTM: Generator route + its own Generator .38; Classifier route + its Generator
        .15; either alone .15
 
-FINAL 11-11 ~20:00, d-h extended 10x (d 30,000 steps, e-h 20M episodes):
+FINAL 11-11, d-h extended 10x (d 30,000 steps, e-h 20M episodes):
     d  Generator route .735; Classifier route as learned .135 (never leaves chance), by hand .726, linear map .712, MLP .712
     e  LSTM: .678 / .678 (identical, as the code equivalence predicts); from scratch .134
     f  channel-wise reader: Generator route .670; Classifier route .143, by hand .671, linear map .664, MLP .675 (the maps
@@ -99,7 +97,7 @@ USED_LONG = []
 
 
 def best_log(d, tag):
-    """the 10x longer rerun (<tag>_long, 11-11 18:50) once it has passed the original run, else the original"""
+    """the 10x longer rerun (<tag>_long, 11-11) once it has passed the original run, else the original"""
     short, long_ = jl(os.path.join(d, f"{tag}.jsonl")), jl(os.path.join(d, f"{tag}_long.jsonl"))
     key = "step"
     if long_ and (not short or long_[-1][key] > short[-1][key]):

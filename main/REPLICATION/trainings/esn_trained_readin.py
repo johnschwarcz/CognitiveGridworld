@@ -1,5 +1,4 @@
-"""Classical reservoirs with a TRAINED read-in (John 11-09 22:20: "allow your classical read-in to be trained ... it is
-fair to say we needed to use a trained read-in"), for the question of reservoir hyperparameters.
+"""Classical reservoirs with a TRAINED read-in, for the question of reservoir hyperparameters.
 
 esn_convex.py: a classical ESN (fixed random read-in and reservoir, exact read-outs) stays far below Naive (.22-.26 at N up
 to 20,000), and the paper's ESN (a frozen random LSTM) works because its read-in is trained (with a random read-in it also
@@ -22,8 +21,8 @@ is refit on the trained network's summed states: what read-out regularization ch
 The environment: CognitiveGridworld(mode None) at np.random seed 0 -- its own 500 variables at the paper's settings (|S| 500,
 d_E 30, two variables, T = 30); Naive and Joint are measured on the same test sets.
     python esn_trained_readin.py --task 3            # TASKS index (GPU)
-Tasks 11-13 (John 11-10 08:30: "please queue the larger trained read-in ESNs"): N 4,000 and 8,000 with TF32 matmuls on an
-A100 (fp32 would take ~10-20 h at N 8,000), and N 1,000 with TF32 as the precision control against task 0 (same seed).
+Tasks 11-13: N 4,000 and 8,000 with TF32 matmuls on an A100 (fp32 would take ~10-20 h at N 8,000), and N 1,000 with TF32 as
+the precision control against task 0 (same seed).
     python esn_trained_readin.py --check             # GPUEnv against the environment
     python esn_trained_readin.py --rho .9 --alpha 1 --density .1 --N 1000 [--updates 40000] [--smoke]
 """
@@ -43,9 +42,9 @@ TASKS = ([(rho, 1., .1, 1000) for rho in (.9, 0., .5, 1.2)] + [(.9, a, .1, 1000)
          [(.9, 1., p, 1000) for p in (.01, 1.)] + [(.9, 1., .1, N) for N in (500, 2000)] + [("lstm", 1., 1., 1000)] +
          [(.9, 1., .1, N) for N in (4000, 8000, 1000)])
 TF32_TASKS = (11, 12, 13)
-# tasks 14-17 (appended 11-13, John: "spanning the same range as the channel readin for all panels"): the knobs' ends among
-# the channel-local settings (rho 1.49, alpha .033, density .0065 -> 1.5, .03, .006) and the best N 1,000 run by validation
-# (rho 1.2) again, which now also stores its read-out paths (the read-out-regularization panel)
+# tasks 14-17 (the same range as the channel read-in for all panels): the knobs' ends among the channel-local settings (rho
+# 1.49, alpha .033, density .0065 -> 1.5, .03, .006) and the best N 1,000 run by validation (rho 1.2) again, which now also
+# stores its read-out paths (the read-out-regularization panel)
 TASKS += [(1.5, 1., .1, 1000), (.9, .03, .1, 1000), (.9, 1., .006, 1000), (1.2, 1., .1, 1000)]
 
 
@@ -268,7 +267,7 @@ def main():
         opt.step()
 
     # the trained read-in / read-out (the reservoir is rebuilt from rho, alpha, density, N, seed): later read-out fits need no
-    # retraining (11-13)
+    # retraining
     torch.save(dict(params=[p.detach().cpu() for p in net.params], rho=a.rho, alpha=a.alpha, density=a.density, N=a.N,
                     seed=a.seed, tf32=a.tf32), os.path.join(RUNS, name + "_net.pt"))
     # exact read-out refit on the trained network's summed states (soft targets: the Joint posterior at T)
@@ -285,9 +284,9 @@ def main():
     exact = E.report_log(E.logistic_path(S["fit"], torch.cat(fit_vals).numpy(),
                                          {s: (S[s], d["vals"].cpu().numpy(), d["goal"].cpu().numpy()) for s, d in tests.items()},
                                          soft=torch.cat(post)))
-    # 11-13 (John: trained networks in the read-out-regularization panel too): the whole logistic path (LOG_LAMS) and a ridge
-    # path (LAMS x the mean eigenvalue) on the same summed states, as esn_convex.py stores them for the fixed reservoirs.
-    # Under "paths": no "val" key at its top level, so picking the best read-out by validation still sees final / exact_soft.
+    # 11-13 (trained networks in the read-out-regularization panel too): the whole logistic path (LOG_LAMS) and a ridge path
+    # (LAMS x the mean eigenvalue) on the same summed states, as esn_convex.py stores them for the fixed reservoirs. Under
+    # "paths": no "val" key at its top level, so picking the best read-out by validation still sees final / exact_soft.
     rid, vals_fit = E.Ridge(a.N), torch.cat(fit_vals)
     for j in range(0, len(vals_fit), 20000):
         rid.add(S["fit"][j:j + 20000], vals_fit[j:j + 20000])

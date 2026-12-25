@@ -16,9 +16,9 @@ class Bayes_likelihood(Bayes_inference):
         return self.sigmoid(L), self.curr_Z
 
     def build_likelihood_gpu(self):
-        # C >= 3 with gpu_inference (2026-11-12): the same table, summed and squashed on the GPU in float64. The R**C table
-        # per episode is 10x C = 2's, and building it in numpy took ~2/3 of a C = 3 training iteration. Same pair order,
-        # same products and sums (exact); only exp may differ from numpy's in the last bit. C <= 2 never comes here.
+        # C >= 3 with gpu_inference: the same table, summed and squashed on the GPU in float64. The R**C table per episode
+        # is 10x C = 2's, and building it in numpy took ~2/3 of a C = 3 training iteration. Same pair order, same products
+        # and sums (exact); only exp may differ from numpy's in the last bit. C <= 2 never comes here.
         import torch
         B, O, R, C = self.batch_num, self.obs_num, self.realization_num, self.ctx_num
         self.Z_count = 0

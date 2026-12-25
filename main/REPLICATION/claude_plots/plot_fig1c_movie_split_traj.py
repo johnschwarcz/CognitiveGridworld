@@ -22,25 +22,24 @@ Columns: Optimal, Trained RNN, Naive, ESN; a fifth column holds the keys.
            as the fixed movie and panel (c)); circles: the cells' targets (fig1.targets)
 Timing: the split movie's schedule (0.6 s per step around the three split steps, 0.3 s elsewhere) at 25 frames per
 second. Data: figdata/round4b/split_pairs.npz (plot_fig1c_split_movie.build) and the scan's beliefs.
-Trial version (John 10-28: "add a panel showing the entanglement and Factorization regret of these 6 trials ... i'll
-probably undo it"): movie(extra=True) -> fig1c_movie_split_traj_entfr.gif, a row between rows 2 and 3 with the six
-streams' entanglement and factorization regret (both variables: plot_fig1c_measures_movie.fr_both, since 2026-11-10
-the mean over the two variables of the forward KL(Optimal || Naive), exact; the symmetric clipped KL before, which
-gave these six curves other shapes and another order at T) over the steps, each minus its environment's mean at
-that step (all 5,000 streams: both rise for every stream as beliefs sharpen, which hid the split on raw axes; a
-per-cell baseline would offset a pair's two streams by their cells' different typical values), styled as row 2; the
-default movie is unchanged. Only environment 15's pair saw the same observations until its split (its two lines
-coincide until then); environment 39's and 20's pairs share only some observations, so their factorization regret
-parts from step 3 - 5, before the split (10% of all 743 pairs share every observation through t_s - 1).
+Trial version: movie(extra=True) -> fig1c_movie_split_traj_entfr.gif, a row between rows 2 and 3 with the six streams'
+entanglement and factorization regret (both variables: plot_fig1c_measures_movie.fr_both, since 2026-11-10 the mean
+over the two variables of the forward KL(Optimal || Naive), exact; the symmetric clipped KL before, which gave these
+six curves other shapes and another order at T) over the steps, each minus its environment's mean at that step (all
+5,000 streams: both rise for every stream as beliefs sharpen, which hid the split on raw axes; a per-cell baseline
+would offset a pair's two streams by their cells' different typical values), styled as row 2; the default movie is
+unchanged. Only environment 15's pair saw the same observations until its split (its two lines coincide until then);
+environment 39's and 20's pairs share only some observations, so their factorization regret parts from step 3 - 5,
+before the split (10% of all 743 pairs share every observation through t_s - 1).
 Run from the repository root:
-    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_fig1c_movie_split_traj.py [extra]"""
 import os
 import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import matplotlib.pyplot as plt                                                   # noqa: E402
 from matplotlib.collections import LineCollection                                 # noqa: E402
@@ -151,9 +150,9 @@ class _Exact:
 
 
 def movie(extra=False):
-    """extra (John 10-28: "add a panel showing the entanglement and Factorization regret of these 6 trials"; a trial
-    version, kept apart): a row between rows 2 and 3 with the six streams' entanglement and factorization regret
-    (both variables, plot_fig1c_measures_movie.fr_both) over the steps, as row 2 -> fig1c_movie_split_traj_entfr.gif"""
+    """extra (a trial version, kept apart): a row between rows 2 and 3 with the six streams' entanglement and
+    factorization regret (both variables, plot_fig1c_measures_movie.fr_both) over the steps, as row 2 ->
+    fig1c_movie_split_traj_entfr.gif"""
     import fig1 as cf
     import fig1_movie as cm
     import plot_fig1c_split_movie as sm

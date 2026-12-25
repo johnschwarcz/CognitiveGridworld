@@ -1,6 +1,5 @@
-"""Causal test: does the network's accuracy depend on re-evaluating the past at ENTANGLED observations? (John 11-08:
-"We really want causal account of learnability"; the analysis offered as "memory cut only at the most vs least
-entangled observations (matched counts), Trained RNN vs Bayes".)
+"""Causal test: does the network's accuracy depend on re-evaluating the past at ENTANGLED observations? (memory cut
+only at the most vs least entangled observations (matched counts), Trained RNN vs Bayes)
 -> main/DATA/experimental/training_dynamics/through_training/entcut/<run>_EEEEE.npz, bayes.npz
    main/REPLICATION/figure_bin/td_tt_entcut.png   figure()
 Probes: analysis/probes.npz (10,000 episodes = 50 test environments x 100 cells x 2 trajectories, 30 steps). Donor:
@@ -21,8 +20,8 @@ steps 2-30, so every fifth (decile) cuts the same number of updates as the rando
 accuracy at T, intact minus cut (the accuracy the memory at those steps is worth); 5-95% over the 1,000 shared
 environment resamples (td_tt_gap.boot_counts), per-environment sums.
 Run from the repository root (CPU):
-    /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_entcut.py harvest
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_entcut.py"""
+    python main/REPLICATION/claude_plots/td_tt_entcut.py harvest
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/td_tt_entcut.py"""
 import os
 import sys
 import time
@@ -30,7 +29,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402

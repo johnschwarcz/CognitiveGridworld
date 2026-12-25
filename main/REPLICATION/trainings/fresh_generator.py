@@ -1,5 +1,4 @@
-"""Can a fresh Generator use embeddings learned through the Classifier? (John 11-11: "Can you please train a fresh generator
-on the classifier route's learned embeddings to see if they are usable?")
+"""Can a fresh Generator use embeddings learned through the Classifier?
 
 Loads a Fig 13 60k checkpoint (the environment's truth + the learned embeddings), replaces the Generator by the freshly
 initialized one of a new model of the same configuration, freezes the embeddings (all_K, all_Q, K/Q_downscale) and trains
@@ -27,11 +26,11 @@ OUT = os.path.join(ROOT, "runs", "fresh_generator")
 NETS = os.environ.get("FG_NETS", "/cluster_runs")
 GEN = ("Z_to_pobs", "sample_to_emb", "sample_to_hid", "gen_hid2hid", "conf_to_hid", "hid_to_pobs", "gen_stream_norm")
 EMB = ("all_K", "all_Q", "K_downscale", "Q_downscale")
-# 11-11 14:40: the codes turned out to be exact linear copies of the true Z per channel (learned = A_o true, A_o a sign
-# flip and / or swap of the two numbers); the Generator route uses ONE A for all channels, the Classifier route a
-# different A_o per channel. Tasks 9+: transform at the Z level instead (frame = "aligned": permute the slots AND undo each
-# channel's A_o, estimated on a training batch and snapped to the nearest signed permutation; "scrambled": give a
-# Generator-route code a different random frame per channel, the causal control)
+# 11-11: the codes turned out to be exact linear copies of the true Z per channel (learned = A_o true, A_o a sign flip and
+# / or swap of the two numbers); the Generator route uses ONE A for all channels, the Classifier route a different A_o per
+# channel. Tasks 9+: transform at the Z level instead (frame = "aligned": permute the slots AND undo each channel's A_o,
+# estimated on a training batch and snapped to the nearest signed permutation; "scrambled": give a Generator-route code a
+# different random frame per channel, the causal control)
 TASKS = [("gen60k_lr4_s0", None, False, "gen_s0_own"),
          ("clf60k_lr4_s0", None, False, "clf_s0_as_learned"),
          ("clf60k_lr4_s0", (1, 0, 4, 2, 3), False, "clf_s0_relabeled"),
@@ -45,16 +44,16 @@ TASKS = [("gen60k_lr4_s0", None, False, "gen_s0_own"),
          ("clf60k_lr4_s1", (3, 1, 0, 4, 2), "aligned", "clf_s1_aligned"),
          ("rccclf60k_lr4_s1", (2, 1, 0, 4, 3), "aligned", "rccclf_s1_aligned"),
          ("gen60k_lr4_s0", None, "scrambled", "gen_s0_scrambled")]
-# 11-11 17:40 (John: "add the learnable correction ... and also see if it holds for MLP maps"): a learnable map of the 10
-# code numbers in front of the fresh Generator, trained with it: "map_linear" (10 x 10, identity at the start) or
-# "map_mlp" (identity + an MLP 10 -> 128 -> 128 -> 10 whose last layer starts at zero); TASKS 13-20
+# 11-11: a learnable map of the 10 code numbers in front of the fresh Generator, trained with it: "map_linear" (10 x 10,
+# identity at the start) or "map_mlp" (identity + an MLP 10 -> 128 -> 128 -> 10 whose last layer starts at zero); TASKS
+# 13-20
 TASKS += [(run, None, kind, f"{tag}_{kind}") for kind in ("map_linear", "map_mlp")
           for run, tag in (("clf60k_lr4_s0", "clf_s0"), ("clf60k_lr4_s1", "clf_s1"), ("rccclf60k_lr4_s1", "rccclf_s1"),
                            ("gen60k_lr4_s0", "gen_s0"))]
-# 11-11 19:00 (John: "run the cheap controls"): is the Generator route's one-frame, in-slot code made by the Generator's
-# weight sharing over channels? Embeddings AND Generator from scratch (random embeddings, trainable), with the Generator's
-# Z input shared over channels as built ("scratch_shared") or one input layer per channel ("scratch_unshared"); the
-# learned and true codes of a novel batch are saved at the end for the frame analysis; TASKS 21-24
+# 11-11: is the Generator route's one-frame, in-slot code made by the Generator's weight sharing over channels?
+# Embeddings AND Generator from scratch (random embeddings, trainable), with the Generator's Z input shared over channels
+# as built ("scratch_shared") or one input layer per channel ("scratch_unshared"); the learned and true codes of a novel
+# batch are saved at the end for the frame analysis; TASKS 21-24
 TASKS += [("gen60k_lr4_s0", None, kind, f"{kind}_s{k}") for kind in ("scratch_shared", "scratch_unshared") for k in (0, 1)]
 FIX = None                                          # Z-level transform applied after every MC_to_interactions
 

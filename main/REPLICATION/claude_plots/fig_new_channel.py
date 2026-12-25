@@ -1,7 +1,6 @@
-"""A channel never seen in training, added at test (John 11-12 05:00: "for new channels i meant what you showed in this
-figure" = fig13_summary panel g; here repeated on all 12 oracle nets).
+"""A channel never seen in training, added at test (fig13_summary panel g, here repeated on all 12 oracle nets).
 
-Data: main/REPLICATION/trainings/transfer_reader.py TASKS 110-133 (cluster array 66673338, 11-12 06:10-06:28), pulled to
+Data: main/REPLICATION/trainings/transfer_reader.py TASKS 110-133 (cluster array 66673338, 11-12), pulled to
 main/DATA/experimental/transfer_reader_newch/. Sources: Fig 13's 60k nets (oracle labels, lr 1e-4, seeds 0-5),
 gen60k_lr4 (Generator route) and clf60k_lr4 (Classifier route); their embeddings give each environment its code, FROZEN.
 A fresh shared reader (one evidence function for every channel, summed over channels: Joint Bayes' form) learns from
@@ -13,20 +12,20 @@ linear map of the 10 code numbers (shared_adapt: it can represent the exact slot
     b  gain from the new channel, acc(0-4) - acc(0-3), per net (thin) and mean (thick); grey: exact Bayes' gain from a
        5th channel (.071: 5 vs 4 channels, T = 30)
 
-Row 2 (11-12 12:30, transfer_reader TASKS 134-157, cluster array 66677688): the same test on the RCC-feedback nets
-(rcc60k_lr4 = Generator route, rccclf60k_lr4 = Classifier route, the RCC's own answers as labels, seeds 0-5); drawn when
-their logs exist.
-RESULT 11-12 12:00 (mean of the last 5 tests): Generator route +.049 to +.074 (mean +.065; 6/6 > 0); Classifier route as
-learned: the reader cannot read it at all (.14-.19), gain -.020 to +.001; with a linear map it reads channels 0-3
-(.59-.62; .37 for s2, which lost 2 channels) and the new channel HURTS: -.076 to -.194 (mean -.168); MLP map -.111 to -.193
-(mean -.163). 12/12 Classifier-route readers lose accuracy from the new channel.
-RESULT rows 3-4 (11-13 01:45, mean of the last 5 tests): shuffled channel order: Generator route +.068 / +.080 (lr 1e-4),
-+.070 / +.073 (lr 1e-3); the Classifier route's learned seed (s1) is readable AS LEARNED (.584 / .578) and the new
-channel HELPS: +.068 (lr 1e-4) / +.082 (lr 1e-3), like the Generator route (its maps hurt: -.11 to -.16); its seed 0 stays
-at chance (.13, gain 0). Classifier route at 120k (RCC answers, s0-3): as learned unreadable (.14-.20, gain -.004 to
--.013); linear map -.10 to -.19, MLP map -.15 to -.19: the failure does not fade with training.
-RESULT row 2 (11-12 12:35, RCC-feedback nets): Generator route +.052 to +.076 (mean +.066, 6/6); Classifier route as
-learned -.005 (reads .165); linear map -.075 to -.166 (mean -.099), MLP map -.093 to -.156 (mean -.126): 12/12 lose.
+Row 2 (11-12, transfer_reader TASKS 134-157, cluster array 66677688): the same test on the RCC-feedback nets (rcc60k_lr4 =
+Generator route, rccclf60k_lr4 = Classifier route, the RCC's own answers as labels, seeds 0-5); drawn when their logs
+exist.
+RESULT 11-12 (mean of the last 5 tests): Generator route +.049 to +.074 (mean +.065; 6/6 > 0); Classifier route as learned:
+the reader cannot read it at all (.14-.19), gain -.020 to +.001; with a linear map it reads channels 0-3 (.59-.62; .37 for
+s2, which lost 2 channels) and the new channel HURTS: -.076 to -.194 (mean -.168); MLP map -.111 to -.193 (mean -.163).
+12/12 Classifier-route readers lose accuracy from the new channel.
+RESULT rows 3-4 (11-13, mean of the last 5 tests): shuffled channel order: Generator route +.068 / +.080 (lr 1e-4), +.070 /
++.073 (lr 1e-3); the Classifier route's learned seed (s1) is readable AS LEARNED (.584 / .578) and the new channel HELPS:
++.068 (lr 1e-4) / +.082 (lr 1e-3), like the Generator route (its maps hurt: -.11 to -.16); its seed 0 stays at chance (.13,
+gain 0). Classifier route at 120k (RCC answers, s0-3): as learned unreadable (.14-.20, gain -.004 to -.013); linear map
+-.10 to -.19, MLP map -.15 to -.19: the failure does not fade with training.
+RESULT row 2 (11-12, RCC-feedback nets): Generator route +.052 to +.076 (mean +.066, 6/6); Classifier route as learned
+-.005 (reads .165); linear map -.075 to -.166 (mean -.099), MLP map -.093 to -.156 (mean -.126): 12/12 lose.
 
     python fig_new_channel.py [--pull]
 """

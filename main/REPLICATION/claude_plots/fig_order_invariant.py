@@ -1,14 +1,13 @@
 """Order invariance imposed on the Classifier: by its architecture (shared read-in) or by its training data (each episode's
-channels in a random order) (John 11-12 11:40: "the channel swap needs to hold up to a classifier route shared readin
-condition as well").
+channels in a random order).
 
 Fig 13's RCC (train_cluster_runs.py; |S| 500, batch 10,000, oracle labels), only the Classifier's read-in changed:
     shared read-in  (readin_shared, main/model/shared_readin.py): mean over channels of relu(W[bit, Z_o] + b), then the
                     LSTM; a swap of channels (bits and codes together) cannot change its output
     shuffled order  (readin_perm, model_forward.RNN_readin): the default dense read-in, but every training and test episode
                     shows its channels in a new random order (bits and codes moved together)
-    default         (John 11-12 12:10: "it looks like the shuffled channels rescue the classifier?") the unconstrained dense
-                    read-in, Fig 13's arms: gen60k_lr4 / clf60k_lr4 s0-5 (lr 1e-4), gen30k / clf30k s0-3 (lr 1e-3)
+    default the unconstrained dense read-in, Fig 13's arms: gen60k_lr4 / clf60k_lr4 s0-5 (lr 1e-4), gen30k / clf30k s0-3 (lr
+                    1e-3)
 Columns: default / shuffled order / shared read-in; rows: lr 1e-4 (x to 20k: the shuffled and the Generator-route shared
 runs end there; clfshared60k_lr4 s0-3 run to 60k, at chance throughout) and lr 1e-3 (x to 10k; genshared10k_lr1e3 /
 clfshared10k_lr1e3, genperm10k_lr1e3 / clfperm10k_lr1e3, s0-1). Titles count the runs above Naive Bayes on novel
@@ -16,13 +15,13 @@ environments at the panel's last test. Blue = Generator route, red =
 Classifier route; one line per seed; solid = novel environments, dashed = the training environments (the last training
 batch before each test). Every test = 10,000 novel episodes.
 
-RESULT 11-12 12:15 (with the default column): by 20k at lr 1e-4 the default dense read-in Classifier route beats Naive in
-6/6, shuffled order 1/2, shared 0/4 (seed 0 learns with the default read-in, not with shuffled order); lr 1e-3: 4/4, 1/2,
-0/2. Order invariance costs the Classifier route; the Generator route is 6/6, 2/2, 2/2 and 4/4, 2/2, 2/2.
-RESULT 11-12 12:00: shared read-in: Generator route 4/4 learn (.65 at 20k, lr 1e-4; .69-.70 at 10k, lr 1e-3); Classifier
-route 6/6 at chance on novel environments (.11-.12 to 54k at lr 1e-4; .12 at 10k at lr 1e-3) while its training
-environments reach .22-.31 (memorization). Shuffled order: Generator route 4/4 (.68-.69); Classifier route 2/4: seed 1 learns
-(.66-.67, beats Naive at 7k / 2.75k vs the Generator route's 3.5k / 1.5k), seed 0 stays at chance at both lr.
+RESULT 11-12 (with the default column): by 20k at lr 1e-4 the default dense read-in Classifier route beats Naive in 6/6,
+shuffled order 1/2, shared 0/4 (seed 0 learns with the default read-in, not with shuffled order); lr 1e-3: 4/4, 1/2, 0/2.
+Order invariance costs the Classifier route; the Generator route is 6/6, 2/2, 2/2 and 4/4, 2/2, 2/2.
+RESULT 11-12: shared read-in: Generator route 4/4 learn (.65 at 20k, lr 1e-4; .69-.70 at 10k, lr 1e-3); Classifier route 6/6
+at chance on novel environments (.11-.12 to 54k at lr 1e-4; .12 at 10k at lr 1e-3) while its training environments reach
+.22-.31 (memorization). Shuffled order: Generator route 4/4 (.68-.69); Classifier route 2/4: seed 1 learns (.66-.67, beats
+Naive at 7k / 2.75k vs the Generator route's 3.5k / 1.5k), seed 0 stays at chance at both lr.
 
     python fig_order_invariant.py [--pull]
 """

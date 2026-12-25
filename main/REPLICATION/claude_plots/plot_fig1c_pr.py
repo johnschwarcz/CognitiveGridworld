@@ -13,7 +13,7 @@ Bands: 95% bootstrap over environments as clusters (resampling environments with
 from per-environment sums of x and x x^T. Data cached in figdata/round4b/pr_pooled.npz (rebuilt if missing or with
 --rebuild; about 1 min, CPU).
 Run from the repository root:
-    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python \\
+    CUDA_VISIBLE_DEVICES="" MPLBACKEND=Agg python \\
         main/REPLICATION/claude_plots/plot_fig1c_pr.py [--rebuild]"""
 import os
 import sys

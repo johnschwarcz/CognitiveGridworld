@@ -1,40 +1,38 @@
-"""Channel order swapped at test (John 11-12 04:20: "if the classifier route really cant handle a shared readin, then it
-shouldn't be able to Generalize to swapping observation order (whereas the generator is inherently invariant to that)").
+"""Channel order swapped at test.
 
-Data: main/DATA/experimental/clf_scratch/swap/swap_results.json (workflow 11-12 04:30, scripts in the same folder). Fig 13's
-saved nets, seeds 0-1 of each arm (gen60k_lr4 / clf60k_lr4: oracle labels; rcc60k_lr4 / rccclf60k_lr4: the RCC's own
-answers; lr 1e-4, 60k iterations). A swap pi relabels the channels consistently: channel o's bits are shown at position
-pi(o), and the world's likelihood table and the net's per-channel embedding tables move with them (Joint Bayes unchanged,
-.7715); read-in, LSTM and Generator untouched. The same 2,000 novel episodes for every permutation; the identity, the 4
-cyclic shifts, the 10 transpositions and 5-15 random permutations per net. x = number of channels moved (0 = identity,
-2 = one transposition); dots = permutations, lines = their mean.
+Data: main/DATA/experimental/clf_scratch/swap/swap_results.json (11-12, scripts in the same folder). Fig 13's saved nets,
+seeds 0-1 of each arm (gen60k_lr4 / clf60k_lr4: oracle labels; rcc60k_lr4 / rccclf60k_lr4: the RCC's own answers; lr 1e-4,
+60k iterations). A swap pi relabels the channels consistently: channel o's bits are shown at position pi(o), and the world's
+likelihood table and the net's per-channel embedding tables move with them (Joint Bayes unchanged, .7715); read-in, LSTM and
+Generator untouched. The same 2,000 novel episodes for every permutation; the identity, the 4 cyclic shifts, the 10
+transpositions and 5-15 random permutations per net. x = number of channels moved (0 = identity, 2 = one transposition);
+dots = permutations, lines = their mean.
     a  the net's own Classifier (LSTM with the default dense read-in)
     b  the net's Generator read out by exact Bayes
-    c  (John 11-12 11:40: "the channel swap needs to hold up to a classifier route shared readin condition as well") the
-       Classifier with the shared read-in (fig_order_invariant.py): genshared20k_lr4 / genshared10k_lr1e3 (Generator
+    c the Classifier with the shared read-in (fig_order_invariant.py): genshared20k_lr4 / genshared10k_lr1e3 (Generator
        route), clfshared60k_lr4 / clfshared10k_lr1e3 (Classifier route), as far as their nets are swap-tested
     d  the dense read-in trained on shuffled channel orders (genperm20k_lr4 / clfperm20k_lr4; the order is also shuffled
        at test, so a swap is one more shuffle)
-       c-d: swap_clf.py on the nets pulled to fig13_embeddings/nets/cluster_runs (scratchpad swap_more.sh, 11-12 12:00),
-       per-net outputs in out/clf_<net>.json; same 2,000 novel episodes, the first 20 permutations
+       c-d: swap_clf.py on the nets pulled to fig13_embeddings/nets/cluster_runs (11-12), per-net outputs in
+       out/clf_<net>.json; same 2,000 novel episodes, the first 20 permutations
 
-RESULT 11-13 01:45 (the RCC-feedback Classifier-route nets continued to 120k, rccclf120k_lr4_s0-3, all 5 channels in use
-again; out/clf_rccclf120k_lr4_s*.json, local swap_more.sh): identity .709-.713, one transposition .18-.21 (range
-.145-.361), 3 or more channels moved .107-.131: the swap failure does not fade with training.
-RESULT c at lr 1e-4 (11-12 13:29, clfshared60k_lr4 s0-3 at 60k): exactly invariant at chance, .107 / .108 / .116 / .117;
-the Generator route .648 / .660 (lr 1e-4) and .710 / .713 (lr 1e-3).
-RESULT c-d (11-12 12:05): shared read-in Classifiers are exactly invariant (same hits for all 20 orders), the Generator
-route's at .648 / .6605, the Classifier route's at chance (.1155 / .1165, lr 1e-3); shuffled orders: Generator route
-.68-.71, Classifier route s1 .65-.67, s0 chance (.11-.12). Order invariance imposed on the Classifier costs the Classifier
-route its learning (shared: 0 of 2 here, 0 of 6 in fig_order_invariant; shuffled: 1 of 2), never the Generator route.
-RESULT (agents 11-12 06:00, verified independently on fresh episodes): Generator-route Classifiers .734 -> .727 under swaps
-(range .720-.740: unchanged within one paired SE); Classifier-route Classifiers .707 -> .151 (one transposition already
-.17-.20; three or more channels moved .11-.12). Generator + Bayes is exactly invariant (one Generator for every channel):
-.744 / .691 (Generator route), .142 (Classifier route, whose Generator never learned). Why: Generator-route codes share
-one convention in every slot, so a swapped episode looks like an ordinary novel one; Classifier-route codes sit in
-shuffled slots with 2-3 different sign / exchange conventions. Caveat (verifier): a fixed per-sensor relabelling of the
-Classifier-route codes, applied before the reordering, makes its Classifier order-invariant too (.71 at every order);
-a learned map applied after the reordering does not (.72 -> .15).
+RESULT 11-13 (the RCC-feedback Classifier-route nets continued to 120k, rccclf120k_lr4_s0-3, all 5 channels in use again;
+out/clf_rccclf120k_lr4_s*.json, local swap_more.sh): identity .709-.713, one transposition .18-.21 (range .145-.361), 3 or
+more channels moved .107-.131: the swap failure does not fade with training.
+RESULT c at lr 1e-4 (11-12, clfshared60k_lr4 s0-3 at 60k): exactly invariant at chance, .107 / .108 / .116 / .117; the
+Generator route .648 / .660 (lr 1e-4) and .710 / .713 (lr 1e-3).
+RESULT c-d (11-12): shared read-in Classifiers are exactly invariant (same hits for all 20 orders), the Generator route's
+at .648 / .6605, the Classifier route's at chance (.1155 / .1165, lr 1e-3); shuffled orders: Generator route .68-.71,
+Classifier route s1 .65-.67, s0 chance (.11-.12). Order invariance imposed on the Classifier costs the Classifier route its
+learning (shared: 0 of 2 here, 0 of 6 in fig_order_invariant; shuffled: 1 of 2), never the Generator route.
+RESULT (11-12, verified independently on fresh episodes): Generator-route Classifiers .734 -> .727 under swaps (range
+.720-.740: unchanged within one paired SE); Classifier-route Classifiers .707 -> .151 (one transposition already .17-.20;
+three or more channels moved .11-.12). Generator + Bayes is exactly invariant (one Generator for every channel): .744 /
+.691 (Generator route), .142 (Classifier route, whose Generator never learned). Why: Generator-route codes share one
+convention in every slot, so a swapped episode looks like an ordinary novel one; Classifier-route codes sit in shuffled
+slots with 2-3 different sign / exchange conventions. Caveat: a fixed per-sensor relabelling of the Classifier-route codes,
+applied before the reordering, makes its Classifier order-invariant too (.71 at every order); a learned map applied after
+the reordering does not (.72 -> .15).
 
     python fig_channel_swap.py
 """

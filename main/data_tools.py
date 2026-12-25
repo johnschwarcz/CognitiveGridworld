@@ -22,7 +22,7 @@ Commands (run from the repository root with the environment's python):
   python main/data_tools.py fetch <glob>    # archive -> main/DATA, e.g. 'experimental/training_dynamics/trained_s*/*'
   python main/data_tools.py trace <name> <script.py> [args]  # run it, record the DATA files it reads / writes
   python main/data_tools.py plan <name>     # minimal rebuild for a traced command: what to fetch, what to run first
-For another agent: clone the repo, run light-restore for the figures, fetch the checkpoints a module needs, then follow
+On another machine: clone the repo, run light-restore for the figures, fetch the checkpoints a module needs, then follow
 that module's docstring to regenerate its caches."""
 import os
 import re
@@ -161,20 +161,20 @@ def light_restore():
     print(f"restored {n} files into {DATA}")
 
 
-# what goes to the archive (John 11-03): weights through training only where analyses use them, final weights elsewhere
+# what goes to the archive: weights through training only where analyses use them, final weights elsewhere
 ARCH_TT_RUNS = {"trained_s20261029", "echo_s20261029", "trained_p1_s20261029", "trained_N50_s20261029",
                 "trained_N200_s20261029", *(f"trained_N100_s{s}" for s in range(20261029, 20261034))}
 ARCH_DROP = ("experimental/ff_deep/widths/", "lazyrich/")    # the very wide networks (N = 10,000 / 20,000)
-# caches worth archiving (John 11-03, "since we have space"): expensive per GB (lesions, memory cuts: ~10-13 GPU-h per
-# GB), the most-used harvest (analysis of the Trained RNN and ESN), and the through-training harvests of the runs whose
-# intermediate weights are not archived (joint-loss runs, MLP); the FF training curves (training records)
+# caches worth archiving: expensive per GB (lesions, memory cuts: ~10-13 GPU-h per GB), the most-used harvest (analysis
+# of the Trained RNN and ESN), and the through-training harvests of the runs whose intermediate weights are not
+# archived (joint-loss runs, MLP); the FF training curves (training records)
 ARCH_CACHES = ("experimental/training_dynamics/through_training/", "experimental/training_dynamics/analysis/trained/",
                "experimental/training_dynamics/analysis/echo/", "experimental/training_dynamics/analysis/joint_trained/",
                "experimental/training_dynamics/analysis/joint_echo/", "experimental/training_dynamics/analysis/joint_echo_jl/",
                "experimental/training_dynamics/analysis/mlp55/", "experimental/ff_deep/")
 ARCH_SKIP = ("experimental/training_dynamics/through_training/chaos/pairs.npz",)   # superseded (old M4 cache)
-DOC_EXT = (".tex", ".md", ".pdf", ".txt", ".bib")              # notes, theory, logs: always archived (another agent 11-03)
-# upload order (another agent 11-03): the most-used harvests first
+DOC_EXT = (".tex", ".md", ".pdf", ".txt", ".bib")              # notes, theory, logs: always archived
+# upload order: the most-used harvests first
 PRIORITY = ("experimental/training_dynamics/analysis/trained/", "experimental/training_dynamics/analysis/echo/",
             "experimental/training_dynamics/through_training/", "experimental/training_dynamics/analysis/mlp55/")
 STAGE = os.path.join(DATA, "_hf_stage")                       # symlink tree of the selection (upload_large_folder)
@@ -299,8 +299,8 @@ def upload(pattern=None, max_gb=4., max_files=2000):
 
 
 def upload_extra(local_root, repo_prefix, max_mb=5., exts=None):
-    """files outside main/DATA (e.g. another session's notes) -> repo_prefix/<their path under local_root>: every file
-    <= max_mb, optionally only the extensions exts; one commit"""
+    """files outside main/DATA (e.g. notes) -> repo_prefix/<their path under local_root>: every file <= max_mb,
+    optionally only the extensions exts; one commit"""
     from huggingface_hub import HfApi, CommitOperationAdd
     ops = []
     for d, _, fs in os.walk(local_root):

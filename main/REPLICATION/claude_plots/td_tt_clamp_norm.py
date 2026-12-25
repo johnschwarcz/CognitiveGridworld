@@ -1,16 +1,16 @@
-"""SUPERSEDED by td_tt_dose.py (John 11-09: read the effect at the manipulated step; one step per episode).
-Inference test of the late activity-norm lock (John 11-09: causal or consequence?). At a checkpoint, replay the
-10,000 probes; at steps 2-30, in the most entangled fifth of each step (rev = mean of the two variables' E, within-step
-ranks) rescale u_t to the step's median norm (removing its extra norm), and continue the recurrence from the rescaled
-state. Control: the SAME scale factors applied to a random fifth of each step (matched perturbation sizes). Outcome:
+"""SUPERSEDED by td_tt_dose.py (which reads the effect at the manipulated step, one step per episode).
+Inference test of the late activity-norm lock (cause or consequence?). At a checkpoint, replay the 10,000 probes; at steps 2-30,
+in the most entangled fifth of each step (rev = mean of the two variables' E, within-step ranks) rescale u_t to the step's median
+norm (removing its extra norm), and continue the recurrence from the rescaled state. Control: the SAME scale factors applied to a
+random fifth of each step (matched perturbation sizes). Outcome:
 the belief error KL(O_t || q_t), per step at the scaled items and at T; also the scale factors' size.
 Run from the repository root (GPU 0, ~1 min):
-    CUDA_VISIBLE_DEVICES=0 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_clamp_norm.py trained 49995"""
+    CUDA_VISIBLE_DEVICES=0 python main/REPLICATION/claude_plots/td_tt_clamp_norm.py trained 49995"""
 import os, sys, time
 import numpy as np
 import torch
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))   # this file's clone
-ROOT = os.environ.get("CGW_ROOT", ROOT if os.path.exists(ROOT + "/main/utils.py") else os.getcwd())   # 12-17: was the desktop's path
+ROOT = os.environ.get("CGW_ROOT", ROOT if os.path.exists(ROOT + "/main/utils.py") else os.getcwd())
 sys.path[:0] = [ROOT, ROOT + "/main/REPLICATION", ROOT + "/main/REPLICATION/claude_plots"]
 import td_analysis as td
 import td_tt_order as to

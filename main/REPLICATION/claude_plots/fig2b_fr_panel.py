@@ -1,5 +1,4 @@
-"""The paper's Fig. 2b Factorization Regret panel with the exact FR (John 11-13: "can you please send an update of this
-figure with the corrected FR (no clip). tell me if it would be easier to send the single panel on its own").
+"""The paper's Fig. 2b Factorization Regret panel with the exact FR.
 
 The printed panel (collection_plotters.plot_perf, panel 4: Collector.joint_naive_DKL) is the forward KL(Joint || Naive)
 of the goal belief with both beliefs clipped to [1e-15, 1 - 1e-15], which caps a term at 34.5 nats and bends the curves
@@ -18,7 +17,7 @@ import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import matplotlib.pyplot as plt                                                   # noqa: E402

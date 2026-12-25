@@ -1,6 +1,5 @@
-"""Entanglement-locked cross-correlations through training, at every lag (John 11-08: panel j of td_summary "is a really
-[good] way to see the cross-correlations emerging through training, can we make a figure of these for all of the
-promising cross-correlations that could help us show the mechanism of learning a compositional representation?").
+"""Entanglement-locked cross-correlations through training, at every lag (panel j of td_summary, for every promising
+cross-correlation).
 -> main/REPLICATION/figure_bin/td_xcorr_lags.png       beliefs | activity | update (the locked measures)
    main/REPLICATION/figure_bin/td_xcorr_lags_more.png  the other candidates: cell state and the top / bottom 10% bands
 Statistic (the locked one, gradflow_analysis _zs / _lagged): each measure and the entanglement are z-scored within
@@ -44,7 +43,7 @@ Findings 11-08 (r at tau = 0 unless said; Trained RNN at 40 / 200 / 1,040 / end 
 Data: td_analysis ck_*.npz, ent_memcut_var_<run>.npz, probes.npz; the new statistics are cached in
 main/DATA/experimental/training_dynamics/analysis/xcorr_lags_<run>.npz (~2 min per network to build).
 Run from the repository root (CPU):
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_xcorr_lags.py"""
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/td_xcorr_lags.py"""
 import os
 import sys
 import glob
@@ -52,7 +51,7 @@ import textwrap
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")

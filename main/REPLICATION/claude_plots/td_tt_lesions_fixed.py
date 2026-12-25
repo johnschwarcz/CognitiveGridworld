@@ -1,9 +1,5 @@
-"""The latent-interaction lesion with FIXED directions (the same at every step) and more than the top dimensions (John
-11-03), next to the previous per-step top-5 lesion (td_tt_lesions.py (c)), which it recomputes as a reproduction check.
-
-John 11-03 (verbatim): "I dont think we need to constrain it to only top dimensions of interaction, but it is probably
-important to use the same directions at every step of inference." ... "Yes please do these lesion so we can recreate the
-previous one."
+"""The latent-interaction lesion with FIXED directions (the same at every step) and more than the top dimensions, next
+to the previous per-step top-5 lesion (td_tt_lesions.py (c)), which it recomputes as a reproduction check.
 
 -> through_training/lesions/trained/fixed_EEEEE.npz (run_fixed; the 20 lesion checkpoints; GPU, ~2 min each)
 -> main/REPLICATION/figure_bin/td_tt_lesions_fixed.png (figure()); numbers()
@@ -49,7 +45,7 @@ import time
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402

@@ -1,6 +1,4 @@
-"""Flipping gradients through training (John 11-01: "The flipping gradient in the trained around when it surpasses Naive
-is exactly the kind of thing we want to see, do you see these kinds of flipping gradients anywhere else (in other
-measures, other splits, other analyses, etc)").
+"""Flipping gradients through training.
 -> main/REPLICATION/figure_bin/td_flips.png, td_flips_smoothed.png, td_flips_relative.png
 The flips found by td_flip_scan.py (14 measures x 4 split variables x 2 rankings, both networks, all 114 checkpoints;
 a flip = the top-minus-bottom fifth difference reliably one sign for >= 5 consecutive checkpoints, then reliably the
@@ -12,23 +10,22 @@ Pairing (td_flip_scan.py, flip_scan_paired.npz): a per-variable measure (accurac
 by the SAME variable's entanglement / confidence / FR / update size, both variables' values ranked together within
 each step (4,000 values of every step per fifth: panels a-e); whole-network measures by the split variable averaged
 over the two variables (f, h: 2,000 particles of every step per fifth; g, i: the 5,000 update-half probes, about 1,000
-per step). Versions: the first (11-01) averaged both sides over the two variables; its accuracy-by-FR flip (- to + at
-140-880) came from the cross terms (paired: high-FR steps less accurate at every checkpoint, -.019 to -.255), and its
+per step). Versions: the first averaged both sides over the two variables; its accuracy-by-FR flip (- to + at 140-880)
+came from the cross terms (paired: high-FR steps less accurate at every checkpoint, -.019 to -.255), and its
 accuracy-by-entanglement flip (140-360) moves to 480-720 when paired and no longer replicates (halves agree 81%).
-Panels a and b are now the belief error by confidence and the accuracy by update size within the episode.
-Selection: flips visible in the fans (both halves agree on >= 95% of the checkpoints of both signs), and the ESN's
-memory-use flip (opposite in direction, ~5x earlier). Scan totals (halves agree >= 95%): Trained RNN 36 flips in 31
-of 112 measure x split combinations, 23 of them with geometric midpoints between 300 and 3,000 training episodes
-(around passing naive), 3 earlier, 10 later; ESN 17 flips in 16 combinations, among them memory use (140-260
-episodes), and the belief error by Bayes's confidence (+1.20 -> -1.23 nats, 1,600-4,400) and by update size (-.41 ->
-+.45, 720-1,120). (Totals re-scanned 11-10 with FR = KL(Bayes || naive), the paper's forward form: probes.npz 'fr'.
-With the symmetric clipped FR of 11-01 they were 38 in 33 (24 / 4 / 10) and 14 in 13; only the FR splits' series
-changed (td_flip_scan.py), and no panel here is split by FR, so the figures are as they were.)
+Panels a and b are now the belief error by confidence and the accuracy by update size within the episode. Selection:
+flips visible in the fans (both halves agree on >= 95% of the checkpoints of both signs), and the ESN's memory-use flip
+(opposite in direction, ~5x earlier). Scan totals (halves agree >= 95%): Trained RNN 36 flips in 31 of 112 measure x
+split combinations, 23 of them with geometric midpoints between 300 and 3,000 training episodes (around passing naive),
+3 earlier, 10 later; ESN 17 flips in 16 combinations, among them memory use (140-260 episodes), and the belief error by
+Bayes's confidence (+1.20 -> -1.23 nats, 1,600-4,400) and by update size (-.41 -> +.45, 720-1,120). (Totals re-scanned
+11-10 with FR = KL(Bayes || naive), the paper's forward form: probes.npz 'fr'. With the symmetric clipped FR of 11-01
+they were 38 in 33 (24 / 4 / 10) and 14 in 13; only the FR splits' series changed (td_flip_scan.py), and no panel here
+is split by FR, so the figures are as they were.)
 Flips found but not drawn: |u| by Bayes's update size (-.28 -> +.11 between 880 and 1,360), memory use by own
 entanglement within the episode (-.002 -> +.050, 400-720); the update energy by update size (-10.6 -> +10.4 between
 1,040 and 1,680) is left out: its halves agree on only 83%.
-Views (John 11-01, on the training-time jitter: "smoothing over neighbouring checkpoints" and "the panels relative to
-the checkpoint's means"):
+Views (against the training-time jitter):
   smoothed  each fifth's running mean over 5 neighbouring checkpoints (+-2; the window shrinks at the ends, the initial
             network alone), the raw curves faint underneath. The jitter is independent from one checkpoint to the next
             (td_summary notes: no memory beyond ~4 updates), so 5 checkpoints cut it by sqrt(5) ~ 2.2x; the window
@@ -40,14 +37,14 @@ the checkpoint's means"):
             smoothed view's 2.2x costs the early phase (e.g. d's real dip at 20 training episodes, -.068, reads
             -.026). (An earlier table, 1.7-44x, included the transient at 20 training episodes, which is not jitter.)
 Run from the repository root (CPU, ~3 min the first time; fan data cached in analysis/flip_fans_paired.npz):
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/fig_flips.py"""
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/fig_flips.py"""
 import os
 import sys
 import glob
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import matplotlib.pyplot as plt                                                   # noqa: E402

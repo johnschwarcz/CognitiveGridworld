@@ -1,7 +1,6 @@
-"""Generator route vs Classifier route under the RCC's own feedback at batch 10,000 vs batch 1,000 (John 11-13: "maybe we
-should dramatically reduce the batch size? This could emphasize the instability differences"; "use default RCC feedback
-from now on"). Same runs and style as fig13_routes.py panel a; per-seed lines, blue = Generator route, red = Classifier
-route, x = training iterations (updates; log axis), y = the Classifier's goal accuracy at T = 30 on novel environments.
+"""Generator route vs Classifier route under the RCC's own feedback at batch 10,000 vs batch 1,000. Same runs and style
+as fig13_routes.py panel a; per-seed lines, blue = Generator route, red = Classifier route, x = training iterations
+(updates; log axis), y = the Classifier's goal accuracy at T = 30 on novel environments.
 
     a  batch 10,000: rcc60k_lr4_s0-5 (-> rcc120k_lr4 when it exists) / rccclf60k_lr4 -> rccclf120k_lr4_s0-5 (10,000 test
        episodes per point; DATA/experimental/cluster_runs/jsonl)
@@ -10,14 +9,14 @@ route, x = training iterations (updates; log axis), y = the Classifier's goal ac
 Everything else identical (mode RL, gen_zflow, lr 1e-4, entropy .01, |S| 500, d_E 30, one test per 250 iterations); the
 same seed = the same environments and initial network at both batch sizes. Batch 1,000 sees 10x fewer episodes per
 iteration. Joint / Naive = mean over the drawn tests of the per-test values.
-Status markers at each run's last test (John 11-13: "add a marker at the last episode of the running (or queued) runs"):
+Status markers at each run's last test:
 filled = still training (local: a train_cluster_runs.py process with its task id is alive; cluster: its log was written in
 the last RECENT_S seconds, remote mtime fetched with --pull, and has not reached its last episode); open = paused or queued, will continue (its continuation waits in a local launcher queue
 in QUEUE_DIR or in a pending cluster job, it was paused by hand with runs/STOP_<name>, or it paused itself on leaving
 chance, train_cluster_runs.PAUSE_AT_ESCAPE); no marker = finished. The status time is printed in the figure.
 
-EFFICIENCY (11-14 02:15; John: "what would be the most efficient? Small or large batch runs?"). Millions of episodes,
-median [range] n reached/n runs; chance = trailing 5-test mean >= .2, Naive = 3 consecutive tests above that test's Naive:
+EFFICIENCY. Millions of episodes, median [range] n reached/n runs; chance = trailing 5-test mean >= .2, Naive = 3 consecutive
+tests above that test's Naive:
                             leave chance        pass Naive          5-test mean .60     .65
     batch 10,000 Generator  75 [68-110] 6/6     124 [120-142] 6/6   192 [188-210] 6/6   298 [278-308] 6/6
     batch 10,000 Classifier 270 [175-338] 6/6   486 [440-632] 6/6   765 [545-798] 6/6   872 [668-945] 5/6
@@ -91,8 +90,8 @@ def pull_status():
             st["logs"][w[1][:-6]] = int(w[2])
         elif w[:1] == ["pd"] and len(w) >= 3:
             spec, args = w[1], w[3:]
-            # 11-14: only our runner's sbatch files (runs*.sbatch): another session's array (e.g. cgw-zscale_[149-252])
-            # has indices that are not task ids; held jobs (JobHeldUser) are skipped above
+            # 11-14: only our runner's sbatch files (runs*.sbatch): another array (e.g. cgw-zscale_[149-252]) has
+            # indices that are not task ids; held jobs (JobHeldUser) are skipped above
             if not os.path.basename(w[2].split("=", 1)[-1]).startswith("runs"):
                 continue
             idx = spec.split("_", 1)[1].strip("[]").split("%")[0] if "_" in spec else ""
@@ -142,7 +141,7 @@ def run_status():
             if m and out.get(m) != "running":
                 out[m] = "waiting"
     for n in stopped:      # 11-14: a stop file beats a recent log write (cluster runs pause at their next test; the file is
-        out[n] = "waiting"  # mirrored locally, e.g. runs/STOP_rccclfpermb1k1m_lr4_s0, paused 11-14 03:56 IST)
+        out[n] = "waiting"  # mirrored locally, e.g. runs/STOP_rccclfpermb1k1m_lr4_s0, paused 11-14)
     return out
 
 

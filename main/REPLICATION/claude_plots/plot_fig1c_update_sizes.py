@@ -11,7 +11,7 @@ harvest episodes; fig1c_update_cache.py).
 On these axes a point's distance from the origin is the step's length and its angle how the step divides between the
 two variables (dashed diagonal: equally).
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/plot_fig1c_update_sizes.py"""
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/plot_fig1c_update_sizes.py"""
 import os
 import sys
 import numpy as np

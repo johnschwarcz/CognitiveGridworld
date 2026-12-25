@@ -1,6 +1,4 @@
 """Short-term (u = h, 'stm') vs long-term (c, 'ltm') stream: where does the step expansion at entangled observations live?
-(John 11-08: "please also check if the chaotic dynamics differs between the short and long term stream, it would be good
-if we could stick to short term memory dynamics".)
 -> main/REPLICATION/figure_bin/td_tt_chaos_streams.png   figure()
    numbers()                                               the values quoted below
    harvest [gpu]                                           caches main/DATA/experimental/training_dynamics/
@@ -38,8 +36,8 @@ RESULTS 11-08 (Trained RNN, 16 checkpoints; [5-95%]; nats / step; at 880 = passi
     shrinks by ~.65 nats on the next step in both streams and ~.41-.46 per step at lags 5-20. Long-lag flip effects (td_tt_flips' lags 18-21) can only
   be carried by c (u alone decays ~.24 nats / step: e^-4.8 over 20 steps).
 Run from the repository root:
-    /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_chaos_streams.py harvest 1
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_chaos_streams.py"""
+    python main/REPLICATION/claude_plots/td_tt_chaos_streams.py harvest 1
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/td_tt_chaos_streams.py"""
 import os
 import sys
 import time
@@ -47,7 +45,7 @@ import numpy as np
 import torch
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402

@@ -1,10 +1,8 @@
-"""Memory use at the behavioural events through training, from the STORED memory cuts (John 11-02: "Can we identify the
-neural changes that precede [the behavioural developments]? How does the network get to the correct answer before
-learning optimal bayes dynamics? ... Ideally ... a causal account"). The memory cut is an intervention on the network's
-state at a fixed checkpoint; here it is grouped by Bayes's behavioural events (holding a split, coupled moves,
-entangled steps) and timed against the behaviour rows of td_tt_timeline on the same paired resamples. No new forward
-passes. Revised 11-02 after an adversarial check (FIXABLE): controls matched on Bayes's update size too, the entangled-
-steps date shown to depend on the memoryless reference, the family comparison made ceiling-free.
+"""Memory use at the behavioural events through training, from the STORED memory cuts. The memory cut is an
+intervention on the network's state at a fixed checkpoint; here it is grouped by Bayes's behavioural events (holding a
+split, coupled moves, entangled steps) and timed against the behaviour rows of td_tt_timeline on the same paired
+resamples. No new forward passes. Revised 11-02 after an independent check: controls matched on Bayes's update size
+too, the entangled- steps date shown to depend on the memoryless reference, the family comparison made ceiling-free.
 -> main/REPLICATION/figure_bin/td_tt_memory_events.png   figure()
    numbers()   every number below
    caches main/DATA/experimental/training_dynamics/through_training/memory_events/: memuse_<run>.npz (trained, echo:
@@ -303,15 +301,14 @@ CHECKS
   per-environment counts) and its crossings (2,273 / 2,447 / 729); with the forward FR its crossings are 2,337 /
   2,554 / 424. At step 1 cut = intact (max |diff| 9.8e-04, fp16 storage). trunc 'intact' = right
   at T at every checkpoint (asserted). Accuracy c50 from the stored trunc answers equals td_tt_timeline's accuracy row
-  in every resample (max |diff| 1.2e-11). The check's independent code (session scratch verify_memory_events, 11-02)
-  reproduces the update-matched holding 2,377 [2,026-3,258], coupling -.032 [-.043, -.019] (never), q5 709 [496-776],
-  the first key's decomposition (.0375 / .0421 at 400, .0446 / .0420 at 880) and its step-1 and clock-matched rule
-  references to within one training episode (its rank-based fifths differ from the quantile ones by 2 variable-steps),
-  the ceiling-free revision contrasts and the enrichment. Re-matching the update-matched controls inside every
-  resample (build_rematch()) gives holding 2,377 [2,030-3,245], coupling never (-.032 [-.040, -.018]), q5 709
-  [478-812]. (These matched numbers are the symmetric-FR ones the 11-02 check saw; it was not repeated for the
-  forward FR, whose re-matched values are holding 2,397 [2,075-3,296], coupling never (-.036 [-.044, -.023]), q5 388
-  [270-663].)
+  in every resample (max |diff| 1.2e-11). The check's independent code (11-02) reproduces the update-matched holding
+  2,377 [2,026-3,258], coupling -.032 [-.043, -.019] (never), q5 709 [496-776], the first key's decomposition (.0375 /
+  .0421 at 400, .0446 / .0420 at 880) and its step-1 and clock-matched rule references to within one training episode
+  (its rank-based fifths differ from the quantile ones by 2 variable-steps), the ceiling-free revision contrasts and the
+  enrichment. Re-matching the update-matched controls inside every resample (build_rematch()) gives holding 2,377
+  [2,030-3,245], coupling never (-.032 [-.040, -.018]), q5 709 [478-812]. (These matched numbers are the symmetric-FR
+  ones the 11-02 check saw; it was not repeated for the forward FR, whose re-matched values are holding 2,397
+  [2,075-3,296], coupling never (-.036 [-.044, -.023]), q5 388 [270-663].)
 
 CAVEATS
   One seed and one probe world; intervals resample environments, not seeds. The per-step memory cut is stored only for
@@ -331,7 +328,7 @@ CAVEATS
 Run from the repository root (CPU, 2 threads; caches ~8 min with 3 processes (the re-matched contrasts ~1.5 min
 of it), numbers ~2 min, figure ~2 min):
     MPLBACKEND=Agg PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 \\
-        /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_memory_events.py \\
+        python main/REPLICATION/claude_plots/td_tt_memory_events.py \\
         [build [runs]] [numbers] [figure]"""
 import os
 import sys
@@ -341,7 +338,7 @@ import numpy as np
 from scipy.special import logsumexp
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 import td_tt_gap as gap                                                                       # noqa: E402
@@ -364,7 +361,7 @@ SETTLE_FROM = 7                                      # settled: Bayes's answer t
 FAR = 2                                              # a far error: 2+ cells from the truth
 CONF_STEP = .05                                      # Bayes's confidence at T, bins for the matched comparison
 WINDOWS = (1, 2, 5)
-# event sets on (probe, step, variable): the three asked for, then checks
+# event sets on (probe, step, variable): the three main ones, then checks
 SETS = ("hold", "couple", "q5", "q1", "hold16", "pre", "axis")
 SET_NAME = {"hold": "Bayes's end splits (holding events)",
             "couple": "updates into Bayes's large diagonal moves (coupling events)",

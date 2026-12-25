@@ -7,8 +7,8 @@ plotter's whole main block (which also draws the event-dynamics panels and opens
                                            (b) accuracy / confidence by Factorization Regret (forward FR)
   figure_bin/diagnostics_panel_early_grid.svg   (--grid) the learning-dynamics figure as a 2 x 6: its six panels, naive
                                            errors and the grid decomposition of supp_learning_behaviour (figure_grid)
-  figure_bin/diagnostics_panel_log.svg     (--log) a 2 x 3 on log training episodes over all of training: behaviour,
-                                           John 11-13's panel order, removing the shared grid in one panel (figure_log)
+  figure_bin/diagnostics_panel_log.svg     (--log) a 2 x 3 on log training episodes over all of training: behaviour, removing the
+                                           shared grid in one panel (figure_log)
   figure_bin/diagnostics_panel_log_forward.svg   (--log --forward) the same with (c, f) from the forward FR, exact, at
                                            the 114 checkpoints on fresh episodes like the runs' tests (FR_FRESH)
 
@@ -26,7 +26,7 @@ import time
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
@@ -62,27 +62,26 @@ def figures():
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# The learning-dynamics figure with naive errors, the grid decomposition and the gradient-FR maps (John 11-12): a 2 x 6
-# on testing episodes (as diagnostics_panel_early) and a 3 x 4 with every panel through time on log training episodes
+# The learning-dynamics figure with naive errors, the grid decomposition and the gradient-FR maps: a 2 x 6 on testing
+# episodes (as diagnostics_panel_early) and a 3 x 4 with every panel through time on log training episodes
 LOGGED_R = os.path.join(ROOT, "main", "DATA", "experimental", "fr_definition", "fr_logged_implied.npz")
 FRESH = os.path.join(ROOT, "main", "DATA", "experimental", "fr_definition", "fr_correct_fresh.npz")   # fr_correct_fresh.py
-FR_FULL = True          # John 11-12: "temporarily use the previously calculated FR so we can get the full data (not the
-                        # downsampled)": the FR correlation at every test, implied by the logged fits (the symmetric FR
-                        # of the time; logged_r). False: the forward-FR replay at the 114 saved checkpoints (dots)
-FR_FRESH = False        # True (--forward; John 11-13: "can you please show it for the forward version"): the forward FR,
+FR_FULL = True          # True: the FR correlation at every test, implied by the logged fits (the symmetric FR of the
+                        # time; logged_r). False: the forward-FR replay at the 114 saved checkpoints (dots)
+FR_FRESH = False        # True (--forward): the forward FR,
                         # exact, at the 114 checkpoints on 40,000 episodes drawn like the runs' own tests
                         # (fr_correct_fresh.py), not the probe set -> diagnostics_panel_log_forward.svg
-LW_NEW = 2.5            # the panels added 11-12 (naive errors, grid decomposition): thicker lines (John 11-12)
+LW_NEW = 2.5            # the panels added 11-12 (naive errors, grid decomposition): thicker lines
 PAD, FFS = 21, 11       # title pad (pt; room for the formula under a pair's title), formula and key size
-LETTER_FS = 14          # panel letters "(a)", "(b)", ... centred under each panel in sans-serif (John 11-13: "copy my
-                        # preferred labeling style"), the size of the panel titles
+LETTER_FS = 14          # panel letters "(a)", "(b)", ... centred under each panel in sans-serif, the size of the
+                        # panel titles
 GRID_LS = {"tot": "-", "g": (0, (3.5, 1.8)), "rest": (0, (1, 1.3))}
 GRID_PAIRS = (("cell", "Context-invariant PR", r"$u_T^{\rm grid} = \mathbb{E}[\bar u_T\,|\,\mathbf{r}]$"),
               ("envcell", "Context-dependent PR", r"$u_T^{\rm grid} = \mathbb{E}[\bar u_T\,|\,\mathbf{r},Z] - "
                r"\mathbb{E}[\bar u_T\,|\,\mathbf{r}] - \mathbb{E}[\bar u_T\,|\,Z]$"))
 GRID_SH = (("t30_loo_cell", GRID_LS["g"], r"PR$(u_T - \mathbb{E}[u_T\,|\,\mathbf{r}])$"),   # (td_tt_griddim key,
-           ("t30_pr_total", "-", r"PR$(u_T)$"))                              # line style, label); no centring bar (John
-GRID_SH_TITLE = r"Removing the shared grid $\mathbb{E}[u_T\,|\,\mathbf{r}]$"         # 11-13): PR is of the covariance,
+           ("t30_pr_total", "-", r"PR$(u_T)$"))                              # line style, label); no centring bar:
+GRID_SH_TITLE = r"Removing the shared grid $\mathbb{E}[u_T\,|\,\mathbf{r}]$"         # PR is of the covariance,
                                                                                     # and the grand mean cancels in
                                                                                     # u_T - E[u_T | r]
 NAIVE_Y = "Naive errors repeated (fraction)"
@@ -296,12 +295,9 @@ def check_text(fig):
 
 
 def figure_grid():
-    """2 x 6 (John 11-12: "create a version with these other panels from the second image in it as a 2 x 5", then
-    "temporarily use the previously calculated FR so we can get the full data (not the downsampled). And lets make the
-    new panels have thicker lines. Also lets add our naive errors plot as a second column (early and full trial)").
-    Columns 1, 3, 4: diagnostics_panel_early.svg's six panels (sp.diagnostics_runs: 1 run per network, 10,001 tests of
-    8,000 trajectories), the FR correlation at every test from the logged fits (logged_r, FR_FULL: symmetric FR)
-    instead of the forward-FR replay at 114 checkpoints, without the observers' references (forward FR only).
+    """2 x 6. Columns 1, 3, 4: diagnostics_panel_early.svg's six panels (sp.diagnostics_runs: 1 run per network, 10,001
+    tests of 8,000 trajectories), the FR correlation at every test from the logged fits (logged_r, FR_FULL: symmetric
+    FR) instead of the forward-FR replay at 114 checkpoints, without the observers' references (forward FR only).
     Column 2: the fraction of Naive Bayes's errors the network repeats (naive_errors: the 10,000 probe trajectories at
     the 114 checkpoints, each at its test), the first 800 tests (49 checkpoints) and all. Columns 5-6:
     supp_learning_behaviour's grid decomposition (td_tt_griddim at T = 30, the same 10,000 probe trajectories = 50
@@ -372,34 +368,23 @@ def figure_grid():
 
 
 def figure_log():
-    """2 x 3 (John 11-12: "for consistency lets try another version where all plots through time use the log scaled
-    training episodes and we show everything through full training (no early training panels)", first a 3 x 4, then
-    without the gradient-FR maps and the 'Corr. vs.' panels, then "can we get the corr vs accuracy panel back. and
-    let's remove the context dependent grid curve and the all curve, and combine the trained and ESN grid panels", then
-    "maybe instead of shared PR we put the default PR to show the default increases when removing the shared", then
-    "can you please make the panels wider? ... are we able to have them all with full data?", then "instead of "all"
-    and "all minus" can you please write PR(...)", "do we still need the whole bar(u) thing?": no, see GRID_SH, then
-    "can we reorder to [acc, naive error, corr vs eps] [pr recur, remove grid, corr vs acc] also we can move the
-    definition of the shared grid in the title from the 2nd line to the 1st so it's just 1 line"). The data of
+    """2 x 3. The data of
     figure_grid: final step accuracy, naive errors, the FR-accuracy correlation (FR_FULL: every test, symmetric FR);
     PR(recurrent), removing the shared grid, the FR-accuracy correlation against test accuracy. Time on log training episodes over all of training (a test at 4 i training episodes; the
     initial network at 10 = "0"; the tests at 4 and 8 training episodes left out); grey dotted = the Trained RNN first
     exceeds Naive Bayes (880 training episodes). Removing the shared grid: td_tt_griddim at T = 30 (10,000 probe
     trajectories = 50 environments x 100 cells x 2) at all 114 saved checkpoints (run_full; the 13 of run() if absent),
     as the naive errors; the per-test logs keep batch totals only, so neither can have a point per test. PR of all, u_T
-    (solid), and of all minus the shared grid E[u_T | r] (dashed, on top, white-rimmed: the ESN's two lines coincide;
-    styles swapped 11-13, John: "let's make the grid removed line the dashed one and the other solid").
+    (solid), and of all minus the shared grid E[u_T | r] (dashed, on top, white-rimmed: the ESN's two lines coincide).
     At 40k training episodes: Trained 52.7 -> 96.8 (the shared grid: PR 5.7, 25% of the variance), ESN 18.0 -> 17.9
-    (PR 2.4, 2%). 14.8 x 8.4 in (wider panels, John 11-13; 7.8 -> 8.4 for the panel letters "(a)"-"(f)" centred under
-    the panels in sans-serif, John 11-13: "copy my preferred labeling style"): at the 5.5 in text width, scale .37.
-    (c) marks the observers' own r on its right edge (John 11-13: "could you please add a little mark to panel c where
-    the joint and naive correlations sit?"), for (c)'s FR and episodes: FR_FULL, the logged symmetric clipped FR on
-    40,000 episodes drawn like the runs' tests (fr_correct_fresh: Joint +.001, Naive -.432; the y axes of (c) and (f)
-    extend to the Naive mark); else the probe set's forward replay (Joint -.061, Naive -.322).
-    Caption (11-13, John: "update the caption from this to the new figure", from the old diagnostics_panel_early
-    caption; 1.5x its length; checked against the data: 10,001 tests of 8,000 (every 5th episode), crossing 880, naive
-    errors Trained .11 -> .28 (640) -> .03 and ESN -> .49, the grid at 39,996 as above (shared grid 24.7% / 2.2% of the
-    variance); (c, f) are still the symmetric FR of the logs (FR_FULL), which the caption does not say):
+    (PR 2.4, 2%). 14.8 x 8.4 in (with room for the panel letters "(a)"-"(f)", centred under the panels in sans-serif): at the 5.5
+    in text width, scale .37.
+    (c) marks the observers' own r on its right edge, for (c)'s FR and episodes: FR_FULL, the logged symmetric clipped
+    FR on 40,000 episodes drawn like the runs' tests (fr_correct_fresh: Joint +.001, Naive -.432; the y axes of (c) and
+    (f) extend to the Naive mark); else the probe set's forward replay (Joint -.061, Naive -.322).
+    Caption (checked against the data: 10,001 tests of 8,000 (every 5th episode), crossing 880, naive errors Trained .11
+    -> .28 (640) -> .03 and ESN -> .49, the grid at 39,996 as above (shared grid 24.7% / 2.2% of the variance); (c, f)
+    are still the symmetric FR of the logs (FR_FULL), which the caption does not say):
       \\caption{\\textbf{Managing Factorization Regret involves high-dimensional RNN dynamics ($C=2$).} Panels (a--e)
       span all of training (log axis), with a testing episode of 8,000 trajectories every 4 training episodes; (b) and
       (e) use 10,000 testing trajectories (50 interaction sets $\\times$ 100 realizations $\\times$ 2) at 114
@@ -432,7 +417,7 @@ def figure_log():
     xt[xt == 0] = fts.X0
     keep = xt >= fts.X0
     fig, A = plt.subplots(2, 3, figsize=(W, H), squeeze=False)
-    acc, nai, cor, prr, grd, cva = A.flat                                    # John 11-13's order
+    acc, nai, cor, prr, grd, cva = A.flat
     for run, name in NETS:
         ag, c = diag[name], sp.AGENT_COLORS[name]
         acc.plot(xt[keep], ag.test_acc_through_training[keep, -1], c=c, label=name, zorder=3)

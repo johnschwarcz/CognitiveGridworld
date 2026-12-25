@@ -1,5 +1,4 @@
-"""Which is handled first through training: entanglement or factorization regret? (John 11-09: "can we understand if
-managing entanglement precedes managing factorization regret or vice versa"). Per probe, step and variable, at every
+"""Which is handled first through training: entanglement or factorization regret? Per probe, step and variable, at every
 td_analysis checkpoint of the Trained RNN and the ESN (114 each, the same 10,000 probes):
   V_t   belief error   KL(B_t || q_t): the network's excess log loss over Bayes at step t; naive's = FR_t = KL(B_t || N_t)
   U_t   update error   J/2 between the network's normalised step-t increment, softmax(log q_t - log q_t-1) (q_0
@@ -15,7 +14,7 @@ U below E_t where E_t is high.
    err_<run>.npz       episode (114,), x (114,), V, U (114, n, T, 2) float16
    summary.npz, cells.npz, carried.npz   per-environment sums on the decile grid (see summary(), cells(), carried())
 Run from the repository root (CPU, ~4 min per network with 8 workers):
-    OMP_NUM_THREADS=1 /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/td_tt_order.py harvest"""
+    OMP_NUM_THREADS=1 python main/REPLICATION/claude_plots/td_tt_order.py harvest"""
 import os
 import sys
 import glob
@@ -24,7 +23,7 @@ import numpy as np
 from multiprocessing import Pool
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 import td_tt_gap as gap                                                                       # noqa: E402
 
@@ -192,8 +191,7 @@ def cells(runs=RUNS):
 
 
 def carried(runs=("trained", "echo")):
-    """-> order/carried.npz (John 11-09: "how can the curve go below 0 and then rise?", "is the entanglement learning
-    part of the rising?"): on the cells of cells(), per environment, the error each step INHERITS, i.e. the belief's
+    """-> order/carried.npz: on the cells of cells(), per environment, the error each step INHERITS, i.e. the belief's
     error before the step, V_t-1 = KL(B_t-1 || q_t-1) (naive's: FR_t-1), and the part of it made at the earlier steps in
     the most entangled fifth (within-step fifths of E, all steps; V_t-1 = sum_s<t dV_s split by the fifth of s):
     Vp_cell_<run> / Vtop_cell_<run> (K, 50, 100) sums, naive FRp_cell / FRtop_cell (50, 100) sums"""

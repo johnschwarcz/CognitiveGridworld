@@ -19,7 +19,7 @@ Columns (20 quantile bins each):
           covariance there is at most about 0: near 0 when steps of that size move both variables alike, negative
           when they move one variable or the other.
 Run from the repository root:
-    MPLBACKEND=Agg /home/johns/anaconda3/envs/eureka/bin/python main/REPLICATION/claude_plots/plot_fig1c_update_corr.py"""
+    MPLBACKEND=Agg python main/REPLICATION/claude_plots/plot_fig1c_update_corr.py"""
 import os
 import sys
 import numpy as np

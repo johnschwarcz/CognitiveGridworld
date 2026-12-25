@@ -1,6 +1,5 @@
 """fig_learn_holdout_movie.gif: the first two columns of fig_learn_holdout (figure_bands) as an animation through
-training (John 11-11: "do you think you could turn the first 2 columns of holdout into an animation through training
-time?").
+training.
 
 Rows: the network that learned only from updates with FR below the low edge (red) / above the high edge (green);
 columns: the equal FR chunks (.03 | 3) and (.1 | 1), each network learning the same count at every step of every batch
@@ -17,7 +16,7 @@ import sys
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
@@ -37,14 +36,13 @@ HOLD, MS, NT = 30, 90, 3                                                        
 EDGES = np.r_[0, 10 ** np.arange(-4, 2.01, .5), np.inf]                           # half decades, 1e-4 to 100 nats + the
                                                                                   # open ends (>= 74 states per bin)
 SMOOTH = .15                                                                      # Gaussian SD in log10 training episodes
-RND = dict(color="0.4", lw=1.3, ls=(0, (1, 1.5)))                                 # the random control: dotted (John 11-11)
+RND = dict(color="0.4", lw=1.3, ls=(0, (1, 1.5)))                                 # the random control: dotted
 GEN = (0, (3, 1.6))                                                               # generalization: dashed
 
 
 def profiles(edges=None, runs=None):
     """per run: (frames, bins) accuracy at T by FR_T bin (EDGES) at each ANIM checkpoint, then smoothed through training
-    with a Gaussian of SD SMOOTH decades of training episodes (John 11-11: "smoothen a bit through episodes so the
-    curves dont wiggle so much"); x = each bin's geometric-mean FR_T (John 11-11: "a larger range of FR")"""
+    with a Gaussian of SD SMOOTH decades of training episodes; x = each bin's geometric-mean FR_T"""
     Z = h.load()
     r, fr = Z["r"], Z["fr_T"]
     edges = EDGES if edges is None else edges
@@ -78,8 +76,7 @@ def split(x, y, th, side):
 
 
 def pale(c, keep=.28):
-    """c mixed with white, opaque (overlapping trails do not darken; John 11-11 saw the stacked early curves near chance
-    as a stray "past curve")"""
+    """c mixed with white, opaque (overlapping trails do not darken)"""
     from matplotlib.colors import to_rgb
     return tuple(1 - keep * (1 - v) for v in to_rgb(c))
 
@@ -202,12 +199,10 @@ MID_EDGES = 10 ** np.arange(-3.5, 2.01, .5)                                     
 
 
 def movie_single(chunk=(.1, 1), path=None):
-    """John 11-11: "a version with just the 2nd panel (as 2 columns) and have the x-range and binning such that halfway
-    through the x axes is in between the training chunks": the (.1 | 1) networks side by side (learned low FR | learned
-    high FR), x from 10^-3.5 to 10^2.5, whose middle (log) is sqrt(.1 x 1) = .32 nats; half-decade bins with edges at
-    .1, .32 and 1; the states below 10^-3.5 nats (174 of 20,000) are left out; dotted: the random control in both
-    panels (John 11-11: "chance curve be a dotted line"; it learns at every FR, so it is not split); the past curves
-    (trails) are split into solid / dashed like the current one"""
+    """The (.1 | 1) networks side by side (learned low FR | learned high FR), x from 10^-3.5 to 10^2.5, whose middle
+    (log) is sqrt(.1 x 1) = .32 nats; half-decade bins with edges at .1, .32 and 1; the states below 10^-3.5 nats (174
+    of 20,000) are left out; dotted: the random control in both panels (it learns at every FR, so it is not split); the
+    past curves (trails) are split into solid / dashed like the current one"""
     apply_fig_style()
     plt.rcParams.update({"mathtext.fontset": "cm"})
     lo, hi = chunk
@@ -244,11 +239,11 @@ ALL = (0,) + tuple(range(25, 501, 25)) + tuple(range(600, 12001, 100)) \
     + tuple(range(12400, 37501, 400)) + (37500,)                                  # every stored checkpoint to 12,000
                                                                                   # (136), then every 4th of the
                                                                                   # continuation to raw 37,500 (30,000
-                                                                                  # training episodes; John 11-11)
+                                                                                  # training episodes)
 D_SMOOTH, D_FRAMES, D_MS, D_START, D_HOLD, D_TRAIL, D_DPI = .08, 220, 70, 0, 36, 11, 180
 D_SWITCH, D_FRAMES_LOG, D_FRAMES_LIN, D_SMOOTH_LIN = 2000, 90, 170, 600   # frames: log-spaced to 2,000 episodes, then
-                                                                          # evenly spaced in episodes (John 11-11: the
-                                                                          # log spacing gave the last 8,000 episodes 14
+                                                                          # evenly spaced in episodes (log spacing
+                                                                          # gives the last 8,000 episodes only 14
                                                                           # frames); late smoothing <= ~600 episodes
 FR_SD = .20                                                                       # Gaussian SD in log10 FR (kernel curve)
 LX = np.round(np.arange(-3.5, 1.901, .05), 3)                                     # its points: every .05 decade, .1 and 1
@@ -312,7 +307,7 @@ def dense_frames(runs):
 
 
 FILL_A, BG_A = .22, .07                              # the overlay's fill between the curves and its range shading
-O_MS = 35                                            # the overlay's ms per frame (John 11-11: "make it run twice as fast")
+O_MS = 35                                            # the overlay's ms per frame
 
 
 class DurationWriter(PillowWriter):
@@ -335,8 +330,8 @@ Q_BINS = 20                                                                     
 
 
 def profiles_quantile(runs, raws, n=Q_BINS):
-    """per run: (checkpoints, n) accuracy at T in n bins of equal numbers of probe states by FR_T (John 11-12: "go back
-    to showing it as continuous values, but with bins of equal % of the data"); x = each bin's geometric-mean FR_T"""
+    """per run: (checkpoints, n) accuracy at T in n bins of equal numbers of probe states by FR_T; x = each bin's
+    geometric-mean FR_T"""
     Z = h.load()
     r, fr = Z["r"].ravel(), Z["fr_T"].ravel()
     b = np.minimum(np.argsort(np.argsort(fr, kind="stable"), kind="stable") * n // fr.size, n - 1)   # rank -> bin
@@ -348,13 +343,13 @@ def profiles_quantile(runs, raws, n=Q_BINS):
 
 
 def smooth_frames(runs, sd=O_SMOOTH, cap=O_CAP, prof=None):
-    """frames from the untrained network (t = 0) on (John 11-11: "start from 0 and use a much greater smoothing through
-    episodes"): frame times evenly spaced in u = log10(1 + t / T0) up to D_SWITCH episodes (D_FRAMES_LOG; ~linear in t
-    below T0, ~log above), then evenly in episodes (D_FRAMES_LIN); each frame the Gaussian-weighted mean, in u, of every
-    checkpoint including the untrained one, SD sd in u (at t >> T0 the same as decades of training episodes), capped at
-    cap episodes late in training, and ramped up from 0 over the first T0 episodes so that the first frame is exactly
-    the untrained network. The kernel is one-sided at the last frames, which therefore average roughly the last 2,000
-    episodes (the curves have levelled by then: the learned-low network's FR > 1 accuracy rises .003 per 1,000)."""
+    """frames from the untrained network (t = 0) on: frame times evenly spaced in u = log10(1 + t / T0) up to D_SWITCH
+    episodes (D_FRAMES_LOG; ~linear in t below T0, ~log above), then evenly in episodes (D_FRAMES_LIN); each frame the
+    Gaussian-weighted mean, in u, of every checkpoint including the untrained one, SD sd in u (at t >> T0 the same as
+    decades of training episodes), capped at cap episodes late in training, and ramped up from 0 over the first T0
+    episodes so that the first frame is exactly the untrained network. The kernel is one-sided at the last frames, which
+    therefore average roughly the last 2,000 episodes (the curves have levelled by then: the learned-low network's FR >
+    1 accuracy rises .003 per 1,000)."""
     have = {run: [raw for raw in ALL if os.path.exists(h.cache(run, raw))] for run in runs}
     P, U, last = {}, {}, {}
     for run in runs:
@@ -381,17 +376,12 @@ def smooth_frames(runs, sd=O_SMOOTH, cap=O_CAP, prof=None):
 
 
 def movie_overlay(chunk=(.1, 1), path=None, xscale="log", quantile=False):
-    """John 11-11 (night): "can you please send a version with a single panel, red and green together, and no chance
-    curve": movie_dense's two networks in one panel, each solid on its own training range (shaded in its colour) and
-    dashed outside it, without the random control; trails and clock as movie_dense. Then "start from 0 and use a much
-    greater smoothing through episodes": frames and smoothing from smooth_frames (the untrained network first, held for
-    O_START frames). Then "remove the past lines but add a slight fill between the curves, colored by whichever curve is
-    higher at that point. Also please xlim so that there is no empty space on the x-axis": no trails, the gap between
-    the curves filled (alpha FILL_A) in the colour of the higher one, x from the first to the last curve point (10^-3.5
-    to 10^1.9 nats) -> figure_bin/supp gifs/fig_learn_holdout_movie_overlay.gif. John 11-12: "constrain the xlim so that
-    there is an equal amount of red as there is green" (log axis 10^-2.9 to 10^1.9), then "would you be able to show a
-    version with a linear x-axis scaling. Or would the red and green look unbalanced?": xscale "linear" (FR in nats, 0 to
-    79: the learned-low range FR < .1 is .13% of the width while 65% of the probe states lie below 1 nat;
+    """movie_dense's two networks in one panel, each solid on its own training range (shaded in its colour) and dashed
+    outside it, without the random control; trails and clock as movie_dense. Frames and smoothing from smooth_frames (the
+    untrained network first, held for O_START frames). No trails, the gap between the curves filled (alpha FILL_A) in the
+    colour of the higher one, x from the first to the last curve point (10^-3.5 to 10^1.9 nats) -> figure_bin/supp
+    gifs/fig_learn_holdout_movie_overlay.gif. Log axis from 10^-2.9 to 10^1.9 (as much red as green); xscale "linear" (FR
+    in nats, 0 to 79: the learned-low range FR < .1 is .13% of the width while 65% of the probe states lie below 1 nat;
     _overlay_linear.gif) and "pct" (x = the percentile of the probe states by FR_T, linear in the number of states: FR <
     .1 holds 24.1% of the 20,000 states, .1-1 41.4%, > 1 34.5%; _overlay_pct.gif)."""
     apply_fig_style()
@@ -412,8 +402,8 @@ def movie_overlay(chunk=(.1, 1), path=None, xscale="log", quantile=False):
     W, H = left + pw + right, top + ph + bot
     fig = plt.figure(figsize=(W, H))
     ax = fig.add_axes([left / W, 1 - (top + ph) / H, pw / W, ph / H])
-    # x: to the last curve point on the right, and as many decades below the low edge as above the high one (John 11-12:
-    # "constrain the xlim so that there is an equal amount of red as there is green"): 10^-2.9 to 10^1.9 nats
+    # x: to the last curve point on the right, and as many decades below the low edge as above the high one: 10^-2.9 to
+    # 10^1.9 nats
     if xscale == "log":
         half = min(np.log10(np.sqrt(lo * hi) / x[0]), np.log10(x[-1] / np.sqrt(lo * hi)))   # equal red and green,
         xl = np.sqrt(lo * hi) * 10. ** np.array([-half, half])                     # within the data on both sides
@@ -493,10 +483,10 @@ EDGES3 = np.array([0, .1, 1, np.inf])                                           
 
 
 def movie_bins3(chunk=(.1, 1), path=None):
-    """John 11-12: "Can we see a version with 3 bins: low, mid, high?": movie_overlay with accuracy at T averaged over the
-    probe states in three FR_T bins (below .1: 24.1% of the 20,000 states; .1-1: 41.4%; above 1: 34.5%; profiles_raw)
-    instead of the kernel curve, drawn as steps over three equal-width columns (so red and green are balanced): solid
-    over the network's training bin, dashed over the others; each bin's gap filled in the higher network's colour.
+    """movie_overlay with accuracy at T averaged over the probe states in three FR_T bins (below .1: 24.1% of the 20,000
+    states; .1-1: 41.4%; above 1: 34.5%; profiles_raw) instead of the kernel curve, drawn as steps over three equal-width
+    columns (so red and green are balanced): solid over the network's training bin, dashed over the others; each bin's gap
+    filled in the higher network's colour.
     Frames, smoothing through episodes and speed as movie_overlay -> figure_bin/supp gifs/fig_learn_holdout_movie_bins3.gif"""
     apply_fig_style()
     plt.rcParams.update({"mathtext.fontset": "cm"})
@@ -572,29 +562,23 @@ def movie_bins3(chunk=(.1, 1), path=None):
 
 
 def movie_dense(chunk=(.1, 1), path=None):
-    """John 11-11 (noon): "update the holdout gif (now in supgifs folder) to be less smoothened data but smoother
-    animation (more episodes and frames and higher resolution images) ... remove the 'each network learns' comment and
-    put the x-label on both panels (just as 'Factorization Regret') and remove 'same count' from the legend and try to
-    minimize the empty space, i think more can maybe go inside the panels". Every stored checkpoint (ALL: 136 per run,
-    every 25 raw episodes to 500, then every 100); D_FRAMES frames evenly spaced in log training episodes from the first
-    trained checkpoint (20 episodes) to 9,600, each the Gaussian-weighted mean of the checkpoints around it (SD D_SMOOTH
-    decades: a 12% window in training time; at 9,600 episodes it averages ~25 checkpoints, at 100 episodes ~2), after
-    D_START frames of the untrained network; pale trails every D_TRAIL frames; D_DPI dpi. Bins as movie_single (axis
-    10^-3.5 to 10^2.5, centre .32 nats between the chunks). 11-11 (afternoon): from 20 training episodes (no frames of
-    the untrained network: D_START = 0), the curve through FR a kernel mean (profiles_kernel: SD FR_SD decades, points
-    every .05 decade) instead of half-decade bins, D_SMOOTH .08. Since 11-11 15:40 it runs to raw 18,800 (15,040
-    training episodes; the continued runs, train_learn_masks.py cont). The kernel is one-sided at the last frames (no
-    checkpoint after 15,040), so the last frame averages roughly the last 3,000 episodes and slightly understates a
-    curve that is still rising (the learned-low network on high FR: .518 at 15,040, still +.017 per 1,000 episodes).
-    Since 11-11 18:00 (John: "can you please have the gif keep running with the red training episodes? I want to see how
-    far it has gotten"): each network runs to its own last replayed checkpoint; the clock and frames follow the longest
-    (the red, learned-low network, continued to 30,000 episodes); a curve whose network has no later checkpoint holds
-    its last smoothed value, with a "held at ..." note in its panel (the random control: noted in the key). Then (John:
-    "it looks like both stop at the same time? Are you sure the red is levelling off? or is the animation maybe a bit
-    bugged?"): the frames were evenly spaced in log training episodes, so the 8,000 episodes after 15,040 had 14 of 220
-    frames and the green network's last 1,900 only 3. Now log-spaced to 2,000 episodes (D_FRAMES_LOG), then evenly
-    spaced in episodes (D_FRAMES_LIN), with the late smoothing capped near 600 episodes (D_SMOOTH_LIN); the bar shows
-    progress through the animation."""
+    """Every stored checkpoint (ALL: 136 per run, every 25 raw episodes to 500, then every 100); D_FRAMES frames evenly
+    spaced in log training episodes from the first trained checkpoint (20 episodes) to 9,600, each the Gaussian-weighted
+    mean of the checkpoints around it (SD D_SMOOTH decades: a 12% window in training time; at 9,600 episodes it averages
+    ~25 checkpoints, at 100 episodes ~2), after D_START frames of the untrained network; pale trails every D_TRAIL
+    frames; D_DPI dpi. Bins as movie_single (axis 10^-3.5 to 10^2.5, centre .32 nats between the chunks). 11-11
+    (afternoon): from 20 training episodes (no frames of the untrained network: D_START = 0), the curve through FR a
+    kernel mean (profiles_kernel: SD FR_SD decades, points every .05 decade) instead of half-decade bins, D_SMOOTH .08.
+    Since 11-11 it runs to raw 18,800 (15,040 training episodes; the continued runs, train_learn_masks.py cont). The
+    kernel is one-sided at the last frames (no checkpoint after 15,040), so the last frame averages roughly the last
+    3,000 episodes and slightly understates a curve that is still rising (the learned-low network on high FR: .518 at
+    15,040, still +.017 per 1,000 episodes). Since 11-11: each network runs to its own last replayed checkpoint; the
+    clock and frames follow the longest (the red, learned-low network, continued to 30,000 episodes); a curve whose
+    network has no later checkpoint holds its last smoothed value, with a "held at ..." note in its panel (the random
+    control: noted in the key). Then: the frames were evenly spaced in log training episodes, so the 8,000 episodes
+    after 15,040 had 14 of 220 frames and the green network's last 1,900 only 3. Now log-spaced to 2,000 episodes
+    (D_FRAMES_LOG), then evenly spaced in episodes (D_FRAMES_LIN), with the late smoothing capped near 600 episodes
+    (D_SMOOTH_LIN); the bar shows progress through the animation."""
     apply_fig_style()
     plt.rcParams.update({"mathtext.fontset": "cm"})
     from matplotlib.patches import Rectangle

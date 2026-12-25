@@ -837,8 +837,8 @@ ENT_NAMES = {"mean": "entanglement", "max": "max entanglement (the larger of the
 def entanglement(net, kind="mean"):
     """the harvest's entanglement per episode and step (episodes, T): "mean" is the stored rev, the mean over the two
     variables (contexts) of 0.5 Jeffreys(the naive's per-step likelihood, the joint belief's effective update
-    approx_lik) - the Harvester's definition; "max" the larger of the two variables' values (John 10-29), recomputed
-    from ep_naive_px and ep_joint_belief (their mean reproduces rev) and cached in gradflow_ctx/ent_vars_<net>.npz"""
+    approx_lik) - the Harvester's definition; "max" the larger of the two variables' values, recomputed from
+    ep_naive_px and ep_joint_belief (their mean reproduces rev) and cached in gradflow_ctx/ent_vars_<net>.npz"""
     f = np.load(CACHE.format(net))
     if kind == "mean":
         return f["rev"].astype(np.float64)
@@ -1204,7 +1204,7 @@ def plot_schematic():
 if __name__ == "__main__":
     if sys.argv[1:] == ["check"]:
         check()
-    elif sys.argv[1:] == ["ent-max"]:                                               # John 10-29: max entanglement
+    elif sys.argv[1:] == ["ent-max"]:                                               # max entanglement
         for pct in (1, 10):
             plot(pct, ent="max")
     else:

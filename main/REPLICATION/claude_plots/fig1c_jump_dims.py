@@ -1,6 +1,6 @@
-"""Do the Trained RNN's jumps go through extra hidden dimensions? (27 Oct 2026; exploratory, John's 'wormhole'
-hypothesis: a split is a passage through a higher-dimensional space, and the effective dimensionality rises during or
-after the jump) -> main/DATA/experimental/fig1c_compression/figdata/round7_jumps/jump_dims_<cell|dist>.npz
+"""Do the Trained RNN's jumps go through extra hidden dimensions? (the 'wormhole' hypothesis: a split is a passage
+through a higher-dimensional space, and the effective dimensionality rises during or after the jump) ->
+main/DATA/experimental/fig1c_compression/figdata/round7_jumps/jump_dims_<cell|dist>.npz
 
 Data: the trained harvest's first 20,000 episodes (distinct-variable environments), the Trained RNN's beliefs
 (fig1_movie.beliefs_every_step) and its stored hidden output u (hidden_trained_u.npy, float16; its read-out
@@ -24,7 +24,7 @@ Measures per lag, events and controls alike (raw, absolute units):
     PR_u       the same for the states (each centred on its own step's population mean)
 Jump kinds: 'toward' (the distance to the true cell falls by more than 2 cells) and 'away' (it rises by more than 2).
 Run from the repository root (about 2 min):
-    CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=6 /home/johns/anaconda3/envs/eureka/bin/python \\
+    CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=6 python \\
         main/REPLICATION/claude_plots/fig1c_jump_dims.py [cell|dist]"""
 import os
 import sys
@@ -32,7 +32,7 @@ import time
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 SCAN = os.path.join(ROOT, "main", "DATA", "experimental", "fig1c_compression")
 OUT = os.path.join(SCAN, "figdata", "round7_jumps")
