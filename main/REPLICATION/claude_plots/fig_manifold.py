@@ -18,15 +18,17 @@ page?"; "more spacing between the rows, especially to give the (a), (b), (c) etc
 (b) again, as submitted: "I think I like this version the most, although i dont like all of the empty space in between the rows of b, and how
 the trajecotries in a is taking up so much more space then the grid"; "We can have the caption fully start on the next page"; "Maybe we put
 the T = 1, 30 below the grids in panel b?"; "make sure that everything is high quality". Everything is drawn as shapes: the files hold no
-picture, so they are sharp at every zoom. Both pages share frames, colour bar, type and notation; the agents keep the paper's names.
+picture, so they are sharp at every zoom. Both pages share frames, colours, type and notation; the agents keep the paper's names.
 John 12-24: "we have some extra space below to fill, I'd like to avoid having text between the 2 parts of the figure. Maybe we can move panel
 c's Factorization regret Cbar to underneath it? That way we can also make the grids of panel c bigger"; "write "at T = 30" in the title";
 "have the cbar span the full width of the figure, and push the cbar title up into the cbar ticks"; "in panel b, add the T = 1, T = 30 to the
 top row as well"; "move some of the space in between the columns of panel b, into the space in between panel a and panel b"; "Belief
-geometry"; "sets of Z"; "remove the t = 1 and t = 30 from panel a and just write "Time""; "add a bit more space between panels a and b". 12-25: "maybe for the
-hollow scatters we could try a light gray (instead of black) or a version with no marker?": (a)'s zeros are small light grey dots. (c) is as wide as the page, and page 1 is high enough to stand alone on its page: with [!t] LaTeX puts no line of text below a
-figure of 612 to 628 pt (tested; a higher one it moves to the end of the paper, unless the placement is [!tp]: then up to 648 pt, the
-text's height).
+geometry"; "sets of Z"; "remove the t = 1 and t = 30 from panel a and just write "Time""; "add a bit more space between panels a and b".
+12-25: "maybe for the hollow scatters we could try a light gray (instead of black) or a version with no marker?": (a)'s zeros are small light
+grey dots; "panel d does not need its own cbar": (d) has (c)'s colours and no bar. (c) is as wide as the page, and page 1 is high enough to
+stand alone on its page: with [!t] LaTeX puts no line of text below a figure of 612 to 628 pt (tested; a higher one it moves to the end of
+the paper, unless the placement is [!tp]: then up to 648 pt, the text's height). Page 2 stays below 224 pt: in the paper of December 2026, a
+higher one pushes the last lines before Figure 23 onto a page of their own (tested).
 usage: python fig_manifold.py [OUTDIR] [1|2|12: the page(s) to draw]
   -> supp_manifold_light_p1.pdf, supp_manifold_light_p2.pdf (numpy, matplotlib 3.10; about 40 s). OUTDIR: the data's folder if that is this
      script's own, else main/REPLICATION/figure_bin"""
@@ -73,9 +75,10 @@ DROP, ROW = 14.2, 19.                                         # from a panel dow
 TIME = dict(t1="$t = 1$", T30=r"$T\,=30$")                    # (mathtext sets the = against the T without the thin space)
 PALETTE = D["palette"]                                        # the 100 joint realizations' colours (fig1.py's bivariate), 10 r_g + r_c
 LATTICE = dict(color="0.75", lw=.57, ls=(0, (1, 1.6)), dash_capstyle="butt", zorder=0)
+plt.rcdefaults()                                              # (nothing is left to a computer's matplotlibrc)
 plt.rcParams.update({"font.family": "cmr10", "mathtext.fontset": "cm", "axes.unicode_minus": False, "axes.formatter.use_mathtext": True,
                      "pdf.fonttype": 42, "path.simplify": False, "pdf.compression": 9, "axes.linewidth": .6,
-                     "figure.dpi": 200, "text.hinting": "no_hinting"})      # (text is measured with these: not left to matplotlibrc)
+                     "figure.dpi": 200, "text.hinting": "no_hinting"})      # (text is measured with these)
 
 
 class Page:
@@ -134,28 +137,20 @@ def frame(ax, lattice=True, lw=1.05):
 
 
 def colorbar(page, x, y, w, h):
-    """the regret's colour bar as in John's panel: pointed ends, short ticks. Under (c) it lies, its ticks below it; beside (d) it stands, its
-    ticks on the right, its label read downwards. The label stands between the tick labels, as submitted"""
-    flat = w > h
-    cb = page.fig.colorbar(plt.cm.ScalarMappable(NORM, FR_CMAP), cax=page.ax(x, y, w, h), ticks=(1, 10), extend="both", extendfrac=9 / w if flat else .05,
-                           orientation="horizontal" if flat else "vertical")
-    axis = cb.ax.xaxis if flat else cb.ax.yaxis
-    axis.set_major_formatter(mticker.LogFormatterMathtext())
-    axis.set_minor_locator(mticker.FixedLocator([.4, .5, .6, .7, .8, .9, *range(2, 10)]))
-    axis.set_minor_formatter(mticker.NullFormatter())
-    cb.ax.tick_params(which="major", labelsize=FS["key"], length=2.4, width=.55, pad=2.2 if flat else 3.3)
+    """the regret's colour bar as in John's panel: pointed ends, short ticks below it, its label between the tick labels, as submitted"""
+    cb = page.fig.colorbar(plt.cm.ScalarMappable(NORM, FR_CMAP), cax=page.ax(x, y, w, h), ticks=(1, 10), extend="both", extendfrac=9 / w,
+                           orientation="horizontal")
+    cb.ax.xaxis.set_major_formatter(mticker.LogFormatterMathtext())
+    cb.ax.xaxis.set_minor_locator(mticker.FixedLocator([.4, .5, .6, .7, .8, .9, *range(2, 10)]))
+    cb.ax.xaxis.set_minor_formatter(mticker.NullFormatter())
+    cb.ax.tick_params(which="major", labelsize=FS["key"], length=2.4, width=.55, pad=2.2)
     cb.ax.tick_params(which="minor", length=1.5, width=.45)
     cb.outline.set_linewidth(.5)
     cb.solids.remove()                                         # its fill, a picture in matplotlib: 256 shapes instead, each from where its
     v = NORM.vmax                                              # colour begins to the bar's end, under all later ones (no seams)
-    cb.ax.add_collection(PolyCollection([[(u, 0), (v, 0), (v, 1), (u, 1)] if flat else [(0, u), (1, u), (1, v), (0, v)] for u in
-                                         NORM.vmin * (v / NORM.vmin) ** (np.arange(256) / 256)], facecolors=FR_CMAP(np.arange(256)),
-                                        edgecolors="none"), autolim=False)
-    if flat:
-        page.text(x + w / 2, y + h + 11.1, "Factorization Regret", "title")
-        return
-    u = (.05 + float(NORM(10 ** .5))) / 1.1                    # from its bottom, as a part of its height (each pointed end: .05 of the scale)
-    page.text(x + w + 8.6, y + (1 - u) * h, "Factorization Regret", "title", va="center", rotation=270)
+    cb.ax.add_collection(PolyCollection([[(u, 0), (v, 0), (v, 1), (u, 1)] for u in NORM.vmin * (v / NORM.vmin) ** (np.arange(256) / 256)],
+                                        facecolors=FR_CMAP(np.arange(256)), edgecolors="none"), autolim=False)
+    page.text(x + w / 2, y + h + 11.1, "Factorization Regret", "title")
 
 
 def manifold(ax, pos, fr, lw, **k):
@@ -318,14 +313,12 @@ def block(ax, g, s):
 
 
 # ---------------------------------------------------------------- (d), (e)
-def panels_de(page, y, x0=.55, gap=5.5, row=14.2, lw=.00325, alpha=.5, lw_d=.9):
+def panels_de(page, y, x0=.55, cell=82., gap=12., row=14.2, lw=.00325, alpha=.5, lw_d=.9):
     """side by side as in the submitted figure, each 2 x 2 agents. (d): the 50 environments' manifolds overlaid, coloured by the regret (line
-    width / cell, opacity and drawing order as submitted), its colour bar with the label between the tick labels, as submitted; (e): their
-    average, red where environments' manifolds are folded over"""
-    x1, bar, lab, sep = W - .55, 8.5, 30., 22.5               # right edge; the bar's distance from (d), its width with tick labels, the space to (e)
-    cell = (x1 - x0 - 2 * gap - bar - lab - sep) / 4
+    width / cell, opacity and drawing order as submitted) on (c)'s colour scale, without a bar of its own (John 12-25: "panel d does not need
+    its own cbar"); (e): their average, red where environments' manifolds are folded over"""
     wide = 2 * cell + gap
-    xc, xb, xd = x0, x0 + wide + bar, x1 - wide
+    xc, xd = x0, W - x0 - wide
     page.text(xc + wide / 2, y + 7.6, "Manifolds of 50 environments, overlaid", "title")
     page.text(xd + wide / 2, y + 7.6, "Average over the 50 environments", "title")
     y += 24
@@ -345,9 +338,7 @@ def panels_de(page, y, x0=.55, gap=5.5, row=14.2, lw=.00325, alpha=.5, lw_d=.9):
         share, m = (area < 0).mean(0), p.mean(0)
         ax.add_collection(PolyCollection(m[T], facecolors=[(*RED, .85 * v) for v in share], edgecolors="none", zorder=1))
         ax.add_collection(LineCollection(m[ED], colors=col, linewidths=lw_d, capstyle="round", zorder=3))
-    tall = 2 * cell + row
-    colorbar(page, xb, y + 1, 10.2, tall - 2)
-    return y + tall, xc + wide / 2, xd + wide / 2
+    return y + 2 * cell + row, xc + wide / 2, xd + wide / 2
 
 
 def triangles():

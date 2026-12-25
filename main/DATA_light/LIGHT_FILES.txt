@@ -1,4 +1,5 @@
 cache/calibration_ctx3.npz
+cache/fig_learn_grids_paper_values.npz
 cache/matched_params_bounds.npz
 cache/param_control_paper_values.npz
 cache/sanity_default_reps.npz

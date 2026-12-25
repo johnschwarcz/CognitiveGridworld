@@ -8,7 +8,7 @@ whole: rebuild only what one analysis needs.
 | tier | size | where | how to get it |
 |---|---|---|---|
 | code, figures (`main/REPLICATION/figure_bin`, PNG/SVG) | — | git | clone |
-| light: figure-level summary caches | ~190 MB (567 files) | git, `main/DATA_light/` | `python main/data_tools.py light-restore` (enough for some figures only, listed below; most through-training figures also need `analysis/probes.npz` and their per-checkpoint caches from the archive: `plan` / `fetch`) |
+| light: figure-level summary caches | ~190 MB (568 files) | git, `main/DATA_light/` | `python main/data_tools.py light-restore` (enough for some figures only, listed below; most through-training figures also need `analysis/probes.npz` and their per-checkpoint caches from the archive: `plan` / `fetch`) |
 | archive: weights, training-run logs, the probe set (375.9 GB in `main/DATA`), and the costly caches: a selection of both (below) | 81 GB (15,823 files) as uploaded on 2026-11-03 | private Hugging Face dataset `johnschwarcz/cognitive-gridworld-data` | `python main/data_tools.py fetch '<pattern>'` (needs a read token: `export HF_TOKEN=...`; access is by request to the author, John Schwarcz, whose e-mail the paper's arXiv listing links: https://arxiv.org/abs/2603.27134) |
 | caches: everything else in `main/DATA` | 118.5 GB | the costly ones in the archive (`ARCH_CACHES`, below); the rest not stored | fetch the archived ones (`plan` lists them), regenerate the rest (below) |
 
@@ -81,7 +81,7 @@ gives these panels, not the finished page.
 | 14 (30) | `bayes_gen_fr_div_band_e30k` | `claude_plots/bayes_gen_fr_div.py --tag _e30k --band 1 --fr-min .1 --fr-max 10 --pdf` | git, recovered | drawn | |
 | 15 (31) | `fig12_default_rcc_paper_top` | `claude_plots/fig12_default_rcc.py --paper --top-only` | git, recovered | drawn | |
 | 16 (32) | `updated_controller_learning` | `plot_controllers.py` ((a), (b): another random example) | archive (98 MB), git history (note 3) | drawn | layout |
-| 17 (33) | `fig_learn_grids` | `claude_plots/fig_learn_grids.py`, after `claude_plots/td_grids_fwd.py` (`episodes`, `run trained echo`, `extra trained echo`; a GPU) | archive (2 GB) | drawn, note 4 | |
+| 17 (33) | `fig_learn_grids` | `claude_plots/fig_learn_grids.py`; its numbers: `claude_plots/td_grids_fwd.py` (`episodes`, `run trained echo`, `extra trained echo`; a GPU) | git, recovered; to compute the numbers again: archive (2 GB) | drawn, both, note 4 | |
 | 18 (34) | `fig_learn_holdout_heat` | `claude_plots/fig_learn_holdout_heat.py` | git | drawn | |
 | 19 (34) | `learning_dynamics` | `claude_plots/fig_supp_diagnostics_print.py`; its numbers: the same with `--collect`, after `claude_plots/td_tt_griddim.py` (`full 0 1`, then `merge`) for (c); see note 1 | git; to compute the numbers again: archive (15 GB) | drawn, both, note 4 | |
 | 20 (35) | `fig_fr_proxy_big3e_final2` | `claude_plots/fig_fr_proxy.py --paper`; the values of its maps in (b): the same with `--example-maps` | git, recovered; to compute the maps again: archive | drawn | |
@@ -90,8 +90,9 @@ gives these panels, not the finished page.
 | 23 (40) | `fig_fr_theory_all_4x4` | `claude_plots/fr_theory_figure.py 4x4` | git, recovered | drawn | |
 | 24 (46) | `zscale_theory` | `claude_plots/zscale_theory_fig.py --pdf --final-only` | git, recovered | drawn | |
 
-Figures 9, 10, 12, 14, 15, 18, 19, 20, 21, 23 and 24 come out in their camera-ready form (December 2026), equal to the camera-ready PDFs in every
-pixel at 300 dpi with Matplotlib 3.10.0, whatever a computer's `matplotlibrc` says; the submitted versions are in the submission's PDF.
+Figures 9, 10, 12, 14, 15, 17, 18, 19, 20, 21, 23 and 24 come out in their camera-ready form (December 2026), equal to the camera-ready PDFs in
+every pixel at 300 dpi with Matplotlib 3.10.0 and its default settings (on a computer with a `matplotlibrc` of its own, put
+`MATPLOTLIBRC=/dev/null` before the command); the submitted versions are in the submission's PDF.
 
 1. The submission's Figures 12 (b) and 19 (c), (f) show an older regret (symmetric KL, probabilities clipped at 1e-15). The
    camera-ready ones show the paper's, KL(Joint || Naive). As submitted: Figure 12 (b), `supplementary_plotter2.py` of commit
