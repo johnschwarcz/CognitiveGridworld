@@ -23,7 +23,8 @@ John 12-24: "we have some extra space below to fill, I'd like to avoid having te
 c's Factorization regret Cbar to underneath it? That way we can also make the grids of panel c bigger"; "write "at T = 30" in the title";
 "have the cbar span the full width of the figure, and push the cbar title up into the cbar ticks"; "in panel b, add the T = 1, T = 30 to the
 top row as well"; "move some of the space in between the columns of panel b, into the space in between panel a and panel b"; "Belief
-geometry"; "sets of Z"; "remove the t = 1 and t = 30 from panel a and just write "Time""; "add a bit more space between panels a and b". (c) is as wide as the page, and page 1 is high enough to stand alone on its page: with [!t] LaTeX puts no line of text below a
+geometry"; "sets of Z"; "remove the t = 1 and t = 30 from panel a and just write "Time""; "add a bit more space between panels a and b". 12-25: "maybe for the
+hollow scatters we could try a light gray (instead of black) or a version with no marker?": (a)'s zeros are small light grey dots. (c) is as wide as the page, and page 1 is high enough to stand alone on its page: with [!t] LaTeX puts no line of text below a
 figure of 612 to 628 pt (tested; a higher one it moves to the end of the paper, unless the placement is [!tp]: then up to 648 pt, the
 text's height).
 usage: python fig_manifold.py [OUTDIR] [1|2|12: the page(s) to draw]
@@ -185,23 +186,24 @@ def realizations(page, x, y, G, ms=7.4):
     return y
 
 
-def observations(page, k, xm, xs, xe, y, dy, d, ms, mew):
-    """what world k generates: a row per observable (dy apart, the first centred on y), a column per step t = 1 to 30 (xs to xe); its marker at xm"""
+def observations(page, k, xm, xs, xe, y, dy, d, d0, ms):
+    """what world k generates: a row per observable (dy apart, the first centred on y), a column per step t = 1 to 30 (xs to xe); its marker at xm.
+    Black dots: 1, smaller light grey ones: 0"""
     o, on = page.sheet(), D["obs"][list(D["obs_order"]).index(k)]   # the submitted figure's sequences
     X, Y = np.meshgrid(np.linspace(xs, xe, 30), y + np.arange(5) * dy)
-    for sel, c in ((on, "k"), (~on, "w")):
-        o.plot(X[sel], Y[sel], "o", ms=d - mew, mfc=c, mec="k", mew=mew, clip_on=False)
+    for sel, size, c in ((on, d, "k"), (~on, d0, "0.75")):
+        o.plot(X[sel], Y[sel], "o", ms=size, mfc=c, mew=0, clip_on=False)
     o.plot(xm, y + 2 * dy, SHAPES[k], ms=ms * (STAR if k == "star" else 1), mfc="w", mec="k", mew=.8, clip_on=False)
 
 
-def panel_a(page, y, x=13., G=74., dy=2.15, d=1.8, gap=4.6):
+def panel_a(page, y, x=13., G=74., dy=2.15, d=1.8, d0=1.2, gap=4.6):
     """the realizations above the observations, as submitted; the observations as wide as the grid and lower than it. Returns the line of
     "Time" and its centre"""
     line = realizations(page, x, y, G) + 13.2
     page.text(x + G / 2, line, r"Observations $\mathbf{o}_{1\!:\!T}$", "title")
     y = line + 6.6
     for k in ("triangle", "square", "circle", "star"):         # (the caption's order)
-        observations(page, k, 4.8, x + d / 2, x + G - d / 2, y + d / 2, dy, d, 6.6, .36)
+        observations(page, k, 4.8, x + d / 2, x + G - d / 2, y + d / 2, dy, d, d0, 6.6)
         y += 4 * dy + d + gap
     y += 13.2 - gap
     time_arrow(page, x + .5, x + G - 1, y)
