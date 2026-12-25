@@ -1,6 +1,6 @@
-"""Is the divergence between the Trained RNN's and the ESN's marginal beliefs a proxy for Factorization Regret?
-(John 11-18 08:10 ET: "can we check if the divergence between trained and ESN marginal beliefs is a good proxy for
-Factorization Regret? (and show it visually)")
+"""
+Is the divergence between the Trained RNN's and the ESN's marginal beliefs a proxy for Factorization Regret?
+The paper's Figure 20 is paper_figure (--paper).
 
 Data: the fig1c alias scan (main/DATA/experimental/fig1c/scan_*.npz; plot_fig1c_all.py): 40 environments drawn at
 random (seed 42) x 100 states (every joint value) x 50 trajectories, T = 30; e = 2 (an exactly symmetric table) left out
@@ -17,7 +17,7 @@ Rank correlations are taken within one environment, step and variable across its
 Cache: main/DATA/experimental/fr_proxy/fr_proxy.npz (~10 min to build at 8 threads; also holds proxy_f16, the same
 divergence from the stored float16 beliefs with ESN zeros at 2^-25).
 
-RESULT 11-18 (exact replays; the float16 beliefs give the same ranks, r .700, but cap the divergence near 10 nats):
+RESULT (exact replays; the float16 beliefs give the same ranks, r .700, but cap the divergence near 10 nats):
     Within an environment and step (Spearman, mean of 39 environments and both variables): Trained vs ESN .44 (t = 1),
     .75 (t = 5), .73 (t = 10), .70 (t = 20), .69 (t = 30), .70 over all steps; exact Joint vs ESN .72 over steps (no
     better); Trained vs exact Naive .98 (.82 at t = 1): the ESN, not the Trained RNN, limits the proxy.
@@ -25,18 +25,21 @@ RESULT 11-18 (exact replays; the float16 beliefs give the same ranks, r .700, bu
     means r .84. Size: median divergence / FR at T 1.32 (quartiles .68-2.36; per-environment medians .89-2.52); the
     median curve follows equality from ~0.3 to ~30 nats and lies above it below ~0.1 nats (the ESN's own error).
 
---big (fig_fr_proxy_big.png, John 11-18): 400 environments (build_big: 2,450 non-symmetric harvest environments, 400
-drawn with seed 1) x 5,000 x 30 replayed on a GPU. RESULT: within-step r .698 (.41 at t = 1, .74 at t = 5, .69 at T);
-exact Joint vs ESN .712; Trained vs exact Naive .978; state r per environment median .84 (quartiles .75-.89);
-divergence / FR at T median 1.30 (quartiles .68-2.42); panel (b) draws 99.6% of the 60 M steps (both >= 10^-2 nats).
-Panel (a) comes from fig_fr_proxy_training.py's caches (build_big, build_dense: run those first). Fit in (b): log10 D =
-.004 + .807 log10 FR on the drawn steps (>= 10^-3 nats: all but 0.04%), log r .786; it crosses equality at ~1 nat
-(slope < 1: the network divergence overestimates FR below ~0.3 nats, the ESN's own error, as the median showed).
+--big (fig_fr_proxy_big.png): 400 environments (build_big: 2,450 non-symmetric harvest environments, 400 drawn with seed
+1) x 5,000 x 30 replayed on a GPU. RESULT: within-step r .698 (.41 at t = 1, .74 at t = 5, .69 at T); exact Joint vs ESN
+.712; Trained vs exact Naive .978; state r per environment median .84 (quartiles .75-.89); divergence / FR at T median
+1.30 (quartiles .68-2.42); panel (b) draws 99.6% of the 60 M steps (both >= 10^-2 nats). Panel (a) comes from
+fig_fr_proxy_training.py's caches (build_big, build_dense: run those first). Fit in (b): log10 D = .004 + .807 log10 FR on
+the drawn steps (>= 10^-3 nats: all but 0.04%), log r .786; it crosses equality at ~1 nat (slope < 1: the network
+divergence overestimates FR below ~0.3 nats, the ESN's own error, as the median showed).
 
     python fig_fr_proxy.py [--rebuild]
     python fig_fr_proxy.py --big [--rebuild] [--vector]
-    python fig_fr_proxy.py --paper        # the paper's Fig. 20 (paper_figure); without fr_proxy_big.npz it draws from
-                                          # fig_fr_proxy_big3_paper_values.npz (light: data_tools.py light-restore)
+    python fig_fr_proxy.py --paper        # the paper's Figure 20 (paper_figure); without fr_proxy_big.npz it draws from
+                                          # fig_fr_proxy_big3_paper_values.npz and (b)'s maps from
+                                          # fig_fr_proxy_big3_example_maps.npz (light: data_tools.py light-restore)
+    python fig_fr_proxy.py --example-maps # those maps' values again (example_maps; 1 min on a CPU, archive's networks)
+    python fig_fr_proxy.py --paper --earlier   # its look before POLISHED
 """
 import os, sys, argparse
 import numpy as np
@@ -117,7 +120,8 @@ def build():
     np.savez(CACHE, envs=np.array(envs), cell_of=cell_of, **out)
 
 
-# ---- the larger sample (John 11-18: "expand this with more data so we can see it more smoothly") ----------------
+# ---- the larger sample
+# ------------------------------------------------------------------------------------------------
 BIG = os.path.join(ROOT, "main", "DATA", "experimental", "fr_proxy", "fr_proxy_big.npz")
 N_BIG, BIG_SEED, BIG_STREAM0 = 400, 1, 3_000_000
 _GPU_W = {}
@@ -219,9 +223,8 @@ def spearman_within(x, y):
 TRAIN_CACHE = os.path.join(ROOT, "main", "DATA", "experimental", "fr_proxy", "fr_proxy_training_big.npz")
 DENSE_CACHE = os.path.join(ROOT, "main", "DATA", "experimental", "fr_proxy", "fr_proxy_training_dense.npz")
 EXT_CACHE = os.path.join(ROOT, "main", "DATA", "experimental", "fr_proxy", "fr_proxy_training_ext.npz")
-E_MAX = 2000                                                           # panel (a)'s last episode (John 11-18)
-A_XSCALE = "linear"                                                    # panel (a)'s x axis (John 11-18: "look at panel a
-                                                                       # ... with a linear x-axes"; "log" before)
+E_MAX = 2000                                                           # panel (a)'s last episode
+A_XSCALE = "linear"                                                    # panel (a)'s x axis
 EARLY_R = "pearson"                                                    # which correlation panel (a) draws
 
 
@@ -230,10 +233,20 @@ D500_CACHE = os.path.join(ROOT, "main", "DATA", "experimental", "fr_proxy", "fr_
 FULL_CACHE = os.path.join(ROOT, "main", "DATA", "experimental", "fr_proxy", "fr_proxy_training_full.npz")  # > 2,000
 A_TAG = ""                                                             # output-name tag (e.g. "_full" with E_MAX 50,000)
 A_TITLE = "Early learning"                                             # panel (a)'s title
-C_DROP = (2493, 329)                                                   # one-row maps: examples left out (John 11-18)
+C_DROP = (2493, 329)                                                   # one-row maps: examples left out
 A_LEG = {}                                                             # panel (a) legend placement overrides
-A_LEG_TITLE = r"$D_{KL}(B^{\mathrm{Trained}}\,\|\,B^{\mathrm{Echo}})$ correlated with"   # John 11-18: math, one line
-A_LABELS = {EARLY_R: "Factorization Regret", "count": "Observation count"}  # spelled out (John 11-18)
+KL_TEX = r"\mathcal{D}_{\mathrm{KL}}"                                   # the KL symbol as the paper writes it
+A_LEG_TITLE = "$" + KL_TEX + r"(B^{\mathrm{Trained}}\,\|\,B^{\mathrm{Echo}})$ correlated with"   # math, one line
+B_UNIT = ""                                                 # unit on the correspondence panel's axes ("": none)
+B_TICKS = True                                                         # its axes with a labelled tick at each decade
+B_TICK_KEEP = True                                          # ... with its box as big as without them: their room comes from
+                                                            # (c)'s width; False: the box like (c)'s
+B_TICK_FS, B_TICK_LEN, B_TICK_PAD = 5.5, 1.2, .8                       # those tick labels (pt, smaller than the 7 pt elsewhere),
+B_TICK_FMT = "plain"                                                   # tick length and pad; "plain": 0.1, 1, 10; "pow": 10^k
+B_YT = .157                                                            # B_TICK_KEEP: the y tick labels' room (layout in)
+B_XLAB_DROP = .03                                                      # ... and its x label this much lower (layout in), clear
+                                                                       # of its x tick labels
+A_LABELS = {EARLY_R: "Factorization Regret", "count": "Observation count"}  # spelled out
 A_CURVES = (EARLY_R, "count")                                          # (EARLY_R,): without the count curve
 A_YMAX = 1.                                                            # panel (a)'s R^2 axis top
 A_ZERO = False                                                         # prepend episode 0 at R^2 = 0 (_with_zero)
@@ -243,9 +256,9 @@ B_FILL = False                                                         # BOX_ALI
 A_TALL = False                                                         # BOX_ALIGN: (c)'s axis up into the free title line
 A_PA = 1.85                                                            # panel (a)'s width (in)
 A_TOP = .30                                                            # room above the titles (in)
-A_LAST = False                                                         # the R^2 panel last (John 11-18)
+A_LAST = False                                                         # the R^2 panel last
 A_LEG_FS = None                                                        # legend font size (None: FT - 1.5)
-B_SWAP = False                                                         # histogram axes swapped (John 11-18)
+B_SWAP = False                                                         # histogram axes swapped
 B_UNDER = "min"                                                        # empty bins: "min" colour or "black"
 B_DARK = 1.                                                            # brightness of the lowest count (1: plain viridis)
 B_LO = 0.                                                              # viridis from here up (.15 tried: lighter minimum)
@@ -255,13 +268,27 @@ B_LIM = (10 ** -2.25, 10 ** 1.75)                                      # histogr
 B_BPD = 14                                                             # histogram bins per decade (12 before)
 C_SWAP = True                                                          # maps: examples as rows, Bayes | Network columns
 GAP_AB, GAP_BC = None, .58                                             # A_LAST gaps (in) before the maps / the R^2 axis
-BOX_ALIGN = False                                                      # all three boxes share top and bottom (John 11-18)
+BOX_ALIGN = False                                                      # all three boxes share top and bottom
 A_PH, RCL, LH = 1.51, .16, .16                                         # BOX_ALIGN: box height, r_c baseline, title line step
 B_TITLE = "Divergence correspondence"                                  # the histogram's title
 SAVE_TIGHT = False                                                     # crop the empty margins when saving
 PRINT_W = None                                                         # camera-ready: the saved width (in) at print size
 PRINT_PT = dict(tick=7, label=8, title=8.5, legend=7, letter=9)        # ... and the type then, points as printed
-C_TITLE = "Representative contexts"                                    # the maps' title (John 11-18)
+C_TITLE = "Representative examples"                                    # the maps' title
+C_VMIN = None                                                           # the maps' lowest colour, nats (None: the 2nd percentile
+                                                                        # of the maps shown)
+C_SMOOTH = 0.                                               # C_FILL "smooth": the surface blurred further, a Gaussian of this s.d.
+                                                            # in cells (0: exactly through every edge's value)
+C_BOX_STYLE = dict(edgecolor="0.72", linewidth=.6, facecolor="none", linestyle="-", rounding=.05)   # the border's look
+A_PA_PAPER = 1.85                                           # paper_figure: the width of the R^2 panel (in, before the print shrink)
+C_CB_LABEL = "Divergence (nats)"                                       # the maps' colour bar
+C_RC_BOTH = False                                                      # r_c under both rows of maps
+C_RC_MID, C_RC_MV = False, .22                              # r_c between the example rows, not under the maps: the rows that far
+                                                            # apart, the maps down to the x-label line
+C_BOX_RC, C_BOX_RG = False, False                           # the border around the r_c labels under its maps too (the top row's r_c
+                                                            # then as far under its maps as the bottom row's), and around the r_g labels
+C_BOX, C_BOX_PAD, C_BOX_MV = False, .035, .17               # a thin rounded border around each example's pair of maps: its padding,
+                                                            # and the gap between the example rows then (in; MV, .07, otherwise)
 REP_CACHES = [os.path.join(ROOT, "main", "DATA", "experimental", "fr_proxy", f"fr_proxy_training_rep{r}.npz")
               for r in range(1, 9)]                                    # fig_fr_proxy_training.build_replicate(1..8)
 A_RUNS = "mean"                                                        # panel (a): "mean" = the original run and its
@@ -323,36 +350,29 @@ def early_series(final, runs=None):
 
 
 def _with_zero(E, curves):
-    """A_ZERO (John 11-18: "add a point for 0, 0"): episode 0 prepended with R^2 = 0 and no band. At episode 0 the
-    Trained and Echo networks of every run are identical (weights equal, checked in all nine runs), so the divergence is
-    exactly 0 on every trajectory and its correlation undefined: plotted as nothing explained. Linear x only."""
+    """A_ZERO: episode 0 prepended with R^2 = 0 and no band. At episode 0 the Trained and Echo networks of every run are
+    identical (weights equal, checked in all nine runs), so the divergence is exactly 0 on every trajectory and its correlation
+    undefined: plotted as nothing explained. Linear x only."""
     if not A_ZERO or A_XSCALE != "linear" or (len(E) and E[0] == 0):
         return E, curves
     return np.r_[0, E], {k: (np.r_[0., mu], np.r_[0., se]) for k, (mu, se) in curves.items()}
 
 
 def big_figure(vector=False, final=False):
-    """John 11-18 (several rounds), drawn at the paper's width (5.5 in, 7-7.5 pt):
-    (a) "Early learning": the Trained-vs-ESN divergence's Pearson correlation with FR over the first 2,000 training
-        episodes (1,000 before), log scale (fig_fr_proxy_training.build_big / build_dense: the training-dynamics pair replayed on 50
-        environments x 5,000 trajectories; every 5 episodes to 100 from the re-runs <net>_s20261029_ep105, whose
-        weights are bit-identical to the original run's at 0, 25, 50, 75 and 100; every 25 to 500 and every 100 to
-        2,000 from the original run (fr_proxy_training_ext.npz: 1,100-2,000); r within an environment, step and variable, averaged; band = +-1 SEM over
-        environments; within-environment sampling noise is negligible at 5,000 trajectories, and one training run means
-        no seed-to-seed spread); red = with FR, black (John 11-18, "so we can explain the early bump") = the
-        same divergence's Pearson r with the observation count (observations equal to 1 so far), which FR also tracks
-        weakly (fr_count); lines without markers; since (John: "let's see R^2") the curves are R^2 = r^2 per
-        environment, step and variable, averaged (squaring first matters: early correlations change sign between
-        environments and steps, so mean r understates them; e.g. count at 75 episodes: mean r -.02, mean R^2 .49);
-    (b) every trajectory step of the 400-environment sample, both axes from 10^-3 nats (steps below on either axis are
-        not drawn), square, dashed = equality, black = no step (the colour bar's black end); the least-squares line
-        (slope .81 / .71 at T) removed (John: distracting); axes labelled by their KL only;
-    (c) "Context-specific divergences" (John 11-18: no "Example"): two example environments' 100 states, at
-        T with final=True and averaged over all 30 steps otherwise (John: "for the version with all steps please have
-        panel c use all steps as well"); the examples = the 7/8 and 3/8 quantiles of the state correlation (log
-        values) in the same version (at T: .91 and .80, not printed since 11-18), rows r_g (the goal
-        variable's value, upward), columns r_c, Bayes | Network divergence on one colour scale, the maps extended
-        below (b)'s axis so the column has no empty strip."""
+    """three panels at the paper's width (5.5 in, 7-7.5 pt):
+    (a) "Early learning": R^2 = r^2 between the Trained-vs-ESN divergence and FR (red), and between that divergence and the
+        observation count (black: observations equal to 1 so far, which FR also tracks weakly; fr_count), over the first
+        2,000 training episodes (fig_fr_proxy_training.build_big / build_dense: the training-dynamics pair replayed on 50
+        environments x 5,000 trajectories; every 5 episodes to 100 from the re-runs <net>_s20261029_ep105, whose weights are
+        bit-identical to the original run's at 0, 25, 50, 75 and 100; every 25 to 500 and every 100 to 2,000 from the original
+        run). r is taken within an environment, step and variable, squared, then averaged (squaring first matters: early
+        correlations change sign between environments and steps, so mean r understates them); band = +-1 SEM over
+        environments; one training run means no seed-to-seed spread;
+    (b) every trajectory step of the 400-environment sample, both axes from 10^-3 nats (steps below on either axis are not
+        drawn), square, dashed = equality, black = no step (the colour bar's black end); axes labelled by their KL only;
+    (c) "Context-specific divergences": two example environments' 100 states, at T with final=True and averaged over all 30
+        steps otherwise; the examples = the 7/8 and 3/8 quantiles of the state correlation (log values), rows r_g (the goal
+        variable's value, upward), columns r_c, Bayes | Network divergence on one colour scale."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -370,7 +390,7 @@ def big_figure(vector=False, final=False):
     fr, px, cell_of = Z["fr"].mean(-1), Z["proxy"].mean(-1), Z["cell_of"]  # both-variable means (env, traj, T)
     n_env = fr.shape[0]
     x, y = (fr[:, :, -1].ravel(), px[:, :, -1].ravel()) if final else (fr.ravel(), px.ravel())
-    lo, hi = 1e-3, 1e2                                                     # John 11-18: back out to 10^-3
+    lo, hi = 1e-3, 1e2                                                     # from 10^-3
     bins = np.logspace(np.log10(lo), np.log10(hi), int(round(12 * np.log10(hi / lo))) + 1)
     H, _, _ = np.histogram2d(x, y, [bins, bins])
     def state_maps(per_traj):                                              # (env, 2, 100) state means
@@ -378,8 +398,8 @@ def big_figure(vector=False, final=False):
         return S_ / np.bincount(cell_of)
     S_T = state_maps(lambda q, e: q[e, :, -1])
     S = S_T if final else state_maps(lambda q, e: q[e].mean(1))           # at T, or the mean over steps
-    # examples chosen at T in both versions (John 11-18 asked why (c) changed between them: each version had picked
-    # its own environments; within an environment the T and all-step maps agree, log r .99 median over 400)
+    # examples chosen at T in both versions (within an environment the T and all-step maps agree, log r .99 median
+    # over 400)
     r_env = np.array([np.corrcoef(np.log(S_T[e]))[0, 1] for e in range(n_env)])
     ex = [int(np.argsort(r_env)[int(q * (n_env - 1))]) for q in (7 / 8, 3 / 8)]
     E, curves = early_series(final)
@@ -389,7 +409,7 @@ def big_figure(vector=False, final=False):
     slope = np.cov(lx, ly)[0, 1] / lx.var(ddof=1)
     icpt = ly.mean() - slope * lx.mean()
 
-    W = 6.85                                                               # inches (John 11-18: wider, more space)
+    W = 6.85                                                               # inches
     LM, PA, G1, PS, CBG, CB, CBL, G2, MG, MV, BOT, TOP, CBOT = .52, 1.0, .80, 1.40, .05, .07, .40, .48, .05, .08, .55, \
         .32, .38
     top_c = BOT + PS - .115                                                # (c)'s title level with (b)'s one-line title
@@ -429,7 +449,7 @@ def big_figure(vector=False, final=False):
     ab.set(xscale="log", yscale="log", xlim=(lo, hi), ylim=(lo, hi))
     ab.set_xlabel(r"$D_{KL}(B^{\mathrm{Joint}}\,\|\,B^{\mathrm{Naive}})$")
     ab.set_ylabel(r"$D_{KL}(B^{\mathrm{Trained}}\,\|\,B^{\mathrm{ESN}})$")
-    ab.set_title("Divergence correspondence")                             # John 11-18: one line
+    ab.set_title("Divergence correspondence")
     ab.spines[["top", "right"]].set_visible(True)
     xc = xb + PS + CBG
     cax = fig.add_axes([xc / W, BOT / Hh, CB / W, PS / Hh])
@@ -479,11 +499,10 @@ def big_figure(vector=False, final=False):
 
 
 def big_figure2(vector=False, final=False, style=None):
-    """John 11-18 ("I didnt realize they were different environments ... can you please try to fit all 4 environments
-    in?"): the same three panels in two rows at the paper's width (6.85 in, 9 / 8.5 pt): (a) and (b) on top, (c) below
-    with four environments side by side, each a Bayes | Network pair on one shared colour scale: the 7/8 and 3/8
-    quantiles of the state correlation (log values) at T and over all steps (the two each version showed before);
-    maps at T (final=True) or averaged over steps. -> fig_fr_proxy_big2(_T).png"""
+    """the same three panels in two rows at the paper's width (6.85 in, 9 / 8.5 pt): (a) and (b) on top, (c) below with four
+    environments side by side, each a Bayes | Network pair on one shared colour scale: the 7/8 and 3/8 quantiles of the state
+    correlation (log values) at T and over all steps; maps at T (final=True) or averaged over steps.
+    -> fig_fr_proxy_big2(_T).png"""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -596,8 +615,8 @@ def big_figure2(vector=False, final=False, style=None):
 
 
 def _dot_lattice(ax, vals, cm, norm, size_in):
-    """one state map in the lattice-dot style of fig_learn_grids (John 11-18: "maybe we should use one of these styles"):
-    the 100 states (r_g up, r_c across) as dots on the true lattice, joined to their neighbours, coloured by divergence"""
+    """one state map in the lattice-dot style of fig_learn_grids: the 100 states (r_g up, r_c across) as dots on the true
+    lattice, joined to their neighbours, coloured by divergence"""
     from matplotlib.collections import LineCollection
     R_ = 10
     cells = np.array([(c, g) for g in range(R_) for c in range(R_)], float)              # x = r_c, y = r_g
@@ -617,10 +636,10 @@ POS_CACHE = os.path.join(ROOT, "main", "DATA", "experimental", "fr_proxy", "fr_p
 
 
 def example_positions(eps_ex, dev="cuda:0"):
-    """the four example environments' state geometry at T (John 11-18: the warped-grid style of fig_manifold_fr): each
-    state's posterior means (E[r_g], E[r_c]) at T, averaged over its 50 trajectories (the big sample's streams, seed
-    BIG_STREAM0 + episode), for Joint and Naive Bayes (exact) and the Trained RNN and the ESN (replayed) -> cache
-    {observer: (4, 100, 2)} with x = E[r_c], y = E[r_g]"""
+    """the four example environments' state geometry at T (the warped-grid style of fig_manifold_fr): each state's posterior
+    means (E[r_g], E[r_c]) at T, averaged over its 50 trajectories (the big sample's streams, seed BIG_STREAM0 + episode), for
+    Joint and Naive Bayes (exact) and the Trained RNN and the ESN (replayed) -> cache {observer: (4, 100, 2)} with
+    x = E[r_c], y = E[r_g]"""
     if os.path.exists(POS_CACHE):
         Z_ = np.load(POS_CACHE)
         if list(Z_["eps"]) == list(eps_ex):
@@ -668,8 +687,7 @@ def _warped_grid(ax, pos, vals, cm, norm, size_in):
 
 
 def _edge_grid(ax, vals, cm, norm, size_in):
-    """one state map as the edge grid of fig_manifold_fr on the TRUE lattice (John 11-18: "the grid visual of the edges
-    but not the warping, it's ambiguous which agent is being shown"): each lattice edge coloured by the mean of its two
+    """one state map as the edge grid of fig_manifold_fr on the TRUE lattice: each lattice edge coloured by the mean of its two
     states' divergence"""
     from matplotlib.collections import LineCollection
     R_ = 10
@@ -677,7 +695,7 @@ def _edge_grid(ax, vals, cm, norm, size_in):
     idx = {(g, c): g * R_ + c for g in range(R_) for c in range(R_)}
     edges = np.array([(k, idx[(g + dg, c + dc)]) for (g, c), k in idx.items() for dg, dc in ((1, 0), (0, 1))
                       if (g + dg, c + dc) in idx])
-    lc = LineCollection(cells[edges], cmap=cm, norm=norm, linewidths=max(1., 3.2 * size_in), capstyle="round", zorder=3)   # thick (John 11-18)
+    lc = LineCollection(cells[edges], cmap=cm, norm=norm, linewidths=max(1., 3.2 * size_in), capstyle="round", zorder=3)   # thick
     lc.set_array((vals[edges[:, 0]] + vals[edges[:, 1]]) / 2)
     ax.add_collection(lc)
     ax.set_xlim(-.6, R_ - .4), ax.set_ylim(-.6, R_ - .4), ax.set_aspect("equal")
@@ -687,36 +705,143 @@ def _edge_grid(ax, vals, cm, norm, size_in):
 
 
 STYLE_C = "edges"                                                       # panel (c): "dots" or "warped"
+C_FILL = None                                               # the maps without the lattice's holes: "holes": each square
+                                                            # between four states filled with the mean of its four edges,
+                                                            # under the edges; "cells": each state a square tile, no edges
+                                                            # (from the stored edge levels, a state's level fitted by
+                                                            # least squares: an edge's level = the mean of its two
+                                                            # states'); "smooth": one smooth surface through every edge's
+                                                            # value at its midpoint (a thin-plate spline, exact there), no
+                                                            # edges
+
+
+def _lattice_edges(R_=10):
+    """_edge_grid's edges, in its order: (state, state) pairs, a state = g * R_ + c"""
+    idx = {(g, c): g * R_ + c for g in range(R_) for c in range(R_)}
+    return np.array([(k, idx[(g + dg, c + dc)]) for (g, c), k in idx.items() for dg, dc in ((1, 0), (0, 1))
+                     if (g + dg, c + dc) in idx])
+
+
+def _fill_grid(ax, mode, cm, norm, edge_vals=None, state_vals=None, R_=10):
+    """C_FILL for one map: "holes" (the (R_-1)^2 squares between states, each the mean of its four edges' values,
+    drawn under the edges) or "cells" (the R_^2 states as touching tiles; with only edge values, each state's value
+    fitted to them by least squares, an edge = the mean of its two states). edge_vals: the edges' values (in norm's
+    units: the stored FR_CMAP levels with Normalize(0, 255), or nats); state_vals: the states' (nats), when known"""
+    E = _lattice_edges(R_)
+    if state_vals is not None and edge_vals is None:
+        edge_vals = (state_vals[E[:, 0]] + state_vals[E[:, 1]]) / 2
+    if mode == "smooth":                                                   # through the edges' midpoints
+        from scipy.interpolate import RBFInterpolator
+        cells = np.array([(c, g) for g in range(R_) for c in range(R_)], float)   # x = r_c, y = r_g
+        mid = (cells[E[:, 0]] + cells[E[:, 1]]) / 2
+        logv = state_vals is not None                                      # nats on a log scale: interpolate logs
+        v = np.log(np.asarray(edge_vals, float)) if logv else np.asarray(edge_vals, float)
+        f = RBFInterpolator(mid, v, kernel="thin_plate_spline")
+        n = 24 * R_ + 1                                                    # samples over the square, clamped to the
+        g_ = np.linspace(-.5, R_ - .5, n)                                  # lattice outside it (the outer half cell
+        X, Y = np.meshgrid(np.clip(g_, 0, R_ - 1), np.clip(g_, 0, R_ - 1))   # repeats its border)
+        Z = f(np.c_[X.ravel(), Y.ravel()]).reshape(n, n)
+        if C_SMOOTH > 0:                                                   # smoother still (in the colour scale's units)
+            from scipy.ndimage import gaussian_filter
+            Z = gaussian_filter(Z, C_SMOOTH * (n - 1) / R_, mode="nearest")
+        Z = np.exp(Z) if logv else np.clip(Z, norm.vmin, norm.vmax)
+        for c_ in list(ax.collections):                                    # the surface only, no edges
+            c_.remove()
+        ax.imshow(Z, extent=(-.5, R_ - .5, -.5, R_ - .5), origin="lower", cmap=cm, norm=norm, interpolation="bilinear",
+                  zorder=2)
+        ax.set_xlim(-.5, R_ - .5), ax.set_ylim(-.5, R_ - .5)
+        return Z
+    if mode == "holes":
+        pos = {tuple(sorted(e)): k for k, e in enumerate(E.tolist())}
+        H = np.empty((R_ - 1, R_ - 1))
+        for g in range(R_ - 1):
+            for c in range(R_ - 1):
+                s0, s1, s2, s3 = g * R_ + c, g * R_ + c + 1, (g + 1) * R_ + c, (g + 1) * R_ + c + 1
+                H[g, c] = np.mean([edge_vals[pos[tuple(sorted(p))]] for p in ((s0, s1), (s2, s3), (s0, s2), (s1, s3))])
+        ax.pcolormesh(np.arange(R_), np.arange(R_), H, cmap=cm, norm=norm, edgecolors="face", linewidth=.3, zorder=2)
+        for c_ in ax.collections:                                          # square line ends: straight outer
+            if hasattr(c_, "set_capstyle") and c_.__class__.__name__ == "LineCollection":   # border, no
+                c_.set_capstyle("projecting")                              # scallops
+        return H
+    if state_vals is None:                                                 # states from the edges: A s = edges
+        A = np.zeros((len(E), R_ * R_))
+        A[np.arange(len(E)), E[:, 0]] = .5
+        A[np.arange(len(E)), E[:, 1]] = .5
+        state_vals, *_ = np.linalg.lstsq(A, np.asarray(edge_vals, float), rcond=None)
+        res = A @ state_vals - edge_vals
+        print(f"   cells from edges: residual rms {np.sqrt(np.mean(res ** 2)):.2f}, max {np.abs(res).max():.2f} "
+              f"(edge units)")
+        state_vals = np.clip(state_vals, norm.vmin, norm.vmax)
+    for c_ in list(ax.collections):                                        # the tiles only, no edges
+        c_.remove()
+    ax.pcolormesh(np.arange(R_ + 1) - .5, np.arange(R_ + 1) - .5, np.asarray(state_vals).reshape(R_, R_), cmap=cm,
+                  norm=norm, edgecolors="face", linewidth=.3, zorder=2)
+    ax.set_xlim(-.5, R_ - .5), ax.set_ylim(-.5, R_ - .5)
+    return state_vals
 
 
 def _example_cmap(S_ex):
-    """the paper's FR colour map (plotting_helpers.FR_CMAP: grey, peach, red, dark red) on a log scale from the 2nd to
-    the 98th percentile of the maps shown, the rest in the end triangles (John 11-18: "use this color map")"""
+    """the paper's FR colour map (plotting_helpers.FR_CMAP: grey, peach, red, dark red) on a log scale from the 2nd (C_VMIN, if
+    set) to the 98th percentile of the maps shown, the rest in the end triangles"""
     from matplotlib.colors import LogNorm
     from plotting_helpers import FR_CMAP
     cm = FR_CMAP.copy()
     cm.set_under(FR_CMAP(0.)); cm.set_over(FR_CMAP(1.))
     lo_, hi_ = np.percentile(S_ex, [2, 98])
-    return cm, LogNorm(lo_, hi_)
+    return cm, LogNorm(C_VMIN or lo_, hi_)
 
 
 PAPER_VALUES = os.path.join(ROOT, "main", "DATA", "experimental", "fr_proxy", "fig_fr_proxy_big3_paper_values.npz")
+EXAMPLE_MAPS = os.path.join(os.path.dirname(PAPER_VALUES), "fig_fr_proxy_big3_example_maps.npz")
+
+
+def _example_map(EP, threads=2):
+    """environment EP's two maps in nats, FR and the network divergence -> (2, 100): build_big's trajectories (100 states x 50,
+    seed BIG_STREAM0 + EP), both networks replayed on the CPU; means of the two variables, the 30 steps and the 50 trajectories"""
+    import plot_fig1c_all as F
+    rec = F.record()                                                       # (the table comes back from the harvest's seeds)
+    L, g = F.env_side([EP, EP], F._gridworld(2))["ep_joint_likelihood"][0], int(rec["ep_goal_ind"][EP])
+    gi, (obs, cell_of) = [g, 1 - g], F.cell_streams(L, g, F.SCAN_CELLS, F.SCAN_M, BIG_STREAM0 + EP)
+    Z = np.repeat(np.asarray(rec["ep_active_Z"][EP:EP + 1]), len(obs), 0)
+    lT, lE = (replay_log(F, k, obs, Z, threads=threads)[:, :, gi] for k in ("trained", "echo"))
+    return np.array([np.bincount(cell_of, q.mean((1, 2)), 100) / np.bincount(cell_of)
+                     for q in (F.fr_streams(obs, L)[..., gi], _kl(np.exp(lT), lE))])
+
+
+def example_maps():
+    """panel (b)'s maps in nats -> EXAMPLE_MAPS, without BIG: _example_map of the paper figure's two environments, at the same time.
+    Checked against the submitted figure: every edge must fall on the colour level that PAPER_VALUES holds for it"""
+    from concurrent.futures import ProcessPoolExecutor
+    from multiprocessing import get_context
+    V, E = np.load(PAPER_VALUES), _lattice_edges()
+    with ProcessPoolExecutor(2, mp_context=get_context("spawn")) as pool:
+        S = np.array(list(pool.map(_example_map, V["eps"].tolist())))      # (environment, Bayes / Network, state)
+    lo, hi = np.log(np.percentile(S, [2, 98]))
+    level = np.clip(256 * (np.log((S[..., E[:, 0]] + S[..., E[:, 1]]) / 2) - lo) / (hi - lo), 0, 255).astype(int)
+    off = np.abs(level - V["edge_level"])
+    print(f"example maps: {(off == 0).sum()} of {off.size} edges on the submitted figure's colour level, largest distance {off.max()}")
+    assert off.max() <= 1
+    np.savez_compressed(EXAMPLE_MAPS, nats=S, eps=V["eps"], provenance="fig_fr_proxy.py --example-maps (2026-12-23). nats (environment "
+                        "eps, Bayes | Network, state r_g * 10 + r_c): " + " ".join(_example_map.__doc__.split()))
 
 
 def _paper_values(final):
-    """_big3_inputs without BIG: PAPER_VALUES, the values paper_figure plots, read back from the paper's vector figure on
-    12-17 (BIG and the training caches were on a desktop that is no longer available; the file's "provenance" says what
-    each field is). The histogram as colour levels (Normalize(0, max) puts level k back on viridis level k), the maps'
-    edges as FR_CMAP levels (big_figure3 colours them directly; S_ex then only sets the tickless colour bar), the
-    curves with their SEM bands. paper_figure's settings only."""
+    """_big3_inputs without BIG: PAPER_VALUES, the values paper_figure plots, read back from the paper's vector figure (the
+    file's "provenance" says what each field is). The histogram as colour levels (Normalize(0, max) puts level k back on
+    viridis level k), the maps' edges as FR_CMAP levels (big_figure3 colours them directly; S_ex then only sets the tickless
+    colour bar), the curves with their SEM bands. paper_figure's settings only. With C_VMIN, the maps' own values (EXAMPLE_MAPS)"""
     V = np.load(PAPER_VALUES)
     lo, hi = B_LIM
     bins = np.logspace(np.log10(lo), np.log10(hi), int(round(B_BPD * np.log10(hi / lo))) + 1)
     if final or B_NORM != "linear" or E_MAX != V["E"][-1] or not np.allclose(bins, V["bins"]):
         raise FileNotFoundError(f"{BIG} is missing, and {PAPER_VALUES} holds paper_figure's values only")
-    return dict(H=2. * V["hist_level"] + 1, bins=bins, S_ex=np.tile(np.logspace(-1, 1, 100), (2, 2, 1)),
-                eps=[int(e) for e in V["eps"]], E=V["E"], edge_levels=V["edge_level"],
-                curves={EARLY_R: (V["r2_fr"], V["r2_fr_sem"]), "count": (V["r2_count"], V["r2_count_sem"])})
+    D = dict(H=2. * V["hist_level"] + 1, bins=bins, S_ex=np.tile(np.logspace(-1, 1, 100), (2, 2, 1)),
+             eps=[int(e) for e in V["eps"]], E=V["E"], edge_levels=V["edge_level"],
+             curves={EARLY_R: (V["r2_fr"], V["r2_fr_sem"]), "count": (V["r2_count"], V["r2_count_sem"])})
+    if C_VMIN is not None:                                  # (the stored levels belong to the scale without C_VMIN)
+        D["S_ex"] = np.load(EXAMPLE_MAPS)["nats"]
+        del D["edge_levels"]
+    return D
 
 
 def _big3_inputs(final):
@@ -749,38 +874,40 @@ def _big3_inputs(final):
     return dict(H=H, bins=bins, S_ex=S[ex], eps=[int(Z["eps"][e]) for e in ex], E=E, curves=curves)
 
 
+def vector_bar(cb):
+    """a colour bar's fill as shapes: one per colour, each from where its colour begins to the bar's end, under all later ones,
+    so that no viewer shows seams and it stays sharp at every zoom (matplotlib draws it as a picture)"""
+    from matplotlib.collections import PolyCollection
+    m = cb.solids
+    m.update_scalarmappable()
+    q, c = np.asarray(m.get_coordinates()), m.get_facecolor()              # the slices' corners (n + 1, 2, 2), their colours
+    m.remove()
+    cb.ax.add_collection(PolyCollection([(a[0], a[1], q[-1, 1], q[-1, 0]) for a in q[:-1]], facecolors=c, edgecolors="none"), autolim=False)
+
+
+def vector_cells(ax, xb, yb, C, cmap, norm):
+    """a heat map (C[row, column] between the edges yb, xb) as shapes: a rectangle per cell, each reaching a little (.3 of a cell) under its
+    right and upper neighbours (no seams)"""
+    from matplotlib.collections import PolyCollection
+    ny, nx = C.shape
+    (x0, x1), (y0, y1) = ((b[:-1], np.append(b[1:-1] + .3 * np.diff(b)[1:], b[-1])) for b in (np.asarray(xb), np.asarray(yb)))
+    ax.add_collection(PolyCollection([[(x0[i], y0[j]), (x1[i], y0[j]), (x1[i], y1[j]), (x0[i], y1[j])] for j in range(ny) for i in range(nx)],
+                                     facecolors=cmap(norm(C)).reshape(-1, 4), edgecolors="none", zorder=0), autolim=False)
+
+
 def big_figure3(vector=False, final=False, style=None):
-    """John 11-18 ("see if we can fit them back into the top row if we put Bayes and Network as different sub-rows
-    instead of sub-columns"): one row, (a) | (b) | (c) with the four environments as columns and Bayes / Network as
-    sub-rows, the FR colour map; 7.25 in wide, 9.5 / 9 pt. John 11-18 (his pick of the layouts): (a) wider for the
-    legend title "Network Divergence / corresponds with"; (b) smaller (1.05 in), no equality line; the room goes to (c)
-    (maps 0.60 in) and the figure is shorter (less empty space around (c)). John 11-18, next round: (a) thin again
-    (R^2 axis to 1 so the two-line legend sits above the curves), (b) back to 1.25 in, the first example (environment
-    2493) dropped for more space between the panels and larger maps (three columns), colour bars without tick marks,
-    "Counts" for "Bin count". Then: legend title "Network divergence / correlation with"; tops and bottoms aligned:
-    (b)'s side = the two map rows of (c), (a) as tall, the three titles on one baseline, (a) and (b)'s x labels on one
-    line. Then (John: "make the grids larger so they fill this empty space ... wider if needed"): (c)'s maps reach down
-    to the x-label line (its r_c labels on (a) and (b)'s x-label baseline), the figure as wide as that needs; colour
-    bars without tick labels (the room goes to the gaps between the panels); (b) without ticks or tick labels, then
-    larger (its top on the common line, its bottom down to its x label). A_LEG overrides panel (a)'s legend placement
-    (the full-training versions). Then (John): (a) as wide as (b), then wider still (1.85 in, gaps narrowed), legend
-    "Network divergence correlated with" / "Factorization Regret" / "Observation count"; A_CURVES = (EARLY_R,) drops
-    the count curve. B^ESN -> B^Echo (John 11-18). A_PA sets (a)'s width; A_LEG_TITLE = None: no legend (the FR-only
-    version names the two divergences in its title, R^2(., .)); A_TOP: room above the titles (two-line title).
-    A_LAST (John 11-18): the R^2 panel moved to the end; the letters follow the order on the page. Then: maps titled
-    C_TITLE ("Representative contexts"); B_SWAP: the histogram's axes swapped (x = network divergence); A_LEG_FS: the
-    legend's font size (FS = the figure's labels, so its math matches the axis labels). B_UNDER = "min" (John 11-18):
-    empty bins in the colour of the lowest count (no black, no colour-bar extension); "black": the earlier look.
-    B_DARK: the lowest counts darkened (viridis scaled to B_DARK of its brightness at the bottom, back to normal by 15%
-    of the range; John: "have the minimum count be a darker"); then the opposite (John: "less dark"): B_LO, viridis
-    from B_LO up (its darkest end cut). C_SWAP (John: "swap rows and columns again"): the examples as rows, Bayes |
-    Network as columns labelled above the maps (the maps shrink to make room; the labels' tops on the common line).
-    B_VMIN (John: "the 0 data region not noticeably different from the low count region"): the colour scale starts at
-    B_VMIN counts; empty bins and bins below it share its lowest colour. B_NORM "linear" (John: "this is nicer ...
-    normalize and rename Counts to Density"): the colour = the density of trajectory steps per log10-nat^2 (counts /
-    (all steps x bin area); a linear scale from 0), axes B_LIM (10^-2.25 to 10^1.75: the bins above 1% of the peak span
-    10^-2.3 to 10^1.8), B_BPD bins per decade.
-    -> fig_fr_proxy_big3(_T).png"""
+    """one row, (a) | (b) | (c), the example environments' maps with Bayes / Network as sub-rows, or, with C_SWAP, the examples
+    as rows and Bayes | Network as columns labelled above the maps. Its options (module constants; paper_figure sets the
+    paper's):
+    A_LEG, A_LEG_TITLE, A_LEG_FS: panel (a)'s legend, its title (None: no legend) and size; A_CURVES: the curves drawn;
+    A_PA: (a)'s width; A_TOP: room above the titles; A_LAST: the R^2 panel at the end (the letters follow the order on the page).
+    B_SWAP: the histogram's axes swapped (x = network divergence); B_UNDER: empty bins in the colour of the lowest count
+    ("min") or "black"; B_DARK / B_LO: the lowest counts darkened / viridis from B_LO up; B_VMIN: the colour scale starts at
+    B_VMIN counts, empty bins and bins below it share its lowest colour; B_NORM "linear": the colour = the density of trajectory
+    steps per log10-nat^2 (counts / (all steps x bin area); a linear scale from 0), axes B_LIM, B_BPD bins per decade.
+    C_TITLE: the maps' title; C_DROP: examples left out.
+    (b)'s side = the two map rows of (c), (a) as tall, the three titles on one baseline, (a) and (b)'s x labels on one line; the
+    figure is as wide as the maps need. -> fig_fr_proxy_big3(_T).png"""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -805,25 +932,33 @@ def big_figure3(vector=False, final=False, style=None):
                                                                       A_TOP, .09, .37, .14, .22)
     BOT += .06 if PRINT_W else 0.                                          # camera-ready: room for the 9 pt letters
     PS = A_PH if BOX_ALIGN else 1.36                                       # (a)'s height; tops of (a), (b), (c) at BOT + PS
-    PB = PS if BOX_ALIGN and not B_FILL else PS + XL - XB                  # (b): no tick labels, so it reaches its x label
+    B_SMALL = B_TICKS and not B_TICK_KEEP                                  # the box like (c)'s
+    PB = PS if (BOX_ALIGN and not B_FILL) or B_SMALL else PS + XL - XB     # (b): no tick labels, so it reaches its x label
+    PB_IN = XL - XB if B_SMALL and BOX_ALIGN and B_FILL else 0.           # B_SMALL: its box like (c)'s, the same right edge
+    if B_TICKS and B_TICK_KEEP:                                            # the box as before; the tick labels' room from (c)
+        PB_IN, PA = B_YT, PA - B_YT
     yb0 = BOT + PS - PB
     nC = len(eps_ex)
     ncol, nrow = (2, nC) if C_SWAP else (nC, 2)                            # C_SWAP: examples as rows
     CL = .17 if C_SWAP and not BOX_ALIGN else 0.                           # room for the Bayes | Network labels
     G2 = .34 if C_SWAP else G2                                             # no rotated row labels then
+    MV = C_RC_MV if (C_RC_MID or C_RC_BOTH) else (C_BOX_MV if C_BOX else MV)   # C_BOX: room between the examples' borders (and r_c)
+    CBG_M = CBG + (C_BOX_PAD if C_BOX else 0.)                             # the maps' colour bar, clear of a border
     MS = (PS - CL + (0. if BOX_ALIGN and not B_FILL else XL - (RCL if BOX_ALIGN else RC)) - (nrow - 1) * MV) / nrow
+    if C_RC_MID and not C_RC_BOTH and BOX_ALIGN and B_FILL:                # the maps down to the x-label line (their border
+        MS = (PS - CL + XL - (C_BOX_PAD if C_BOX else 0.) - (nrow - 1) * MV) / nrow   # just above it)
                                                                            # BOX_ALIGN: the maps span the boxes' height;
                                                                            # B_FILL: down to the shared x-label line
     Hh = BOT + PS + TOP
     if A_LAST:                                                             # histogram | maps | R^2 curves
-        xb = .42                                                           # room for (b)'s y label
+        xb = .42 + PB_IN                                                   # room for (b)'s y label (and tick labels)
         xc = xb + PB + CBG
-        xm = xc + CB + CBL + (G2 if GAP_AB is None else GAP_AB)            # GAP_AB / GAP_BC: John 11-18, tighter gaps
-        xa = xm + ncol * MS + (ncol - 1) * MG + CBG + CB + .22 + GAP_BC    # the Nats label, then (a)'s y axis
+        xm = xc + CB + CBL + (G2 if GAP_AB is None else GAP_AB)            # GAP_AB / GAP_BC: tighter gaps
+        xa = xm + ncol * MS + (ncol - 1) * MG + CBG_M + CB + .22 + GAP_BC  # the Nats label, then (a)'s y axis
         W = xa + PA + .22                                                  # (a)'s last tick label
     else:
         fixed = LM + PA + G1 + CBG + CB + CBL + G2 + (ncol - 1) * MG + CBG + CB + .22
-        W = fixed + PB + ncol * MS                                         # John 11-18: wider if needed
+        W = fixed + PB + ncol * MS                                         # wider if needed
         xa = LM
         xb = LM + PA + G1
         xc = xb + PB + CBG
@@ -866,29 +1001,40 @@ def big_figure3(vector=False, final=False, style=None):
     cmap.set_under(cmap(0) if B_UNDER == "min" else "k")
     Hb = H if B_SWAP else H.T                                              # H[FR bin, network bin]
     from matplotlib.colors import Normalize
-    nrm = LogNorm(B_VMIN, H.max()) if B_NORM == "log" else Normalize(0, H.max())   # B_NORM "linear": John's comparison
-    pm = ab.pcolormesh(bins, bins, np.where(Hb > 0, Hb, B_VMIN / 2) if B_NORM == "log" else Hb, cmap=cmap, norm=nrm,
-                       rasterized=True)
+    nrm = LogNorm(B_VMIN, H.max()) if B_NORM == "log" else Normalize(0, H.max())
+    pm = plt.cm.ScalarMappable(norm=nrm, cmap=cmap)
+    vector_cells(ab, bins, bins, np.where(Hb > 0, Hb, B_VMIN / 2) if B_NORM == "log" else Hb, cmap, nrm)
     ab.set(xscale="log", yscale="log", xlim=(lo, hi), ylim=(lo, hi))
-    ab.tick_params(which="both", left=False, bottom=False, labelleft=False, labelbottom=False)  # John 11-18
-    lab_fr, lab_net = (r"$D_{KL}(B^{\mathrm{Joint}}\,\|\,B^{\mathrm{Naive}})$",
-                       r"$D_{KL}(B^{\mathrm{Trained}}\,\|\,B^{\mathrm{Echo}})$")
+    if B_TICKS:                                                            # a labelled tick at each decade, no minor ticks
+        for ax_ in (ab.xaxis, ab.yaxis):
+            ax_.set_major_locator(mt.LogLocator(base=10, numticks=12))
+            ax_.set_minor_locator(mt.NullLocator())
+            if B_TICK_FMT == "plain":
+                ax_.set_major_formatter(mt.FuncFormatter(lambda v, _: f"{v:g}"))
+        if B_TICK_KEEP:
+            ab.tick_params(which="major", labelsize=B_TICK_FS, length=B_TICK_LEN, pad=B_TICK_PAD)
+    else:
+        ab.tick_params(which="both", left=False, bottom=False, labelleft=False, labelbottom=False)
+    lab_fr, lab_net = ("$" + KL_TEX + r"(B^{\mathrm{Joint}}\,\|\,B^{\mathrm{Naive}})$" + B_UNIT,
+                       "$" + KL_TEX + r"(B^{\mathrm{Trained}}\,\|\,B^{\mathrm{Echo}})$" + B_UNIT)
     ab.set_xlabel(lab_net if B_SWAP else lab_fr)
     ab.set_ylabel(lab_fr if B_SWAP else lab_net)
     ab.spines[["top", "right"]].set_visible(True)
-    for ax_, y_ in ((aa, -XL / PSa), (ab, -XB / PB if BOX_ALIGN else (BOT - XL - yb0) / PB)):   # x-label baselines
+    for ax_, y_ in ((aa, -XL / PSa), (ab, (BOT - XL - yb0) / PB if B_SMALL or not BOX_ALIGN
+                                      else -(XB + (B_XLAB_DROP if B_TICKS and B_TICK_KEEP else 0.)) / PB)):   # x-label baselines
         ax_.xaxis.set_label_coords(.5, y_)
         ax_.xaxis.label.set_va("baseline")
     cax = fig.add_axes([xc / W, yb0 / Hh, CB / W, PB / Hh])
     cb = fig.colorbar(pm, cax=cax, extend="neither" if B_UNDER == "min" else "min", extendfrac=.05)
+    vector_bar(cb)
     cb.set_label("Density" if B_NORM == "linear" else "Counts", labelpad=2)
-    cb.set_ticks([])                                                       # John 11-18: no tick labels
+    cb.set_ticks([])                                                       # no tick labels
     cb.minorticks_off()
-    cb.ax.tick_params(labelsize=FT, length=0)                              # John 11-18: no tick marks
+    cb.ax.tick_params(labelsize=FT, length=0)                              # no tick marks
     cb.outline.set_linewidth(.5)
     cm, norm = _example_cmap(S_ex)
     top_c = BOT + PS - CL                                                  # the maps' top
-    map_axes = []
+    map_axes, rc_texts, rg_labels = [], {}, {}
     for i in range(nC):
         for j in range(2):                                                 # j: Bayes, Network
             col, row = (j, i) if C_SWAP else (i, j)
@@ -902,13 +1048,25 @@ def big_figure3(vector=False, final=False, style=None):
                 if "edge_levels" in D:                                     # _paper_values: the edges' stored levels
                     a.collections[-1].set_norm(Normalize(0, 255))          # (level k -> FR_CMAP level k)
                     a.collections[-1].set_array(D["edge_levels"][i, j].astype(float))
+                if C_FILL:                                                 # without the lattice's holes
+                    if "edge_levels" in D:
+                        _fill_grid(a, C_FILL, cm, Normalize(0, 255), edge_vals=D["edge_levels"][i, j].astype(float))
+                    else:
+                        _fill_grid(a, C_FILL, cm, norm, state_vals=S_ex[i, j])
             else:
                 _dot_lattice(a, S_ex[i, j], cm, norm, MS)
-            if row == nrow - 1:                                            # on (a) and (b)'s x-label baseline
-                fig.text((x0 + MS / 2) / W, (BOT - (RCL if BOX_ALIGN and not B_FILL else XL)) / Hh, "$r_c$", ha="center",
-                         va="baseline", fontsize=FS)
+            if C_BOX_RC and C_RC_BOTH and C_SWAP and row < nrow - 1:          # under its maps as far as the bottom row's
+                rc_off = (top_c - nrow * MS - (nrow - 1) * MV) - (BOT - (RCL if BOX_ALIGN and not B_FILL else XL))
+                rc_texts.setdefault(row, []).append(fig.text((x0 + MS / 2) / W, (y0 - rc_off) / Hh, "$r_c$", ha="center", va="baseline",
+                                                             fontsize=FS))
+            elif (C_RC_MID or C_RC_BOTH) and C_SWAP and row == 0 and nrow > 1:   # r_c between the rows
+                fig.text((x0 + MS / 2) / W, (y0 - MV / 2) / Hh, "$r_c$", ha="center", va="center", fontsize=FS)
+            if row == nrow - 1 and (C_RC_BOTH or not C_RC_MID):            # on (a) and (b)'s x-label baseline
+                rc_texts.setdefault(row, []).append(fig.text((x0 + MS / 2) / W, (BOT - (RCL if BOX_ALIGN and not B_FILL else XL)) / Hh,
+                                                             "$r_c$", ha="center", va="baseline", fontsize=FS))
             if col == 0:
-                a.set_ylabel("$r_g$", labelpad=2, rotation=0, va="center", ha="right")
+                a.set_ylabel("$r_g$", labelpad=2 + (C_BOX_PAD * 72 + 1.5 if C_BOX and not C_BOX_RG else 0), rotation=0, va="center", ha="right")
+                rg_labels[row] = a.yaxis.label
             if C_SWAP and row == 0:                                        # column labels above the maps
                 fig.text((x0 + MS / 2) / W, (BOT + PS + TP if BOX_ALIGN else top_c + .04) / Hh, ("Bayes", "Network")[j],
                          ha="center", va="baseline", fontsize=FS)          # BOX_ALIGN: in the title band
@@ -916,6 +1074,18 @@ def big_figure3(vector=False, final=False, style=None):
                 fig.text((xm - .2) / W, (y0 + MS / 2) / Hh, ("Bayes", "Network")[j], rotation=90, ha="right",
                          va="center", fontsize=FS)
     x_end = xm + ncol * MS + (ncol - 1) * MG
+    boxes = []
+    if C_BOX:                                                              # each example's pair in a thin rounded border
+        from matplotlib.patches import FancyBboxPatch
+        yb_ = top_c - nrow * MS - (nrow - 1) * MV                          # the maps' bottom
+        for i in range(nC):
+            y0 = top_c - (i + 1) * MS - i * MV if C_SWAP else yb_
+            x0, w_, h_ = (xm, x_end - xm, MS) if C_SWAP else (xm + i * (MS + MG), MS, top_c - yb_)
+            st = dict(C_BOX_STYLE); rnd = st.pop("rounding")
+            pb = FancyBboxPatch(((x0 - C_BOX_PAD) / W, (y0 - C_BOX_PAD) / Hh), (w_ + 2 * C_BOX_PAD) / W, (h_ + 2 * C_BOX_PAD) / Hh,
+                                boxstyle=f"round,pad=0,rounding_size={rnd / W}" if rnd else "square,pad=0", mutation_aspect=W / Hh,
+                                transform=fig.transFigure, zorder=0, **st)
+            fig.add_artist(pb); boxes.append((i, pb))
     titles = ((xa, PA, A_TITLE), (xb, PB, B_TITLE), (xm, x_end - xm, C_TITLE))
     FTI = PRINT_PT["title"] if PRINT_W else FS
     if BOX_ALIGN:                                                          # titles top-aligned, lines LH apart; (b)'s
@@ -928,9 +1098,10 @@ def big_figure3(vector=False, final=False, style=None):
         for x0, w, t in titles:
             fig.text((x0 + w / 2) / W, (BOT + PS + TP) / Hh, t, ha="center", va="baseline", fontsize=FTI)  # one baseline
     yb = top_c - nrow * MS - (nrow - 1) * MV
-    cax2 = fig.add_axes([(x_end + CBG) / W, yb / Hh, CB / W, (top_c - yb) / Hh])
+    cax2 = fig.add_axes([(x_end + CBG_M) / W, yb / Hh, CB / W, (top_c - yb) / Hh])
     cb2 = fig.colorbar(plt.cm.ScalarMappable(cmap=cm, norm=norm), cax=cax2, extend="both", extendfrac=.04)
-    cb2.set_label("Nats", labelpad=2)
+    vector_bar(cb2)
+    cb2.set_label(C_CB_LABEL, labelpad=2)
     cb2.set_ticks([])
     cb2.minorticks_off()
     cb2.ax.tick_params(labelsize=FT, length=0)
@@ -952,64 +1123,78 @@ def big_figure3(vector=False, final=False, style=None):
         w1, w2 = saved_w(1.), saved_w(.8)
         k = .8 + (PRINT_W - w2) * .2 / (w1 - w2)                           # linear in k: the text overhangs are fixed
         fig.set_size_inches(W * k, Hh * k)
-        for ln in curve_lines + (lg_a.get_lines() if lg_a else []):        # John's line weights shrink with the layout
+        for ln in curve_lines + (lg_a.get_lines() if lg_a else []):        # the line weights shrink with the layout
             ln.set_linewidth(ln.get_linewidth() * k)
         for a in map_axes:
             for c in a.collections:
                 c.set_linewidth(np.asarray(c.get_linewidth()) * k)
+        for _, pb in boxes:                                                # the borders' lines too
+            pb.set_linewidth(pb.get_linewidth() * k)
+    if boxes and (C_BOX_RC or C_BOX_RG):                                   # borders out to the labels they hold (their size
+        fig.draw_without_rendering(); inv = fig.transFigure.inverted()     # as printed, after the shrink)
+        for i, pb in boxes:
+            x0_, y0_, w_, h_ = pb.get_x(), pb.get_y(), pb.get_width(), pb.get_height()
+            if C_BOX_RC and i in rc_texts:
+                yl = min(t.get_window_extent().transformed(inv).y0 for t in rc_texts[i]) - C_BOX_PAD / Hh
+                h_, y0_ = h_ + (y0_ - yl), yl
+            if C_BOX_RG and i in rg_labels:
+                xl = rg_labels[i].get_window_extent().transformed(inv).x0 - C_BOX_PAD / W
+                w_, x0_ = w_ + (x0_ - xl), xl
+            pb.set_bounds(x0_, y0_, w_, h_)
     out = fig_path(f"fig_fr_proxy_big3{dict(warped='w', edges='e').get(style, '')}{'_T' if final else ''}{A_TAG}.png")
     tight = {"bbox_inches": "tight", "pad_inches": pad} if SAVE_TIGHT else {}   # SAVE_TIGHT: no empty margins
     fig.savefig(out, dpi=dpi, **tight)
     if vector:
         for ext in ("pdf", "svg"):
-            fig.savefig(out[:-3] + ext, **tight, **({"dpi": dpi} if PRINT_W else {}))   # the rasters (histogram)
+            fig.savefig(out[:-3] + ext, **tight, **({"dpi": 1600} if PRINT_W else {}))   # the smooth maps' resolution
     print(out, f"squares {MS:.2f} in; right edge {x_end + CBG + CB:.2f} in; examples", eps_ex)
 
 
 GAP_AB_PAPER, GAP_BC_PAPER = .22, .44                                  # the tighter gaps of paper_figure
 
 
-def paper_figure(vector=True):
-    """John 11-18 ~19:40 ET, the version he picked ("let's go with this version"), then polished until ~21:45 ET:
-    (a) the density of every step of the fully trained pair (FR on y against the network divergence on x, linear
-    density colour, plain viridis, axes 10^-1.5 to 10^1.75 nats: 3.4% of steps outside), (b) two representative contexts
-    as rows (environments 1687 and 4497: the 7/8 and 3/8 quantiles of the log-map correlation over all steps) x Bayes |
-    Network labelled in the title band, (c) early learning to 3,000 episodes, the mean of nine runs from (0, 0), the
-    legend titled by the network divergence "correlated with" (upper right), R^2 to .65, its axis up to where its
-    one-line title ends; (a) and (b) down to (c)'s x-label line, margins cropped -> fig_fr_proxy_big3e_final.png (+ PDF,
-    SVG with vector=True). 12-17, camera-ready (John: "polish ... particularly the readability"): drawn at its printed
-    size (PRINT_W: the saved PDF is 5.5 in, the ICLR \\textwidth, for width=\\textwidth at scale 1) with the type at
-    PRINT_PT (7 / 8 / 8.5 / 9 pt; it printed at 4.2-7.6 pt, scaled by 0.80); the layout, curves and map edges shrink as
-    before, the histogram is rasterized at 400 dpi; the legend title in two lines (at 7 pt one line crosses the y axis).
-    Without fr_proxy_big.npz (its desktop is gone, 12-17) it draws from PAPER_VALUES (_paper_values): the same figure"""
+POLISHED = dict(C_FILL="smooth", C_SMOOTH=.4, C_RC_BOTH=True, C_RC_MV=.30, C_BOX=True,     # paper_figure's look:
+                C_BOX_STYLE=dict(edgecolor="0.62", linewidth=.6, facecolor="0.93", linestyle="-", rounding=.07),
+                GAP_AB_PAPER=.36, GAP_BC_PAPER=.52, A_PA_PAPER=1.63,       # smooth maps in shaded cards, wider gaps, thinner (c)
+                C_VMIN=.07)                                                # colours from .07 nats
+
+
+def paper_figure(vector=True, polished=True):
+    r"""the paper's Figure 20:
+    (a) the density of every step of the fully trained pair (FR on y against the network divergence on x, linear density colour,
+        plain viridis, axes 10^-1.5 to 10^1.75 nats: 3.4% of steps outside);
+    (b) two representative contexts as rows (environments 1687 and 4497: the 7/8 and 3/8 quantiles of the log-map correlation
+        over all steps) x Bayes | Network;
+    (c) early learning to 3,000 episodes, the mean of nine runs from (0, 0).
+    -> fig_fr_proxy_big3e_final.png (+ PDF, SVG with vector=True), drawn at its printed size (PRINT_W: the saved PDF is 5.5 in,
+    the ICLR \textwidth) with the type at PRINT_PT (7 / 8 / 8.5 / 9 pt); the histogram is rasterized at 400 dpi. Without
+    fr_proxy_big.npz it draws from PAPER_VALUES (_paper_values): the same figure.
+    polished: the look of POLISHED; False: the look before it (its labels, ticks and vector histogram stay)"""
+    if polished:
+        globals().update(POLISHED)
     global E_MAX, A_LAST, B_SWAP, A_PA, A_LEG, A_YMAX, A_TAG, B_LIM, GAP_AB, GAP_BC, BOX_ALIGN, B_TITLE, SAVE_TIGHT, A_TOP, \
         A_ZERO, A_XMIN, A_LW, B_FILL, A_TITLE, A_LEG_TITLE, A_TALL, PRINT_W
-    E_MAX, A_LAST, B_SWAP, A_PA, A_YMAX, A_TAG = 3000, True, True, 1.85, .65, "_final"
-    B_LIM = (10 ** -1.5, 10 ** 1.75)                                       # John 11-18 ~19:50 ET: from 10^-1.5
-    GAP_AB, GAP_BC = GAP_AB_PAPER, GAP_BC_PAPER                            # John: "reduce the space between panels"
-    BOX_ALIGN, SAVE_TIGHT, A_TOP = True, True, .46                         # John 11-18 ~19:45 ET: boxes line up, no margins
-    A_ZERO, A_XMIN = True, -20                                             # John 11-18 ~20:30 ET: the (0, 0) point; x from
-                                                                           # -20 (his pick 21:30 ET; -60 tried)
-    A_LW, B_FILL = .8, True                                                # John 11-18 21:30 ET: thinner curves; (a), (b)
-                                                                           # grown to fill the space below them
-    A_TITLE, A_TALL = "Early learning", True                               # John 21:50 ET: back to the one-line title and
-    A_LEG_TITLE = r"$D_{KL}(B^{\mathrm{Trained}}\,\|\,B^{\mathrm{Echo}})$ correlated with"   # the legend title (the 21:40
-    A_LEG = dict(loc="upper right", borderaxespad=.1)                      # two-line title dropped), R^2 to .65; (c) taller,
-                                                                           # up to where its title ends
-    B_TITLE = "Correspondence between\nnetwork and Bayes divergences"     # John's title, two lines (order swapped 11-18)
-    PRINT_W = 5.5                                                          # camera-ready (John 12-17): the ICLR \textwidth,
-                                                                           # type at PRINT_PT (it printed at 4.2-7.6 pt)
-    A_LEG_TITLE = A_LEG_TITLE.replace("$ correlated", "$\ncorrelated")      # the legend at 7 pt (was 6): in two lines,
-                                                                           # one line would cross (c)'s y axis
+    E_MAX, A_LAST, B_SWAP, A_PA, A_YMAX, A_TAG = 3000, True, True, A_PA_PAPER, .65, "_final"
+    B_LIM = (10 ** -1.5, 10 ** 1.75)                                       # from 10^-1.5
+    GAP_AB, GAP_BC = GAP_AB_PAPER, GAP_BC_PAPER
+    BOX_ALIGN, SAVE_TIGHT, A_TOP = True, True, .46                         # boxes line up, no margins
+    A_ZERO, A_XMIN = True, -20                                             # the (0, 0) point; x from -20
+    A_LW, B_FILL = .8, True                                 # thinner curves; (a), (b) grown to fill the space below them
+    A_TITLE, A_TALL = "Early learning", True                # a one-line title; (c) taller, up to where its title ends
+    A_LEG_TITLE = "$" + KL_TEX + r"(B^{\mathrm{Trained}}\,\|\,B^{\mathrm{Echo}})$ correlated with"
+    A_LEG = dict(loc="upper right", borderaxespad=.1)
+    B_TITLE = "Correspondence between\nnetwork and Bayes divergences"     # two lines
+    PRINT_W = 5.5                                                          # the ICLR \textwidth, type at PRINT_PT
+    A_LEG_TITLE = A_LEG_TITLE.replace("$ correlated", "$\ncorrelated")   # the legend at 7 pt: in two lines, one line would cross (c)'s
+                                                                         # y axis
     big_figure3(vector, False, "edges")
 
 
 def full_training_figure(final=False):
-    """John 11-18 ("a version of the R^2 with the full training if we have it for any"): panel (a)'s two curves over
-    the whole training of the original run (the replicates stop at 2,005 episodes): every replayed checkpoint, 1 to
-    49,995 episodes (fig_fr_proxy_training.build_full and the earlier caches), 50 environments x 5,000 trajectories,
-    R^2 per environment, step and variable, averaged; band = +-1 SEM over environments; linear and log x; dotted =
-    2,000 episodes (panel (a)'s range). -> fig_fr_proxy_full(_T).png"""
+    """panel (a)'s two curves over the whole training of the original run (the replicates stop at 2,005 episodes): every
+    replayed checkpoint, 1 to 49,995 episodes (fig_fr_proxy_training.build_full and the earlier caches), 50 environments x 5,000
+    trajectories, R^2 per environment, step and variable, averaged; band = +-1 SEM over environments; linear and log x;
+    dotted = 2,000 episodes (panel (a)'s range). -> fig_fr_proxy_full(_T).png"""
     global E_MAX
     import matplotlib
     matplotlib.use("Agg")
@@ -1069,10 +1254,14 @@ def main():
     ap.add_argument("--big", action="store_true", help="the 400-environment figure (fig_fr_proxy_big.png)")
     ap.add_argument("--vector", action="store_true", help="with --big: also PDF + SVG")
     ap.add_argument("--final", action="store_true", help="with --big: every panel at the final step T only")
-    ap.add_argument("--paper", action="store_true", help="the version John picked 11-18 (paper_figure)")
+    ap.add_argument("--paper", action="store_true", help="the paper's Figure 20 (paper_figure)")
+    ap.add_argument("--earlier", action="store_true", help="with --paper: the look before POLISHED")
+    ap.add_argument("--example-maps", action="store_true", help="the values of the paper figure's maps again (example_maps)")
     args = ap.parse_args()
+    if args.example_maps:
+        return example_maps()
     if args.paper:
-        return paper_figure()
+        return paper_figure(polished=not args.earlier)
     if args.big:
         if args.rebuild or not os.path.exists(BIG):
             build_big()

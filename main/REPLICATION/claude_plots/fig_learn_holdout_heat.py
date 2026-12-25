@@ -1,26 +1,32 @@
-"""fig_learn_holdout_heat.png / .pdf: after learning from one FR range only, when does each FR range leave chance?
-The FR hold-out runs (fig_learn_holdout.py) as heat maps (John 11-15; prototypes in the 11-15 polish rounds).
+"""
+The paper's Figure 18 (fig_learn_holdout_heat.png / .pdf): after learning from one FR range only, when does each FR range
+leave chance? The FR hold-out runs (fig_learn_holdout.py) as heat maps.
 
-Columns: the 2-decade gap (the networks learned only from updates with FR < .03, or only from FR > 3) and the 1-decade
-gap (< .1 or > 1); rows: trained on high FR (top), trained on low FR (bottom). The two networks of a column learn from
+Columns: trained on high FR (left), trained on low FR (right); rows: the 2-decade gap (the networks learned only from
+updates with FR > 3, or only from FR < .03) and the 1-decade gap (> 1 or < .1). The two networks of a row learn from
 the same number of updates at every step of every batch (train_learn_masks.py band modes with their own counts: n(t) =
 min(#FR < lo, #FR > hi) of the batch's 8,000 updates at step t, picked at random within the trained range): 7.80% of all
-updates for the 2-decade gap, 20.44% for the 1-decade gap (per-batch SD <= .0023). Time-balanced (checked 11-15 from the
-sel*.npz 'steps' logs): the two runs of a column saw the same batches (same episode stream) and learned identical counts
-at every inference step t of all 53,400 (2-decade) / 30,000 (1-decade) batches, so their learned updates have the same
-distribution over t (almost none before t = 3 / t = 2, then ~3-4.5% of them per step). One batch (8,000 trajectories x 30
-steps) is one optimizer step; the x axis counts the updates (trajectory x step) whose loss term reached the weights,
-summed exactly from the runs' per-batch selection logs (sel_to*.npz, sel.npz), log scale, the four runs' common range.
+updates for the 2-decade gap, 20.44% for the 1-decade gap (per-batch SD <= .0023). Time-balanced: the two runs of a row saw
+the same batches (same episode stream) and learned identical counts at every inference step t of all 53,400 (2-decade) /
+30,000 (1-decade) batches, so their learned updates have the same distribution over t (almost none before t = 3 / t = 2,
+then ~3-4.5% of them per step). One batch (8,000 trajectories x 30 steps) is one optimizer step; the x axis ("Training
+steps") counts the updates (trajectory x step) whose loss term reached the weights, summed exactly from the runs' per-batch
+selection logs (sel_to*.npz, sel.npz), log scale, the four runs' common range.
 Heat: accuracy at the last step (T = 30) on the probe set (analysis/probes.npz: 50 test environments x 100 cells x 2
 trajectories = 10,000 episodes x 2 variables = 20,000 answers) in bins of the answer's FR at T (forward KL, nats; edges
-1e-3, 3e-3, ..., 1e2; 228-4,626 answers per bin; 312 answers below 1e-3 are not drawn, none lie above 1e2). Cells: 6 per
-decade of updates, a sixth of a decade without a checkpoint merges into the next one, each cell the mean over its
-checkpoints (every checkpoint replayed on the probe set, fig_learn_holdout.harvest).
-Red: the trained FR range (box; the y ticks inside it, plus an unlabelled tick at the box edge .03 / 3). Dotted white,
-"Left chance": the contour at accuracy .2 = 2 x chance (10 answer options), drawn through the cells' log-space centres
-(the grid padded to the frame). Strips: Joint Bayes (top) and Naive Bayes (bottom) per bin. No panel letters.
-NUMBERS (--numbers, 11-15; where the line crosses each bin's centre row, i.e. accuracy first passes .2, interpolated in
-log updates between two cell centres; common range 9.8e5-1.0e9 updates):
+1e-3, 3e-3, ..., 1e2; 228-4,626 answers per bin; 312 answers below 1e-3 are not drawn, none lie above 1e2), every
+checkpoint replayed (fig_learn_holdout.harvest). Drawn smooth: along the updates a running average over the checkpoints
+(interpolated in log updates, Gaussian of SD .055 decades), along FR linear between the bins' centres under a Gaussian
+of SD .15 decades. Averaged back over the submitted figure's cells (log_cells: 6 per decade of updates, each the mean
+over its checkpoints; --numbers uses them) this moves the accuracies by .009 (rms), .05 at most. White: chance (.1) or
+below (about a fifth of the cells); darkest blue: .9 (the largest cell is .898).
+Red: the trained FR range, on the y axis (numbers, ticks and the frame's line) and shaded over the map (TINT: the blues
+inside are a little more purple than the colour bar's). Its name stands above the shading, in white (red letters are as
+bright as the blue behind them), a little bolder than the font and on two lines. Black, "Leaves chance": the contour at
+accuracy .2 = 2 x chance (10 answer options), also marked in the colour bar. Strips: Joint Bayes (left) and Naive Bayes
+(right), smoothed along FR in the same way. No panel letters.
+NUMBERS (--numbers; where the line crosses each bin's centre row, i.e. accuracy first passes .2, interpolated in log
+updates between two cell centres; common range 9.8e5-1.0e9 updates):
   trained on high FR, every bin leaves chance within a factor of 2.5: 2-decade 1.3e7 (FR 10-30) to 3.1e7 (FR < .003),
     the trained bins (FR > 3) first (1.3e7) and FR < .03 last (2.7-3.1e7); 1-decade 2.4e7 (FR 3-10) to 4.2e7 (FR < .003).
   trained on low FR, the line climbs one range at a time: 2-decade FR < .03 above chance from the first cell, .03-.1 at
@@ -29,45 +35,49 @@ log updates between two cell centres; common range 9.8e5-1.0e9 updates):
     10-30 4.1e8, never above 30 (ends at .089).
   end accuracy (last cell) on the other side: trained high -> FR < .03 .865 / .780 / .757 (2-decade; Joint .890 / .868 /
     .808), trained low -> FR > 3 .280 / .125 / .022 (Naive .029 / .015 / .019).
-Layout (John 11-15): 5.5 x 2.2 in (print width, no scaling), ticks / keys 7 pt, labels / titles 8 pt, Computer Modern;
-"Trained on" in red outside each box's outer-left corner (no row titles: John 11-15 removed "Trained on high / low
-FR" from the y axes, the caption names the rows); key "Left chance" (John) on a dark swatch; x label "Training
-steps" (John 11-15, after "Weight updates" and "Trained trajectory steps": the simplest; the caption defines them as the
-trajectory steps trained on, one optimizer step per batch of 8,000 x 30, so they are not read as optimizer steps). PDF: fonts embedded (Type 42), the meshes rasterized at 400 dpi without edges (no seams).
-usage: python fig_learn_holdout_heat.py [--recompute] [--numbers]"""
+Layout: 396 x 233 pt, the paper's text width, no scaling; ticks and keys 7 pt, labels 8, titles 9, Computer Modern; "FR"
+stands in place of the middle tick numbers. PDF: shapes and embedded fonts (Type 42) only, sharp at every zoom.
+usage: python fig_learn_holdout_heat.py [--recompute] [--numbers]
+"""
 import os
 import sys
 import glob
 import numpy as np
 
 ROOT = os.environ.get("CGW_ROOT", os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))))))   # this checkout (12-17: was the desktop's)
+    os.path.abspath(__file__))))))   # this checkout
 sys.path[:0] = [ROOT, os.path.join(ROOT, "main", "REPLICATION"), os.path.join(ROOT, "main", "REPLICATION", "claude_plots")]
 os.environ.setdefault("MPLBACKEND", "Agg")
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
 import matplotlib.pyplot as plt                                                   # noqa: E402
-import matplotlib.transforms as mtr                                               # noqa: E402
 import contourpy                                                                  # noqa: E402
-from matplotlib.patches import Rectangle                                          # noqa: E402
-from matplotlib.ticker import FixedLocator, NullFormatter, LogLocator             # noqa: E402
-from main.utils import fig_path, apply_fig_style                                  # noqa: E402
+from matplotlib.collections import PolyCollection                                 # noqa: E402
+from matplotlib.colors import LinearSegmentedColormap                             # noqa: E402
+from matplotlib.patches import PathPatch, Rectangle                               # noqa: E402
+from matplotlib.path import Path                                                  # noqa: E402
+from matplotlib.patheffects import withStroke                                       # noqa: E402
+from main.utils import fig_path                                                   # noqa: E402
 import fig_learn_holdout as h                                                     # noqa: E402
-import fig_learn_grids as flg                                                     # noqa: E402  (paper style constants)
 
 PRIM = os.path.join(h.OUT, "heat_primitives.npz")
 EDGES = np.array([1e-3, 3e-3, 1e-2, 3e-2, 1e-1, 3e-1, 1, 3, 10, 30, 100])        # FR_T bins (nats)
 BANDS = ((.03, 3), (.1, 1))                                                       # (lo, hi): the 2- and 1-decade gaps
-SIDES = ("hi", "lo")                                                              # rows: trained on high / low FR
+COLT = ["2-decade gap", "1-decade gap"]
+SIDES = ("hi", "lo")                                                              # trained on high / low FR
 UPD = 8000 * h.T                                                                  # updates per batch (8,000 x 30)
 CHANCE = .1                                                                       # 10 answer options
-LEVEL = 2 * CHANCE                                                                # "Left chance"
-PER = 6                                                                           # cells per decade of updates
+LEVEL = 2 * CHANCE                                                                # "Leaves chance"
+PER = 6                                                                           # cells per decade of updates (--numbers)
+SD_U, SD_FR = .055, .15                                                           # smoothing (SD, decades of updates / FR)
+DARK = .9                                                                         # accuracy of the darkest blue
+BLUES = LinearSegmentedColormap.from_list("white_blue", ["#ffffff", "#deebf7", "#c6dbef", "#9ecae1", "#6baed6", "#4292c6",
+                                                         "#2171b5", "#08519c", "#08306b"])
 RED = "#d62728"
-COLT = ["2-decade gap", "1-decade gap"]
-OBS = {"hi": ("jb", "Joint", "k"), "lo": ("nb", "Naive", "0.5")}
-DOT = dict(color="white", lw=1.1, ls=(0, (.1, 1.9)), dash_capstyle="round", solid_capstyle="round", zorder=5)
-MESH = dict(cmap="viridis", vmin=0, vmax=1, shading="flat", rasterized=True, edgecolors="none", linewidth=0,
-            antialiased=False)
+TINT = .15                                                                        # how strongly the red shades the trained range
+NAMES = {"hi": ("Trained on high FR", "Slow to learn, quick to generalize", "jb", "Joint"),
+         "lo": ("Trained on low FR", "Quick to learn, slow to generalize", "nb", "Naive")}
+W, DPI = 396., 400                                                                # page width (pt); the png's resolution
+FS = dict(title=9, label=8, tick=7, key=7)                                        # type sizes (pt)
 
 
 def run_dir(run):
@@ -134,14 +144,6 @@ def log_cells(X, acc, xs, xe):
     return edges, np.array([[row[k == kk].mean() for kk in K] for row in acc])
 
 
-def chance_line(xe, cell):
-    """the contour at LEVEL through the cells' log-space centres, the grid padded to the frame with the edge cells"""
-    xg = np.log10(np.r_[xe[0], np.sqrt(xe[:-1] * xe[1:]), xe[-1]])
-    yg = np.log10(np.r_[EDGES[0], np.sqrt(EDGES[:-1] * EDGES[1:]), EDGES[-1]])
-    lines = contourpy.contour_generator(xg, yg, np.pad(cell - LEVEL, 1, mode="edge")).lines(0)
-    return [(10 ** q[:, 0], 10 ** q[:, 1]) for q in lines]
-
-
 def crossings(xe, cell):
     """per FR bin: where accuracy first passes LEVEL going up, interpolated in log updates between cell centres (the
     contour's crossing of the bin's centre row); 0 = above from the first cell, nan = never"""
@@ -173,109 +175,123 @@ def numbers(P):
                 print(f"   FR [{EDGES[k]:g}, {EDGES[k + 1]:g}): {c[k]:9.3g}   end {cell[k, -1]:.3f}")
 
 
-def fr_axis(ax, extra=()):
-    ax.set_yscale("log")
-    ax.set_ylim(EDGES[0], EDGES[-1])
-    dec = np.arange(np.ceil(np.log10(EDGES[0]) - 1e-9), np.floor(np.log10(EDGES[-1]) + 1e-9) + 1)
-    ax.yaxis.set_major_locator(FixedLocator(10.0 ** dec[dec % 2 == 0]))
-    ax.yaxis.set_minor_locator(FixedLocator(np.sort(np.r_[10.0 ** dec[dec % 2 != 0], list(extra)])))
-    ax.yaxis.set_minor_formatter(NullFormatter())
+def color(acc):
+    """white at chance or below, darkest at DARK"""
+    return BLUES(np.clip((np.asarray(acc) - CHANCE) / (DARK - CHANCE), 0, 1))
 
 
-def red_ticks(ax, a, b):
-    """y ticks (mark and label) with a <= FR <= b in red; ticks paired with their locations as Axis._update_ticks does"""
-    for locs, ticks in ((ax.yaxis.get_majorticklocs(), ax.yaxis.get_major_ticks),
-                        (ax.yaxis.get_minorticklocs(), ax.yaxis.get_minor_ticks)):
-        for tk, v in zip(ticks(len(locs)), locs):
-            if a * (1 - 1e-9) <= v <= b * (1 + 1e-9):
-                tk.tick1line.set_markeredgecolor(RED)
-                tk.label1.set_color(RED)
+def gauss(v, step, sd):
+    """the rows of v, a value every step, under a Gaussian of SD sd; their ends continued"""
+    n = int(np.ceil(4 * sd / step - 1e-9))
+    k = np.exp(-.5 * (np.arange(-n, n + 1) * step / sd) ** 2)
+    return np.array([np.convolve(np.pad(q, n, mode="edge"), k / k.sum(), "valid") for q in v])
+
+
+def along_updates(u, acc, a=6., b=9., n=160, step=.005):
+    """accuracy (bins, checkpoints) -> the edges of n columns from 10^a to 10^b (log10) and the running average there"""
+    g = np.arange(a - 4 * SD_U, b + 4 * SD_U + step / 2, step)
+    v = gauss([np.interp(g, np.log10(u[u > 0]), q[u > 0]) for q in acc], step, SD_U)
+    e = np.linspace(a, b, n + 1)
+    return e, np.array([np.interp((e[1:] + e[:-1]) / 2, g, q) for q in v])
+
+
+def along_fr(acc, n=60):
+    """accuracy (bins, columns) -> the edges of n rows (log10 FR) and the accuracy there"""
+    b = np.log10(EDGES)
+    e = np.linspace(b[0], b[-1], n + 1)
+    v = [np.interp((e[1:] + e[:-1]) / 2, (b[1:] + b[:-1]) / 2, q) for q in acc.T]
+    return e, gauss(v, (b[-1] - b[0]) / n, SD_FR).T
+
+
+def contours(ex, ey, v):
+    """contours through the cells' centres, the grid padded to the frame with the edge cells"""
+    x, y = (np.r_[e[0], (e[1:] + e[:-1]) / 2, e[-1]] for e in (ex, ey))
+    return contourpy.contour_generator(x, y, np.pad(v, 1, mode="edge"), fill_type="OuterCode")
 
 
 def figure(P, path=None):
-    FS, W = flg.FS, flg.W
-    apply_fig_style()
-    plt.rcParams.update({"mathtext.fontset": "cm", "axes.linewidth": .5, "pdf.fonttype": 42})
-    HX0 = .45                                                                     # FR label and ticks
-    SW, SG, CB, CG = .12, .06, .58, .1                                            # strip, gap, colour bar column, col gap
-    sx0 = W - CB - SW
-    NC = len(BANDS)
-    HW = (sx0 - SG - HX0 - CG * (NC - 1)) / NC
-    TOPM, TT, RH, RG, BOT = .02, .3, .62, .22, .42                                # inches
-    h_tops = [TOPM + TT, TOPM + TT + RH + RG]
-    H = h_tops[1] + RH + BOT
-    INS = .9                                                                      # box inset at the frame (pt)
-    xs, xe_ = x_range(P)
-    fig = plt.figure(figsize=(W, H))
-    for kr, side in enumerate(SIDES):
-        top = h_tops[kr]
-        for bi, (lo, hi) in enumerate(BANDS):
-            ax = fig.add_axes([(HX0 + bi * (HW + CG)) / W, 1 - (top + RH) / H, HW / W, RH / H])
-            xe, cell = log_cells(P[f"u_{bi}_{side}"], P[f"acc_{bi}_{side}"], xs, xe_)
-            m = ax.pcolormesh(xe, EDGES, cell, **MESH)
-            ax.set_xscale("log")
-            a, b = (EDGES[0], lo) if side == "lo" else (hi, EDGES[-1])
-            thr = b if side == "lo" else a                                        # the box's inner edge
-            fr_axis(ax, extra=() if np.isclose(np.log10(thr), np.round(np.log10(thr))) else (thr,))
-            ax.set_xlim(xs, xe_)
-            for xs_, ys_ in chance_line(xe, cell):
-                ax.plot(xs_, ys_, **DOT)
-            f = 10 ** (INS / 72 * np.log10(EDGES[-1] / EDGES[0]) / RH)
-            a_, b_ = (a * f, b) if side == "lo" else (a, b / f)
-            dx = INS / 72 / HW
-            ax.add_patch(Rectangle((dx, a_), 1 - 2 * dx, b_ - a_, fill=False, ec=RED, lw=1.2, zorder=4,
-                                   transform=mtr.blended_transform_factory(ax.transAxes, ax.transData)))
-            if side == "hi":
-                ax.text(dx, 1 + 2 / 72 / RH, "Trained on", transform=ax.transAxes, ha="left", va="bottom",
-                        fontsize=FS["key"], color=RED)
-            else:
-                ax.text(dx, -4 / 72 / RH, "Trained on", transform=ax.transAxes, ha="left", va="top",
-                        fontsize=FS["key"], color=RED)
-            ax.xaxis.set_major_locator(FixedLocator([1e7, 1e8]))
-            ax.xaxis.set_minor_locator(LogLocator(base=10, subs=np.arange(2, 10) * 1.0, numticks=20))
-            ax.xaxis.set_minor_formatter(NullFormatter())
-            ax.tick_params(which="both", labelsize=FS["tick"], pad=2, width=.5)
-            ax.tick_params(which="major", length=2.5)
-            ax.tick_params(which="minor", length=1.5)
-            ax.tick_params(axis="y", which="minor", length=2.5)                  # odd decades and the box edge
-            if kr == 0:
-                ax.tick_params(labelbottom=False)
-                ax.set_title(COLT[bi], fontsize=FS["title"], pad=13)
-            if bi > 0:
-                ax.tick_params(labelleft=False)
-            red_ticks(ax, a, b)
-        sx = fig.add_axes([sx0 / W, 1 - (top + RH) / H, SW / W, RH / H])
-        sx.pcolormesh([0, 1], EDGES, P[OBS[side][0]][:, None], **MESH)
-        fr_axis(sx)
-        sx.set_xticks([])
-        sx.tick_params(which="both", left=False, labelleft=False)
-        sx.set_title(OBS[side][1], fontsize=FS["title"], pad=3, color=OBS[side][2])
-    fig.text(.08 / W, 1 - (h_tops[0] + RH + RG / 2) / H, "factorization regret", rotation=90, ha="center",
-             va="center", fontsize=FS["label"])
-    KY = 1 - (h_tops[1] + RH + .3) / H                                            # x-label baseline
-    fig.text((HX0 + (NC * HW + (NC - 1) * CG) / 2) / W, KY, "Training steps", ha="center", va="baseline",
-             fontsize=FS["label"])
-    hcx = fig.add_axes([(sx0 + SW + .12) / W, 1 - (h_tops[1] + RH) / H, .06 / W, (h_tops[1] + RH - h_tops[0]) / H])
-    hcb = fig.colorbar(m, cax=hcx, ticks=np.round(np.linspace(0, 1, 6), 6))
-    hcb.solids.set_rasterized(True)
-    hcb.solids.set_edgecolor("face")
-    hcb.ax.set_yticklabels([f"{v:.1f}" for v in np.linspace(0, 1, 6)])
-    hcb.ax.tick_params(labelsize=FS["tick"], length=2, width=.5, pad=1.5)
-    hcb.outline.set_visible(False)
-    hcb.set_label("accuracy", fontsize=FS["label"], labelpad=3)
-    kt = fig.text((W - .03) / W, KY, "Left chance", ha="right", va="baseline", fontsize=FS["key"])
-    fig.canvas.draw()
-    kb = kt.get_window_extent(fig.canvas.get_renderer()).transformed(fig.dpi_scale_trans.inverted())
-    KW, KH = .22, .08                                                             # key: the line on a dark swatch
-    kax = fig.add_axes([(kb.x0 - 3 / 72 - KW) / W, ((kb.y0 + kb.y1) / 2 - KH / 2) / H, KW / W, KH / H])
-    kax.set_facecolor(plt.cm.viridis(.1))
-    kax.plot([.12, .88], [.5, .5], **DOT)
-    kax.set(xlim=(0, 1), ylim=(0, 1), xticks=[], yticks=[])
-    kax.spines[:].set_visible(False)
+    plt.rcdefaults()                                                              # (not left to matplotlibrc)
+    plt.rcParams.update({"font.family": "cmr10", "mathtext.fontset": "cm", "axes.formatter.use_mathtext": True,
+                         "axes.linewidth": .6, "pdf.fonttype": 42, "path.simplify": False, "text.hinting": "no_hinting"})
+    X0, XE, SG, SW, CG = 20., W - .6, 3.5, 10., 18.       # pt: the maps' left end, the strips' right end; a strip's gap and
+    Y0, HM, RG, BAR, HB = 27., 70., 13., 33., 8.          # width; between the columns | the first map's top, a map's height;
+    WM = (XE - X0 - 2 * (SG + SW) - CG) / 2               # between the rows; from the last map down to the bar, its height
+    low = Y0 + 2 * HM + RG
+    H = low + BAR + HB + 12
+    fig = plt.figure(figsize=(W / 72, H / 72))
+
+    def axes(x, y, w, h_):
+        ax = fig.add_axes([x / W, 1 - (y + h_) / H, w / W, h_ / H])
+        ax.tick_params(length=2.6, width=.6, pad=2, labelsize=FS["tick"])
+        return ax
+
+    def text(x, y, s, size, ha="center", va="baseline", **k):
+        fig.text(x / W, 1 - y / H, s, fontsize=FS[size], ha=ha, va=va, **k)
+
+    for c, side in enumerate(SIDES):
+        x = X0 + c * (WM + SG + SW + CG)
+        title, message, bayes, name = NAMES[side]
+        text(x + WM / 2, 8.5, title, "title", color=RED)
+        text(x + WM / 2, 19.2, message, "label", color="0.25")
+        text(x + WM + SG + SW + .3, 19.2, name, "key", ha="right")
+        text(x + WM / 2, low + 19, "Training steps", "label")
+        for r, (lo, hi) in enumerate(BANDS):
+            y = Y0 + r * (HM + RG)
+            ax = axes(x, y, WM, HM)                                               # in decades: log10 updates, log10 FR
+            ax.set(xlim=(6, 9), ylim=(-3, 2), xticks=range(6, 10), yticks=range(-3, 3))
+            ax.set_xticklabels([f"$10^{k}$" if r else "" for k in range(6, 10)])
+            ax.set_yticklabels(["" if c or k in (-1, 0) else f"$10^{{{k}}}$" for k in range(-3, 3)])
+            if c == 0:
+                text(X0 - 11.2, y + HM / 2, "FR", "label", va="center", rotation=90)
+            ex, v = along_updates(P[f"u_{r}_{side}"], P[f"acc_{r}_{side}"])
+            ey, v = along_fr(v)
+            C = contours(ex, ey, v)
+            lev = np.r_[-1, np.linspace(CHANCE, DARK, 161), 1]                    # filled every .005; each band reaches up to
+            for k, (a, b) in enumerate(zip(lev[:-1], lev[1:])):                   # the top, the next is painted over it: no seams
+                for p, q in zip(*C.filled(a, 9)):
+                    ax.add_patch(PathPatch(Path(p, q), fc=color((a + b) / 2), ec="none", lw=0, zorder=1 + k / 1e4))
+            line = C.lines(LEVEL)
+            for q in line:
+                ax.plot(*q.T, color="k", lw=1.7, solid_capstyle="round", zorder=5)
+            a, b = (np.log10(hi), 2) if side == "hi" else (-3, np.log10(lo))
+            ax.add_patch(Rectangle((6, a), 3, b - a, fc=RED, alpha=TINT, lw=0, zorder=2))
+            for k, t in zip(ax.get_yticks(), ax.yaxis.get_major_ticks()):         # in red on the y axis: numbers, ticks
+                if a <= k <= b:                                                   # and, up to the corner, the frame's line
+                    t.tick1line.set_markeredgecolor(RED)
+                    t.label1.set_color(RED)
+            ax.spines["left"].set_bounds(*((-3, a) if side == "hi" else (b, 2)))
+            ax.plot([6, 6], (a, b + .3 / HM * 5) if side == "hi" else (a - .3 / HM * 5, b), color=RED, lw=.6,
+                    solid_capstyle="butt", clip_on=False, zorder=6)
+            limit = rf"FR$\,{{>}}\,{hi:g}$" if side == "hi" else rf"FR$\,{{<}}\,{lo:g}$"
+            for s, up in (("Trained on", 1.5), (limit, -7)):                      # pt above the range's middle
+                ax.text(9 - 5.1 / WM * 3, (a + b) / 2 + up / HM * 5, s, color="w", fontsize=FS["label"], ha="right",
+                        va="baseline", zorder=7, path_effects=[withStroke(linewidth=.2, foreground="w")])
+            if r == c == 0:                                                       # the line's name, 4.5 pt left of it
+                q = max(line, key=len)
+                q = q[np.argsort(q[:, 1])]
+                ax.text(np.interp(-1.42, q[:, 1], q[:, 0]) - 4.5 / WM * 3, -1.55, "Leaves chance", fontsize=FS["key"],
+                        ha="right", va="baseline", zorder=7)
+            sx = axes(x + WM + SG, y, SW, HM)
+            e, v = along_fr(P[bayes][:, None], 240)
+            sx.add_collection(PolyCollection([[(0, k), (1, k), (1, 2), (0, 2)] for k in e[:-1]], facecolors=color(v[:, 0]),
+                                             edgecolors="none"), autolim=False)
+            sx.set(xlim=(0, 1), ylim=(-3, 2), xticks=[], yticks=[])
+    bx = axes(X0, low + BAR, XE - X0, HB)
+    v = np.linspace(CHANCE, DARK, 321)
+    bx.add_collection(PolyCollection([[(k, 0), (DARK, 0), (DARK, 1), (k, 1)] for k in v[:-1]],
+                                     facecolors=color((v[1:] + v[:-1]) / 2), edgecolors="none"), autolim=False)
+    bx.set(xlim=(CHANCE, DARK), ylim=(0, 1), yticks=[], xticks=[.1, .2, .4, .6, .8, .9], xticklabels=[])
+    bx.plot([LEVEL] * 2, [-1.8 / HB, 1 + 1.8 / HB], color="k", lw=1.7, solid_capstyle="butt", clip_on=False, zorder=8)
+    at = lambda q: X0 + (q - CHANCE) / (DARK - CHANCE) * (XE - X0)                # noqa: E731
+    text(at(LEVEL) + 1, low + BAR - 3.8, "Leaves chance", "key", ha="right")
+    for q in (.1, .2, .4, .6, .8):
+        text(at(q), low + BAR + HB + 10.2, f"{q:g}", "tick")
+    text(at(.9) + .3, low + BAR + HB + 10.2, "0.9", "tick", ha="right")
+    text(at(.5), low + BAR + HB + 10.2, "Accuracy", "label")
     path = path or fig_path("fig_learn_holdout_heat.png")
-    fig.savefig(path, dpi=flg.DPI)
-    fig.savefig(path[:-4] + ".pdf", dpi=flg.DPI)
-    print("saved", path, "and .pdf", "(%.2f x %.2f in)" % (W, H))
+    fig.savefig(path, dpi=DPI)
+    fig.savefig(path[:-4] + ".pdf")
+    print("saved", path, "and .pdf", "(%.0f x %.0f pt)" % (W, H))
     return fig
 
 

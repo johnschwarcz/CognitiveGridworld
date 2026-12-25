@@ -8,7 +8,7 @@ whole: rebuild only what one analysis needs.
 | tier | size | where | how to get it |
 |---|---|---|---|
 | code, figures (`main/REPLICATION/figure_bin`, PNG/SVG) | — | git | clone |
-| light: figure-level summary caches | ~185 MB (555 files) | git, `main/DATA_light/` | `python main/data_tools.py light-restore` (enough for some figures only, listed below; most through-training figures also need `analysis/probes.npz` and their per-checkpoint caches from the archive: `plan` / `fetch`) |
+| light: figure-level summary caches | ~190 MB (568 files) | git, `main/DATA_light/` | `python main/data_tools.py light-restore` (enough for some figures only, listed below; most through-training figures also need `analysis/probes.npz` and their per-checkpoint caches from the archive: `plan` / `fetch`) |
 | archive: weights, training-run logs, the probe set (375.9 GB in `main/DATA`), and the costly caches: a selection of both (below) | 81 GB (15,823 files) as uploaded on 2026-11-03 | private Hugging Face dataset `johnschwarcz/cognitive-gridworld-data` | `python main/data_tools.py fetch '<pattern>'` (needs a read token: `export HF_TOKEN=...`; access is by request to the author, John Schwarcz, whose e-mail the paper's arXiv listing links: https://arxiv.org/abs/2603.27134) |
 | caches: everything else in `main/DATA` | 118.5 GB | the costly ones in the archive (`ARCH_CACHES`, below); the rest not stored | fetch the archived ones (`plan` lists them), regenerate the rest (below) |
 
@@ -51,6 +51,68 @@ selection of the `archive` tier and of the caches.
 4. GPU modules take one GPU each: `CUDA_VISIBLE_DEVICES=0` (or `1`).
 5. Every module in `main/REPLICATION/claude_plots` has a docstring: most say how to run the module, and about a third
    how long it takes. Fewer than half of the older scripts at the top of `main/REPLICATION` have one.
+
+## Which script draws which figure of the paper
+
+Numbers as in the submission of 2026-12-13 (51 pages). Scripts are in `main/REPLICATION/`; each one's docstring says what it reads.
+Matched on 2026-12-22 by the files' names or, where a name had changed, by the panels' content against the scripts' output. On the
+same day the scripts ran in a clean copy of the code plus the light bundle; "drawn" means that the script gave the figure there.
+
+Data: **git** = the light bundle, or nothing; **git, recovered** = values read off the submitted figure's vector PDF, kept in the
+light bundle, because the raw logs were on a computer that is gone; **archive** = files to fetch from the private archive;
+**missing** = files that none of these hold (note 3). "By hand" = arranged and relabelled in Inkscape from the script's output, so the script
+gives these panels, not the finished page.
+
+| figure (page) | file in the paper | script | data | test | by hand |
+|---|---|---|---|---|---|
+| 1 (4) | `state_space_generator_final_prep_refactor` | `schematics/generation_schematic.py` (a new random example each run) | git | drawn | layout, symbols |
+| 2 (4) | `joint_independent_comparison_final_final_prep_FR_unclipped` | `compare_sanity.py`: (a) `plot_likelihood`, (b) `plot_perf`; (b)'s regret: `claude_plots/fig2b_fr_panel.py` | git (over 75 GB of memory) | drawn, note 4 | layout |
+| 3 (5) | `network_perf_final_final_prep_2` | (b)-(d) `compare_sanity.py`, `plot_perf`; the same over 5 seeds: `compare_sanity_reps.py` | archive (147 MB); over 5 seeds: git | drawn, note 4 | (a) is a drawing |
+| 4 (6) | `net_belief_final_final_prep_3` | `compare_sanity.py`: (a) `plot_belief`, (b) `plot_density_curves` | archive (147 MB) | drawn, note 4 | layout, labels |
+| 5 (7) | `generalization_rearrange4` | `schematics/goal_schematic.py` (a new random example each run) | git | drawn | layout, labels |
+| 6 (7) | `embedding_RCC_2` | (c) `compare_RL.py`, `plot_RL_training` | archive (98 MB); the submitted run's: missing | (c) drawn, from another run, note 5 | (a), (b) are drawings |
+| 7 (8) | `updated_preference_landscape12` | `plot_controllers.py` (other random examples) | archive (98 MB), git history (note 3) | drawn | layout |
+| 8 (24) | `KQ_schematic_final4_light` | `schematics/state_schematic_unified.py` (shown on screen only) | git | drawn | layout, labels |
+| 9 (26) | `param_control_c` | `claude_plots/plot_matched_params_joint.py --paper` | git, recovered | drawn | |
+| 10 (28) | `esn_convex` | `claude_plots/esn_convex_plot.py --pdf` | git, recovered | drawn | |
+| 11 (28) | `with_c3v2` | `compare_sanity.py`, `plot_perf`, its part with three context variables | archive (1.8 GB) | drawn, note 4 | layout |
+| 12 (28) | `calibration_by_tier` | `claude_plots/fig_supp_diagnostics_print.py`; its numbers: `claude_plots/fig_supp_diagnostics.py`, after its `--harvest 1 ...` and `--harvest 2 ...`; see note 1 | git, recovered; to compute the numbers again: archive (.6 GB) | drawn, both, note 4 | |
+| 13 (30) | `fig13_shuffled_routes` | `claude_plots/fig13_shuffled_routes.py --paper` | missing | stops | |
+| 14 (30) | `bayes_gen_fr_div_band_e30k` | `claude_plots/bayes_gen_fr_div.py --tag _e30k --band 1 --fr-min .1 --fr-max 10 --pdf` | git, recovered | drawn | |
+| 15 (31) | `fig12_default_rcc_paper_top` | `claude_plots/fig12_default_rcc.py --paper --top-only` | git, recovered | drawn | |
+| 16 (32) | `updated_controller_learning` | `plot_controllers.py` ((a), (b): another random example) | archive (98 MB), git history (note 3) | drawn | layout |
+| 17 (33) | `fig_learn_grids` | `claude_plots/fig_learn_grids.py`; its numbers: `claude_plots/td_grids_fwd.py` (`episodes`, `run trained echo`, `extra trained echo`; a GPU) | git, recovered; to compute the numbers again: archive (2 GB) | drawn, both, note 4 | |
+| 18 (34) | `fig_learn_holdout_heat` | `claude_plots/fig_learn_holdout_heat.py` | git | drawn | |
+| 19 (34) | `learning_dynamics` | `claude_plots/fig_supp_diagnostics_print.py`; its numbers: the same with `--collect`, after `claude_plots/td_tt_griddim.py` (`full 0 1`, then `merge`) for (c); see note 1 | git; to compute the numbers again: archive (15 GB) | drawn, both, note 4 | |
+| 20 (35) | `fig_fr_proxy_big3e_final2` | `claude_plots/fig_fr_proxy.py --paper`; the values of its maps in (b): the same with `--example-maps` | git, recovered; to compute the maps again: archive | drawn | |
+| 21 (36) | `supp_manifold_light` | `claude_plots/fig_manifold.py`; its numbers: `claude_plots/fig_manifold_data.py`; see note 2 | git; to compute the numbers again: archive (.4 GB) | drawn, both | |
+| 22 (38) | `dynamics` | `supplementary_plotter2.py` (`dynamics_panel.svg`) | archive (.6 GB) | drawn, note 4 | |
+| 23 (40) | `fig_fr_theory_all_4x4` | `claude_plots/fr_theory_figure.py 4x4` | git, recovered | drawn | |
+| 24 (46) | `zscale_theory` | `claude_plots/zscale_theory_fig.py --pdf --final-only` | git, recovered | drawn | |
+
+Figures 9, 10, 12, 14, 15, 17, 18, 19, 20, 21, 23 and 24 come out in their camera-ready form (December 2026), equal to the camera-ready PDFs in
+every pixel at 300 dpi with Matplotlib 3.10.0 and its default settings (on a computer with a `matplotlibrc` of its own, put
+`MATPLOTLIBRC=/dev/null` before the command); the submitted versions are in the submission's PDF.
+
+1. The submission's Figures 12 (b) and 19 (c), (f) show an older regret (symmetric KL, probabilities clipped at 1e-15). The
+   camera-ready ones show the paper's, KL(Joint || Naive). As submitted: Figure 12 (b), `supplementary_plotter2.py` of commit
+   `344c29c` (seven bins; now eight); Figure 19, `claude_plots/fig_supp_diagnostics.py --log` (`diagnostics_panel_log.svg`; the
+   paper's page was arranged and relabelled by hand). Figure 12 (a) has the submission's lines.
+2. Figure 21's own script (2026-11-05) was never saved. The two named here are a recalculation of 2026-12-22: the first one's docstring
+   says what is known about the original and how closely it is matched.
+3. In neither the repository's files nor its archive:
+   * Figures 7 and 16: `controller/{joint,online_net,offline_net}.pkl` (8 MB each). They are in the git history (deleted on 2026-09-20):
+     `mkdir -p main/DATA/controller; for n in joint online_net offline_net; do git show 8674f46:main/DATA/controller/$n.pkl > main/DATA/controller/$n.pkl; done`
+   * Figure 6 (c): the network of the submitted run (`RL`, 125,000 episodes, about 1,250 tests). `compare_RL.py` draws the archived
+     `RL_2` (101 tests). The submitted drawing is in commit `dfe5b65`, `main/REPLICATE_RESULTS/FIGURE_BIN/acc_surface_black2blue_perc.pdf`.
+   * Figure 13: the logs of the cluster runs (`rccpermb1k*.jsonl`, `rccclfpermb1k*.jsonl`). They may still be on the ELSC cluster, in
+     `cgw/runs/cluster_runs/`. The finished drawing is `figure_bin/fig13_shuffled_routes.pdf`.
+4. Drawn with fewer episodes than the scripts' own settings, so that each test took a few minutes at most on 4 CPU cores: the same
+   figure with noisier lines. Figure 2: 400 of 500,000 episodes; Figures 3 and 4: 4,000 of 100,000; Figure 11: 300 of 100,000; Figures 12
+   and 22: 8,000 of 500,000 (the calibration at C = 1, 2: 3,000); Figure 17: 2 of 24 trajectories per realization; Figure 19: (c) at 4 of
+   114 checkpoints, the rest in full. In full, on a CPU, Figures 12, 17, 19 (c) and 22 take hours. Their summary files (`cache/`,
+   `training_dynamics/summary_data/grids/`, `training_dynamics/through_training/griddim_full/`) are in neither the repository nor the archive.
+5. `compare_RL.py` stops at its line `from utils import tnp`; for this test, that line read `from main.utils import tnp`.
 
 ## Figures that redraw from the light bundle alone
 

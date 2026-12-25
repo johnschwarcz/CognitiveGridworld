@@ -46,6 +46,9 @@ Edit replayed in order); the originals are on the unreachable branch `zscale-exp
   `claude_plots/zscale_tradeoff.py`: its first row, panels (a)-(c). On this file they redraw the published figure exactly,
   which tests both.
 - `claude_plots/zscale_gap_sim.py`: writes `zscale_gap.json`, the `gap_sim` curve (needs torch and CognitiveGridworld).
+  With `--matched` it writes `zscale_gap_matched.json` (2026-12-21, here too): the simulated accuracies behind the band of
+  the camera-ready figure's panel (c), one per world, Var(z) and |S|. Not recovered from the PDF: `--matched 3` recomputes
+  its 45 worlds at Var(z) = 1/3 and finds them equal to the stored ones.
 - `claude_plots/zscale_progress.py`: `STOPPED`, the cluster runs cancelled once converged (18 of its 20 entries are runs
   of the figure; their last test counts as final).
 - `trainings/joint_border_local.py`: the local queue that trained the local runs (seeds 4-9 on the law's border, then
